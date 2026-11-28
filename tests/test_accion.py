@@ -113,7 +113,7 @@ class Repo(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertNotIn("falta el input holgura-inicial", proc.stderr)
         self.assertIn("LOTES ·", proc.stdout)
-        self.assertIn("precondición: post-rebase", proc.stdout)
+        self.assertIn("precondición CUMPLIDA · 3 de 3 ramas rebasadas al tronco", proc.stdout)
 
     def test_lotes_en_argumentos_tambien_exime_de_la_cubeta(self) -> None:
         proc = self.corre(INPUT_HOLGURA="", INPUT_ARGUMENTOS="--lotes")

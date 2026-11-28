@@ -512,6 +512,12 @@ def _lotes_json(l: L.Lotes, args) -> dict:
         "base": args.base,
         "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
         "marco": L.MARCO,
+        "precondicion": {
+            "cumplida": l.precondicion,
+            "ramas_rebasadas": l.rebasadas,
+            "ramas": l.n,
+            "atrasadas": {ref: atras for ref, atras in l.atrasadas.items() if atras},
+        },
         "ramas": list(l.ramas),
         "pares": {"total": l.pares, "seguros": l.pares_seguros, "no_seguros": l.pares_no_seguros},
         "lotes": [list(g) for g in l.lotes],
