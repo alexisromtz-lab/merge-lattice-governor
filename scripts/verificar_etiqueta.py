@@ -26,6 +26,12 @@ del mismo sujeto divergen—:
     --slug    un repositorio por API: tipo **y** paridad release ↔ tag
     --owner   todos los repositorios públicos propios de un propietario
 
+``--ls-remote`` cambia el lector del eje de etiquetas de ``--slug``/``--owner``:
+una petición por repositorio en vez de una por ref, sin bajar el árbol. Cuenta
+2 845 refs de ``tenstorrent/tt-metal`` en 1,4 s, donde la API no terminaba. Su
+coste es que no abre el contenido de cada anotación, y eso lo publica en la
+línea ``ANOTACIONES_NO_ABIERTAS``: un modo que reduce el control lo dice.
+
 RC 0 · cada etiqueta cumple su tipo, su anotación declara el corte, y cada
        release publicado apunta a su commit
 RC 1 · al menos una ref o un release incumple (el defecto viaja con su motivo)
@@ -208,21 +214,103 @@ def anotacion_de(slug: str, sha: str) -> tuple[str | None, str | None, str | Non
 
 
 def estado_de_rama(slug: str, commit: str, rama: str) -> str:
+    """``compare`` del commit de la etiqueta contra la rama que el release declara.
+
+    Tres desenlaces que no se confunden: el estado que devuelve la API
+    (``identical``, ``ahead``, ``behind``, ``diverged``), ``NO_EXISTE`` cuando la
+    rama ya no está, y ``SIN_MEDIR`` cuando no se pudo preguntar. Medido el
+    28-Nov-2026 sobre ``explodinggradients/ragas``: su release ``v0.1.21`` fija la
+    rama ``v0.1``, que fue borrada — ``compare`` da 404 y la primera versión de
+    este lector publicaba ese fallo como «la rama no contiene el commit de la
+    etiqueta», que es un veredicto sobre el sujeto fabricado por el observador.
+    """
     rc, salida = _gh("api", f"repos/{slug}/compare/{commit}...{rama}", "--jq", ".status")
-    return salida if rc == 0 and salida else "SIN_MEDIR"
+    if rc == 0 and salida:
+        return salida
+    if "HTTP 404" in salida or "Not Found" in salida:
+        return "NO_EXISTE"
+    return "SIN_MEDIR"
+
+
+def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, str]:
+    """Tipo y commit de todas las etiquetas, en una sola petición y sin bajar el árbol.
+
+    La API cuesta una lectura por ref: medido el 28-Nov-2026, ``ragas`` (92 refs) tardó
+    224,6 s y ``tenstorrent/tt-metal`` —2 845 refs— no terminaba. ``git ls-remote`` devuelve
+    el mismo par en un viaje: 2 845 refs en 1,4 s. El tipo se lee del protocolo, no de una
+    llamada extra: la ref pelada ``<etiqueta>^{}`` sólo existe cuando la etiqueta es un
+    objeto ``tag``; sin ella, el sha es el del commit y la etiqueta es ligera.
+
+    Devuelve ``(etiqueta -> (tipo, commit), "")`` o ``(None, causa)``: un ``ls-remote`` que
+    no corre es ignorancia declarada, nunca un cero.
+    """
+    try:
+        r = subprocess.run(
+            ["git", "ls-remote", "--tags", f"https://github.com/{slug}"],
+            capture_output=True, text=True, timeout=180,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, f"git ls-remote no ejecutable: {exc}"
+    if r.returncode != 0:
+        lineas = r.stderr.strip().splitlines() or [f"RC {r.returncode}"]
+        return None, f"git ls-remote falló: {lineas[-1][:160]}"
+
+    objetos: dict[str, str] = {}
+    pelados: dict[str, str] = {}
+    for linea in r.stdout.splitlines():
+        sha, _, ref = linea.partition("\t")
+        if not ref.startswith(ETIQUETA):
+            continue
+        nombre = ref[len(ETIQUETA):]
+        if nombre.endswith("^{}"):
+            pelados[nombre[:-3]] = sha
+        else:
+            objetos[nombre] = sha
+    medidos: dict[str, tuple[str, str]] = {}
+    for nombre, sha in objetos.items():
+        if nombre in pelados:
+            medidos[nombre] = ("tag", pelados[nombre])
+        elif HEX40.match(sha):
+            medidos[nombre] = ("commit", sha)
+    return medidos, ""
 
 
 def _informe(repo: str) -> dict:
     return {
         "repo": repo, "refs": 0, "exactas": 0, "flotantes": 0, "otras": 0,
-        "releases": 0, "releases_ok": 0, "borradores": 0,
+        "releases": 0, "releases_ok": 0, "borradores": 0, "anotaciones_no_abiertas": 0,
         "anomalias": [], "sin_medir": [],
     }
 
 
-def auditar_slug(slug: str) -> dict:
-    """Censo de un repositorio: tipo de cada ref y paridad de cada release publicado."""
+def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
+    """Censo de un repositorio: tipo de cada ref y paridad de cada release publicado.
+
+    ``por_ls_remote`` cambia el lector del eje de etiquetas —una petición en vez de una
+    por ref— y **declara lo que deja de abrir**: el contenido de cada anotación. Los
+    releases se siguen midiendo por API, que es lo único que los publica.
+    """
     informe = _informe(slug)
+    tipos: dict[str, dict[str, str | None]] = {}
+
+    if por_ls_remote:
+        medidos, error = refs_por_ls_remote(slug)
+        if medidos is None:
+            informe["sin_medir"].append(f"etiquetas: {error}")
+            return informe
+        for etiqueta, (tipo, commit) in sorted(medidos.items()):
+            c = clase(ETIQUETA + etiqueta)
+            if c is None:
+                continue
+            informe["refs"] += 1
+            informe[CLASES[c]] += 1
+            tipos[etiqueta] = {"tipo": tipo, "commit": commit, "mensaje": None, "sello": None}
+            if tipo == "tag":
+                informe["anotaciones_no_abiertas"] += 1
+            defecto = defecto_de_tipo(etiqueta, tipo)
+            if defecto:
+                informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+        return _paridad_de_releases(slug, informe, tipos)
 
     refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
     if refs is None:
@@ -236,7 +324,7 @@ def auditar_slug(slug: str) -> dict:
             informe["sin_medir"].append(f"etiquetas: {error}")
             return informe
 
-    tipos: dict[str, dict[str, str | None]] = {}
+    tipos = {}
     for item in refs:
         ref = str(item.get("ref", ""))
         c = clase(ref)
@@ -272,7 +360,11 @@ def auditar_slug(slug: str) -> dict:
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
             informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+    return _paridad_de_releases(slug, informe, tipos)
 
+
+def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
+    """Cada release publicado tiene que apuntar al commit que su etiqueta resuelve."""
     publicados, error = _json_de_api(slug, "releases")
     if publicados is None:
         informe["sin_medir"].append(f"releases: {error}")
@@ -301,9 +393,23 @@ def auditar_slug(slug: str) -> dict:
         else:
             defecto = defecto_de_release(objetivo, commit)
             if defecto is None and not HEX40.match(objetivo):
-                defecto = veredicto_de_rama(estado_de_rama(slug, commit, objetivo))
-                if defecto:
-                    defecto = f"rama {objetivo}: {defecto}"
+                estado = estado_de_rama(slug, commit, objetivo)
+                if estado == "SIN_MEDIR":
+                    # Lo que no se pudo preguntar no se publica como defecto: la
+                    # rama que no se deja comparar es ignorancia del observador.
+                    informe["sin_medir"].append(
+                        f"{etiqueta}: el estado de la rama {objetivo!r} no se pudo medir"
+                    )
+                    continue
+                if estado == "NO_EXISTE":
+                    defecto = (
+                        f"rama {objetivo}: el release fija una rama que ya no existe, "
+                        "así que su objetivo declarado no resuelve"
+                    )
+                else:
+                    defecto = veredicto_de_rama(estado)
+                    if defecto:
+                        defecto = f"rama {objetivo}: {defecto}"
         if defecto:
             informe["anomalias"].append({"etiqueta": etiqueta, "clase": "release", "detalle": defecto})
         else:
@@ -393,8 +499,9 @@ def resumir(informes: list[dict], como_json: bool) -> int:
     sin_medir = [(i["repo"], s) for i in informes for s in i["sin_medir"]]
     # Una anomalía vista manda sobre lo no medido: 1 tampoco es 0.
     rc = 1 if anomalias else (2 if sin_medir else 0)
-    totales = {c: sum(i[c] for i in informes) for c in
-               ("refs", "exactas", "flotantes", "otras", "releases", "releases_ok", "borradores")}
+    totales = {c: sum(i.get(c, 0) for i in informes) for c in
+               ("refs", "exactas", "flotantes", "otras", "releases", "releases_ok",
+                "borradores", "anotaciones_no_abiertas")}
 
     if como_json:
         print(json.dumps({
@@ -417,6 +524,13 @@ def resumir(informes: list[dict], como_json: bool) -> int:
         f"BORRADORES={totales['borradores']} | ANOMALIAS={len(anomalias)} | "
         f"SIN_MEDIR={len(sin_medir)}"
     )
+    if totales["anotaciones_no_abiertas"]:
+        # Un modo que reduce el control lo publica: sin esta línea, `--ls-remote`
+        # apagaría la regla de la anotación vacía sin decirlo.
+        print(
+            f"ANOTACIONES_NO_ABIERTAS={totales['anotaciones_no_abiertas']} · "
+            "el eje de tipos está medido entero; el contenido de esas anotaciones no se abrió"
+        )
     for repo, a in anomalias:
         print(f"  {repo} · {a['etiqueta']} · {a['clase']}: {a['detalle']}")
     for repo, detalle in sin_medir:
@@ -449,9 +563,9 @@ def censo_de_api(a) -> int:
             return 2
         for i, nombre in enumerate(nombres, 1):
             print(f"  · [{i}/{len(nombres)}] {nombre}", file=sys.stderr)
-            informes.append(auditar_slug(f"{a.owner}/{nombre}"))
+            informes.append(auditar_slug(f"{a.owner}/{nombre}", a.ls_remote))
     else:
-        informes.append(auditar_slug(a.slug))
+        informes.append(auditar_slug(a.slug, a.ls_remote))
     for informe in informes:
         if "alcance" in informe:
             print(f"  alcance declarado · {informe['repo']}: {informe['alcance']}")
@@ -473,6 +587,10 @@ def main(argv: list[str]) -> int:
                    help="censo de un repositorio por API: tipo y paridad release ↔ tag")
     p.add_argument("--owner", default="",
                    help="censo de los repositorios públicos propios de un propietario")
+    p.add_argument(
+        "--ls-remote", action="store_true",
+        help="lee el eje de etiquetas con `git ls-remote` (una petición) en vez de una por ref",
+    )
     p.add_argument("--json", action="store_true", help="informe máquina-legible en stdout")
     a = p.parse_args(argv)
 
@@ -483,6 +601,9 @@ def main(argv: list[str]) -> int:
         return 20
     if a.slug and a.slug.count("/") != 1:
         print(f"RC 20 · --slug pide owner/repo, no {a.slug!r}")
+        return 20
+    if a.ls_remote and not (a.slug or a.owner):
+        print("RC 20 · --ls-remote cambia el lector de --slug/--owner, no el del árbol")
         return 20
 
     if a.censo or a.slug or a.owner:

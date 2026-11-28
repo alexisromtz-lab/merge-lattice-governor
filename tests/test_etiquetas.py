@@ -27,7 +27,9 @@ declara NO_MEDIDO en vez de fingir un cero.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import pathlib
 import subprocess
@@ -310,6 +312,126 @@ class AnotacionVaciaNoAcredita(unittest.TestCase):
         informe = CENSO.auditar_slug("o/mudo")
         self.assertEqual(2, CENSO.resumir([informe], False))
         self.assertTrue(any("no se pudo abrir" in m for m in informe["sin_medir"]))
+
+
+class RamaBorradaNoEsDivergencia(unittest.TestCase):
+    """Un 404 en `compare` no es un veredicto sobre la rama: es que no hay rama.
+
+    Medido el 28-Nov-2026 sobre `explodinggradients/ragas`: su release `v0.1.21`
+    fija `target_commitish = "v0.1"`, y esa rama fue borrada. La primera versión
+    del lector publicaba el fallo de medición como «la rama no contiene el commit
+    de la etiqueta», es decir, fabricaba con su propia ceguera un defecto del
+    sujeto. Son dos hechos distintos y el censo tiene que nombrarlos distinto:
+    la rama que no existe es un defecto medido (RC 1), la llamada rota es
+    ignorancia (RC 2) y ninguna de las dos se lee como divergencia.
+    """
+
+    SHA = "a" * 40
+    COMMIT = "b" * 40
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _sujeto(self, compare: tuple[int, str]) -> dict:
+        respuestas = {
+            "repos/o/ragas/git/refs/tags": (0, json.dumps([{
+                "ref": "refs/tags/v0.1.21",
+                "object": {"type": "tag", "sha": self.SHA},
+            }])),
+            "repos/o/ragas/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "v0.1.21", "sello": "2026-11-28T12:00:00Z",
+            })),
+            "repos/o/ragas/releases": (0, json.dumps([{
+                "tag_name": "v0.1.21", "target_commitish": "v0.1", "draft": False,
+            }])),
+            f"repos/o/ragas/compare/{self.COMMIT}...v0.1": compare,
+        }
+
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+        return CENSO.auditar_slug("o/ragas")
+
+    def test_una_rama_borrada_es_un_defecto_nombrado(self) -> None:
+        informe = self._sujeto((1, "gh: Branch not found (HTTP 404)"))
+        detalles = " ".join(a["detalle"] for a in informe["anomalias"])
+        self.assertIn("ya no existe", detalles, informe["anomalias"])
+        self.assertNotIn("no contiene", detalles, "un 404 no dictamina sobre el contenido")
+        self.assertEqual([], informe["sin_medir"])
+        self.assertEqual(1, CENSO.resumir([informe], False))
+
+    def test_una_rama_que_no_se_deja_comparar_es_no_medido(self) -> None:
+        informe = self._sujeto((1, "gh: dial tcp: i/o timeout"))
+        self.assertEqual([], informe["anomalias"], "la red rota no es un defecto del sujeto")
+        self.assertTrue(any("no se pudo medir" in m for m in informe["sin_medir"]))
+        self.assertEqual(2, CENSO.resumir([informe], False))
+
+
+class LsRemoteLeeElTipoEnUnViaje(unittest.TestCase):
+    """El tipo de una etiqueta se lee del protocolo, no de una llamada por ref.
+
+    Medido el 28-Nov-2026: `ragas` (92 refs) tardó 224,6 s por API y
+    `tenstorrent/tt-metal` —2 845 refs— no terminaba; `git ls-remote` devuelve
+    las 2 845 en 1,4 s. La ref pelada `<etiqueta>^{}` existe sólo cuando la
+    etiqueta es un objeto `tag`, así que una salida de `ls-remote` contiene el
+    mismo par tipo/commit que el censo por API. Lo que no contiene es el
+    contenido de la anotación: ese modo lo declara en `ANOTACIONES_NO_ABIERTAS`.
+    """
+
+    def setUp(self) -> None:
+        self._run_original = CENSO.subprocess.run
+        self._gh_original = CENSO._gh
+
+    def tearDown(self) -> None:
+        CENSO.subprocess.run = self._run_original
+        CENSO._gh = self._gh_original
+
+    def _ls_remote(self, stdout: str, returncode: int = 0, stderr: str = "") -> None:
+        def _run(*args, **kwargs):
+            return subprocess.CompletedProcess(args, returncode, stdout, stderr)
+
+        CENSO.subprocess.run = _run
+
+    def test_la_ref_pelada_distingue_anotada_de_ligera(self) -> None:
+        self._ls_remote(
+            "a" * 40 + "\trefs/tags/v1.0.0\n"
+            + "b" * 40 + "\trefs/tags/v1.0.0^{}\n"
+            + "c" * 40 + "\trefs/tags/v2.0.0\n"
+            + "d" * 40 + "\trefs/tags-retirados/v0.1.1\n"
+            + "e" * 40 + "\trefs/tags/v\n"
+        )
+        medidos, error = CENSO.refs_por_ls_remote("o/r")
+        self.assertEqual("", error)
+        self.assertEqual({"v1.0.0": ("tag", "b" * 40),
+                          "v2.0.0": ("commit", "c" * 40),
+                          "v": ("commit", "e" * 40)}, medidos)
+        self.assertNotIn("v0.1.1", medidos, "un ref retirado no es una etiqueta viva")
+
+    def test_un_ls_remote_que_falla_es_no_medido(self) -> None:
+        self._ls_remote("", returncode=128, stderr="fatal: could not read from remote")
+        self.assertEqual((None, "git ls-remote falló: fatal: could not read from remote"),
+                         CENSO.refs_por_ls_remote("o/r"))
+
+    def test_el_modo_reducido_declara_lo_que_no_abre(self) -> None:
+        self._ls_remote("a" * 40 + "\trefs/tags/v1.0.0\n" + "b" * 40 + "\trefs/tags/v1.0.0^{}\n")
+        publicados = (0, "[]")
+
+        def _gh(*args: str) -> tuple[int, str]:
+            return publicados if any(a.endswith("/releases") for a in args) else (1, "HTTP 404")
+
+        CENSO._gh = _gh
+        informe = CENSO.auditar_slug("o/r", True)
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            CENSO.resumir([informe], False)
+        self.assertEqual(1, informe["anotaciones_no_abiertas"])
+        self.assertEqual([], informe["anomalias"])
+        self.assertIn("ANOTACIONES_NO_ABIERTAS=1", salida.getvalue())
 
 
 class FlujoReutilizable(unittest.TestCase):
