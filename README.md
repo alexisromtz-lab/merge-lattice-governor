@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —278 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —284 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -973,15 +973,15 @@ clases y un solo RC:
 | `FUERA_SUJETO` | una apertura que no trae ninguna cifra ni ningún `código` del destinatario |
 | `FUERA_ANALOGIA` | hablar de Terraform en un repositorio sin `.tf`: la analogía se validó contra el árbol real del destinatario, y una analogía **negada** no cuenta |
 | `FUERA_LONGITUD` | primer párrafo de más de 70 palabras, o más de 200 en total |
-| `FUERA_PROCEDENCIA` | una cifra que no sale del recibo que se pasa con `--recibo`: la clase sólo existe cuando hay recibo (siguiente apartado) |
+| `FUERA_PROCEDENCIA` | una cifra que no sale del recibo que se pasa con `--recibo`; con cifras y sin recibo no hay verde: `RC 2 NO_MEDIDO` (siguiente apartado) |
 
 ```
 python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
 ```
 
 `RC 0` publica · `RC 1` no publica y nombra la clase · `RC 2` `NO_MEDIDO` (no hubo árbol del
-destinatario para validar la analogía, y un `NO_MEDIDO` no degrada a 0) · `RC 5`
-`FUERA_PROCEDENCIA`, sólo con `--recibo`.
+destinatario para validar la analogía, o hay cifras sin recibo que las sostenga; un `NO_MEDIDO`
+no degrada a 0) · `RC 5` `FUERA_PROCEDENCIA`.
 
 El banco guarda una regresión que no es inventada: `tests/test_gate_salida_externa.py` corre
 sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
@@ -1043,15 +1043,47 @@ mismo diccionario de enteros.
 Con el recibo de `gh-stack` el cierre son **21** cifras y con el de `atlantis` **167**; los dos
 textos publicados pasan con cero literales fuera. El comentario roto que motivó todo esto
 devuelve `RC 5 FUERA_PROCEDENCIA` y nombra las cifras huérfanas. Sin `--recibo`, un borrador
-con cifras no se publica: `RC 2 NO_MEDIDO`.
+con cifras no se publica: `RC 2 NO_MEDIDO`. La regla no es «el flag es obligatorio» —un
+borrador sin cifras no tiene nada que sostener y pasa—, es que **una cifra sin sostén no está
+en verde**.
 
-Tres límites, declarados y no silenciosos:
+### Del conjunto al mapa
+
+Un conjunto dice *si* la cifra existe; no dice **de dónde sale**. Y la diferencia no es
+cosmética: una cifra correcta pegada a la afirmación equivocada pasaba en verde. El cierre es
+ahora un mapa `cifra → locus[]`, y cada locus nombra la regla que la produce:
+
+| locus | qué afirma |
+|---|---|
+| `valor:particion.BLOQUEADO_POR_TRONCO` | un escalar del recibo, por su ruta |
+| `len:prescripcion` | el tamaño de una lista o diccionario — **nunca** de una cadena |
+| `cuenta:prescripcion[*].bloqueada=True` | cuántos registros traen ese campo con ese valor |
+| `incluye:prescripcion[*].chocan~<archivo>` | cuántos registros incluyen ese elemento en la lista |
+| `unico:prescripcion[*].chocan=<archivo>` | cuántos lo traen **como único** elemento |
+| `porcentaje:particion.BLOQUEADO_POR_TRONCO` | esa parte sobre la suma de su reparto |
+| `dentro:soportes.<ruta>` | cuántas listas de ese diccionario contienen el elemento |
+
+El índice de una lista es anónimo: se publica `prescripcion[*]` con la cuenta de registros
+(`×6`), porque doscientos `prescripcion[55].atras` no son doscientos locus, son uno con
+doscientos registros. Con `--mapa` la compuerta emite el mapa entero en JSON —la evidencia
+citable: cada cifra del texto con la ruta exacta del recibo que la sostiene— y lo ordena por
+lo que responde la pregunta: primero la cifra derivada (un porcentaje, un «sólo ese archivo»),
+al final el ruido de registro. Sin ese orden el tope de locus recortaba justo el locus bueno y
+el mapa contestaba otra pregunta.
+
+Los rangos se validan por **sus dos extremos**: `95-100` con `95` en el recibo y `100` fuera
+devuelve `RC 5` nombrando el extremo superior. Una fecha ISO (`2026-11-28`) no es un rango —
+se consume entera antes de mirar guiones.
+
+Quedan dos límites, declarados y no silenciosos:
 
 1. **una cifra en palabras es invisible** —«two PRs»—, y por eso la regla es escribir en
    dígitos toda cifra que vaya a publicarse;
-2. **un rango** (`95-100`) muestra sólo el primer extremo;
-3. **el cierre es un conjunto, no un mapa**: una cifra correcta pegada a la afirmación
-   equivocada pasa. Cierra la invención, no la mala atribución.
+2. **el mapa atribuye, no juzga**: dice de dónde sale el `9` —`unico:prescripcion[*].chocan=<archivo>`,
+   los nueve PRs cuyo único bloqueo es ese archivo—, pero la máquina no lee la prosa. Una cifra
+   con locus válido pegada a la frase equivocada sigue pasando; lo que cambia es que ahora el
+   error es **visible en la evidencia** en vez de invisible, y el tope de locus lo declara
+   (`…+N loci`) en lugar de callarlo.
 
 ## Réplica: otra muestra, mismo veredicto
 

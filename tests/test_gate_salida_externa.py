@@ -40,7 +40,12 @@ What I overreached on: none of this is about Terraform state locks. This repo ha
 
 class Publicado(unittest.TestCase):
     def test_20_el_texto_publicado_pasa_las_cinco_clases(self):
-        veredicto = G.medir(PUBLICADO, "runatlantis/atlantis", rutas=["main.go", "server/server.go"])
+        veredicto = G.medir(
+            PUBLICADO,
+            "runatlantis/atlantis",
+            rutas=["main.go", "server/server.go"],
+            recibo=G.cargar_recibo(RECIBO_ATLANTIS),
+        )
         self.assertEqual(veredicto["bloqueantes"], [], msg=veredicto["clases"])
         self.assertEqual(veredicto["rc"], 0)
 
@@ -149,6 +154,81 @@ class Procedencia(unittest.TestCase):
         self.assertEqual(
             [token for _, token, _ in G.literales("2 PRs are blocked, none mergeable.")], ["2"]
         )
+
+    def test_48_un_rango_se_valida_por_sus_dos_extremos(self):
+        # 95 existe en el recibo de Atlantis y 100 no. Un extractor que sólo mira el
+        # extremo izquierdo deja pasar la cota inventada.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        veredicto = G.medir(
+            "Between 95-209 PRs need a rebase, out of `main.go`.",
+            "runatlantis/atlantis",
+            rutas=["main.go"],
+            recibo=recibo,
+        )
+        self.assertEqual(veredicto["clases"]["FUERA_PROCEDENCIA"], [])
+        veredicto = G.medir(
+            "Between 95-100 PRs need a rebase, out of `main.go`.",
+            "runatlantis/atlantis",
+            rutas=["main.go"],
+            recibo=recibo,
+        )
+        self.assertEqual(veredicto["rc"], 5)
+        sin_respaldo = " ".join(veredicto["clases"]["FUERA_PROCEDENCIA"])
+        self.assertIn("«100 (extremo superior de 95-100)»", sin_respaldo)
+
+    def test_49_una_fecha_iso_no_es_un_rango(self):
+        # 2026-11-28 es un intervalo si el tokenizador busca `\d+-\d+` sin mirar antes.
+        self.assertEqual([v for _, _, v in G.literales("on 2026-11-28")], [])
+        self.assertEqual(
+            [v for _, _, v in G.literales("from 11-28 to 12-05")], [11.0, 28.0, 12.0, 5.0]
+        )
+
+    def test_50_el_mapa_nombra_el_locus_que_responde_la_pregunta(self):
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        mapa = G.cierre(recibo)
+        # El 9 del texto publicado no es «la lista chocan mide 9»: es el único archivo que
+        # bloquea a esos nueve. Si el mapa no lo nombra dentro de la ventana, el recorte del
+        # tope tapa justo el locus que responde la pregunta.
+        unico = "unico:prescripcion[*].chocan=runatlantis.io/docs/server-configuration.md"
+        self.assertLess(mapa[9].index(unico), G.MAX_LOCI)
+        self.assertEqual(
+            mapa[33][0], "incluye:prescripcion[*].chocan~runatlantis.io/docs/server-configuration.md"
+        )
+        self.assertIn("valor:particion.BLOQUEADO_POR_TRONCO", mapa[95])
+
+    def test_51_una_cifra_sin_recibo_no_es_un_verde_es_un_no_medido(self):
+        # Antes: sin recibo se medían cinco clases y salía RC 0 con «5 clases en verde».
+        # El verde sin procedencia es el falso verde en la dirección peligrosa.
+        veredicto = G.medir(
+            "95 of the 209 PRs in `main.go` can no longer merge.\n", "github/gh-stack", rutas=[]
+        )
+        self.assertEqual(veredicto["rc"], 2)
+        self.assertEqual(veredicto["bloqueantes"], [])
+        self.assertFalse(veredicto["procedencia_medida"])
+        self.assertTrue(
+            any("no se pasó recibo" in d for d in veredicto["no_medido"]),
+            msg=veredicto["no_medido"],
+        )
+
+    def test_52_un_borrador_sin_cifras_no_necesita_recibo(self):
+        # La regla no es «el flag es obligatorio»: es «una cifra sin sostén no está en verde».
+        # Una fecha no es una cifra — si el extractor la leyera como tal, todo borrador
+        # fechado exigiría recibo y el flag acabaría puesto por costumbre, no por necesidad.
+        veredicto = G.medir(
+            "Measured on 2026-11-28 from `main.go`: nothing to report, no rebase needed.\n",
+            "github/gh-stack",
+            rutas=[],
+        )
+        self.assertEqual(veredicto["cifras"], 0)
+        self.assertEqual(veredicto["rc"], 0)
+        self.assertFalse(veredicto["procedencia_medida"])
+
+    def test_53_el_mapa_de_procedencia_da_la_ruta_exacta_de_cada_cifra(self):
+        recibo = G.cargar_recibo(str(EVIDENCIA / "gh-stack" / "recibo.json"))
+        mapa = G.mapa_procedencia("Across the 15 possible pairs, 7 share no files.", recibo)
+        self.assertEqual([c["valor"] for c in mapa], [15, 7])
+        self.assertEqual(mapa[0]["locus"][0], "valor:pares.total")
+        self.assertEqual(mapa[1]["locus"][0], "valor:pares.seguros")
 
 
 if __name__ == "__main__":
