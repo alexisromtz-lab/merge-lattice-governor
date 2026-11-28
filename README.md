@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —237 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —246 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -985,6 +985,38 @@ El banco guarda una regresión que no es inventada: `tests/test_gate_salida_exte
 sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
 verde. Si la forma correcta deja de pasar, el banco cae.
 
+### Un borrador en verde todavía puede publicarse roto
+
+La compuerta mide el borrador. Entre el borrador y el hilo hay un salto que ninguna clase
+cubría, y el 28-Nov-2026 se abrió: `gh api -f body=@borrador.md` **no expande el `@`**. El
+campo crudo tomó la ruta como valor y al hilo llegó `@/tmp/…md`, diecisiete caracteres, de un
+texto que acababa de pasar las cinco clases. La compuerta no falló: midió el archivo correcto.
+Lo que no existía era nadie mirando el **byte que quedó publicado**.
+
+`scripts/publicar_comentario.py` pega la doble sonda al acto, para que no dependa de que
+alguien se acuerde de repetirla:
+
+1. mide el borrador y no publica si hay defecto;
+2. construye el payload **en proceso** —el `body` es el texto, nunca una ruta—;
+3. relee el byte del hilo y lo compara con el borrador línea por línea;
+4. vuelve a pasar la compuerta sobre el byte vivo.
+
+```
+python scripts/publicar_comentario.py --repo owner/nombre --issue 395 --archivo m.md
+python scripts/publicar_comentario.py --repo owner/nombre --comentario 7245419970 \
+    --archivo m.md --aplicar
+```
+
+Sin `--aplicar` sólo hace el pre-vuelo. `RC 0` publicado y verificado · `RC 1` el borrador no
+pasa la compuerta · `RC 2` `NO_MEDIDO` · `RC 3` el byte publicado no es el borrador
+(`TRANSPORTE_DIVERGENTE`) · `RC 4` el byte vivo rompió una clase · `RC 20` argumentos o
+borrador vacío, o un borrador que es una ruta. Un borrador con nombre de archivo muere **antes**
+de tocar la red: ese es el defecto de hoy visto del otro lado.
+
+`tests/test_publicar_comentario.py` fija el byte histórico —el `@/tmp/…md` de diecisiete
+caracteres contra un borrador de 613— como caso de transporte, y exige que un borrador que
+empieza por `@` se publique entero.
+
 ## Réplica: otra muestra, mismo veredicto
 
 Elegir la muestra y publicar el resultado deja abierta la objeción de sesgo de selección.
@@ -1088,20 +1120,20 @@ aparte para que un escáner caído no se confunda con un test rojo:
 - run: uvx --from platino-scan==1.5.3 platino-scan .
 ```
 
-Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 22 archivos de producto, 14 de pruebas,
+Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 23 archivos de producto, 15 de pruebas,
 cero barriles.
 
 Y una corrección honesta sobre el umbral: **ninguna de las tres puertas declaradas lo supera**.
-`__main__.py` mide 47,4 % (9 módulos alcanzables), `cli.py` 42,1 % (8) y `__init__.py` 0 %. La
+`__main__.py` mide 40,9 % (9 de 22 módulos), `cli.py` 36,4 % (8) y `__init__.py` 0 %. La
 fracción se calcula sobre `producto − 1`, porque el módulo no se cuenta a sí mismo, y ese
 universo es todo `.py` versionado fuera de `tests/`: incluye `evidencia/` (8 scripts de
-medición) y `scripts/` (3: la guarda de publicación, el sellador de notas y la fábrica de recibos), que no importan al
+medición) y `scripts/` (5: la compuerta de salida, el publicador verificado, la guarda de publicación, el sellador de notas y la fábrica de recibos), que no importan al
 paquete. La fracción publicada es una **cota inferior** del papel de cada puerta, no su papel.
 
 Se puede ver el efecto sin tocar el paquete: un nodo sin aristas mueve el denominador, no el
-grafo. `scripts/verificar_etiqueta.py` llevó la puerta de 52,9 % a 50,0 %, y
-`scripts/sellar_notas.py` de 50,0 % a 47,4 %; en las dos, los módulos alcanzables siguen siendo
-9 y 8. Excluir esos dos árboles devolvería la cifra alta y borraría diez nodos del grafo, así
+grafo. Los cinco scripts de `scripts/` llevaron la puerta de `9/17` a `9/22` —de 52,9 % a
+40,9 %— sin añadir una sola arista, y los módulos alcanzables siguen siendo 9 y 8. Excluir esos
+dos árboles devolvería la cifra alta y borraría trece nodos del grafo, así
 que no se excluyen: se publican. El pedido de poder declarar el universo de importación está
 abierto en `platino-scan`.
 
