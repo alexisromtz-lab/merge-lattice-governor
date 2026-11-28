@@ -2,8 +2,10 @@ name: publicar
 
 # Un tag publica en dos destinos, y el segundo no depende de credenciales:
 #
-# 1. El wheel se adjunta al release de GitHub. Es la puerta de instalación que
-#    funciona hoy —`pip install <url del .whl>`— sin cuenta ni token.
+# 1. El wheel se adjunta al release de GitHub, y las notas se sellan con su
+#    sha256 y el comando exacto de instalación derivados del árbol etiquetado.
+#    Es la puerta de instalación que funciona hoy —`pip install <url del .whl>`—
+#    sin cuenta ni token.
 # 2. PyPI por OIDC, sin tokens estáticos, **sólo** si el repositorio declara la
 #    variable `PUBLICAR_PYPI=si`. Antes de eso hay un registro que no vive en el
 #    código: el «pending publisher» de pypi.org para alexisromtz-lab/
@@ -41,6 +43,14 @@ jobs:
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 ||
             gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
           gh release upload "${GITHUB_REF_NAME}" dist/*.whl --clobber
+      - name: Sellar las notas con el hash y el comando exacto
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" --json body --jq .body > /tmp/previo.md
+          python scripts/sellar_notas.py "${GITHUB_REF_NAME}" --previo /tmp/previo.md > /tmp/notas.md
+          grep -q 'sello-artefacto' /tmp/notas.md
+          gh release edit "${GITHUB_REF_NAME}" --notes-file /tmp/notas.md
       - name: Publicar en PyPI
         if: vars.PUBLICAR_PYPI == 'si'
         uses: pypa/gh-action-pypi-publish@release/v1

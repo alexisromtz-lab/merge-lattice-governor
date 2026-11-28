@@ -8,21 +8,34 @@ OIDC, guarda antes de subir). El resto es una frontera declarada.
 
 from __future__ import annotations
 
+import hashlib
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from merge_lattice_governor import __version__
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 GUARDA = RAIZ / "scripts" / "verificar_etiqueta.py"
+SELLO = RAIZ / "scripts" / "sellar_notas.py"
 FLUJO = RAIZ / ".github" / "workflows" / "publicar.yml"
+PORTADA = RAIZ / "README.md"
 
 
 def corre(*args: str) -> tuple[int, str]:
     r = subprocess.run(
         [sys.executable, str(GUARDA), *args],
+        capture_output=True, text=True, cwd=str(RAIZ),
+        env={"PATH": "/usr/bin:/bin", "HOME": "/tmp"},
+    )
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def corre_sello(*args: str) -> tuple[int, str]:
+    r = subprocess.run(
+        [sys.executable, str(SELLO), *args],
         capture_output=True, text=True, cwd=str(RAIZ),
         env={"PATH": "/usr/bin:/bin", "HOME": "/tmp"},
     )
@@ -79,3 +92,66 @@ class FormaDelFlujo(unittest.TestCase):
         pypi = next(i for i, l in enumerate(lineas) if "pypa/gh-action-pypi-publish" in l)
         contexto = "\n".join(lineas[max(0, pypi - 2):pypi])
         self.assertIn("if: vars.PUBLICAR_PYPI == 'si'", contexto)
+
+    def test_las_notas_se_sellan_antes_de_pypi(self) -> None:
+        """La etiqueta publica lo que su portada promete antes de pedir cuenta."""
+        sellar = self.texto.index("sellar_notas.py")
+        pypi = self.texto.index("pypa/gh-action-pypi-publish")
+        subir = self.texto.index("gh release upload")
+        self.assertLess(subir, sellar)
+        self.assertLess(sellar, pypi)
+
+
+class SelloDeNotas(unittest.TestCase):
+    """Las notas del release citan el mismo artefacto que la portada.
+
+    Un release cuya nota no dice el hash ni el comando envejece respecto al
+    `README.md`: dos páginas del mismo proyecto afirmando cosas distintas.
+    """
+
+    def setUp(self) -> None:
+        self.dist = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dist.cleanup)
+        self.wheel = pathlib.Path(self.dist.name) / (
+            f"merge_lattice_governor-{__version__}-py3-none-any.whl"
+        )
+        self.wheel.write_bytes(b"no es un zip; lo que se mide es su huella\n")
+
+    def test_el_sello_cita_el_artefacto_que_la_portada_promete(self) -> None:
+        rc, texto = corre_sello(f"v{__version__}", "--dist", self.dist.name)
+        self.assertEqual(0, rc, texto)
+        self.assertIn(hashlib.sha256(self.wheel.read_bytes()).hexdigest(), texto)
+        self.assertIn(self.wheel.name, texto)
+
+        uvx = next(
+            l for l in PORTADA.read_text(encoding="utf-8").splitlines() if "uvx --from" in l
+        )
+        url_portada = uvx.split("uvx --from ", 1)[1].split(" ", 1)[0]
+        self.assertIn(f"uvx --from {url_portada}", texto, "el sello y la portada citan la misma URL")
+
+    def test_correr_dos_veces_no_duplica_el_sello(self) -> None:
+        rc, primera = corre_sello(f"v{__version__}", "--dist", self.dist.name)
+        self.assertEqual(0, rc, primera)
+        previo = pathlib.Path(self.dist.name) / "previo.md"
+        previo.write_text(primera + "\n", encoding="utf-8")
+        rc, segunda = corre_sello(
+            f"v{__version__}", "--dist", self.dist.name, "--previo", str(previo)
+        )
+        self.assertEqual(0, rc, segunda)
+        self.assertEqual(primera, segunda, "el sello se escribe una sola vez")
+
+    def test_un_sello_viejo_no_sobrevive_a_reconstruir_el_artefacto(self) -> None:
+        """Si el wheel cambia, la nota no puede seguir citando el hash anterior."""
+        rc, primera = corre_sello(f"v{__version__}", "--dist", self.dist.name)
+        self.assertEqual(0, rc, primera)
+        previo = pathlib.Path(self.dist.name) / "previo.md"
+        previo.write_text(primera + "\n", encoding="utf-8")
+        self.wheel.write_bytes(b"otros bytes, otro artefacto\n")
+        rc, salida = corre_sello(
+            f"v{__version__}", "--dist", self.dist.name, "--previo", str(previo)
+        )
+        self.assertEqual(1, rc, salida)
+
+    def test_una_etiqueta_ajena_no_se_sella(self) -> None:
+        rc, salida = corre_sello("v9.9.9", "--dist", self.dist.name)
+        self.assertEqual(1, rc, salida)
