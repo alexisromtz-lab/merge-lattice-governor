@@ -44,6 +44,7 @@ class PublicadoGH395(unittest.TestCase):
             GH395,
             "github/gh-stack",
             rutas=["cmd/utils.go", "cmd/checkout.go", "internal/git/git.go", "go.mod"],
+            recibo=G.cargar_recibo(RECIBO_GH_STACK),
         )
         self.assertEqual(veredicto["bloqueantes"], [], msg=veredicto["clases"])
         self.assertEqual(veredicto["rc"], 0)
