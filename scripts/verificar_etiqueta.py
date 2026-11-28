@@ -19,12 +19,13 @@ RC 2 · no hay etiqueta que verificar, o no hay árbol git que la mida
 
 El mismo invariante sirve para juzgar un portafolio entero, y ahí el censo
 existe porque la guarda de un solo tag no ve lo que no está publicando. Los
-tres lectores son excluyentes y comparten clasificador —dos lectores distintos
+cuatro lectores son excluyentes y comparten clasificador —dos lectores distintos
 del mismo sujeto divergen—:
 
     --censo   el árbol local (``--raiz``): tipo de objeto de cada ref
     --slug    un repositorio por API: tipo **y** paridad release ↔ tag
     --owner   todos los repositorios públicos propios de un propietario
+    --pypi    la rueda publicada: commit de la atestación PEP 740 ↔ su etiqueta
 
 ``--ls-remote`` cambia el lector del eje de etiquetas de ``--slug``/``--owner``:
 una petición por repositorio en vez de una por ref, sin bajar el árbol. Cuenta
@@ -70,7 +71,8 @@ del CI de este repositorio, donde la costumbre sí obliga.
 RC 0 · cada etiqueta cumple su tipo, su anotación declara el corte, y cada
        release publicado apunta a su commit (con ``--estricto``, además la
        convención se exige entera)
-RC 1 · al menos una ref o un release incumple (el defecto viaja con su motivo)
+RC 1 · al menos una ref o un release incumple, o una atestación de PyPI desmiente
+       a su etiqueta (el defecto viaja con su motivo)
 RC 2 · algo no se pudo medir: no se declara limpio lo que no se miró
 RC 20 · se declararon dos lectores a la vez, o un argumento no cuadra
 """
@@ -78,12 +80,15 @@ RC 20 · se declararon dos lectores a la vez, o un argumento no cuadra
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import pathlib
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
@@ -327,9 +332,12 @@ def direccion_de_la_deriva(slug: str, del_release: str, de_la_etiqueta: str) -> 
 def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, str]:
     """Tipo y commit de todas las etiquetas, en una sola petición y sin bajar el árbol.
 
-    La API cuesta una lectura por ref: medido el 28-Nov-2026, ``ragas`` (92 refs) tardó
-    224,6 s y ``tenstorrent/tt-metal`` —2 845 refs— no terminaba. ``git ls-remote`` devuelve
-    el mismo par en un viaje: 2 845 refs en 1,4 s. El tipo se lee del protocolo, no de una
+    La API cuesta una lectura por ref: medido el 28-Nov-2026, ``tenstorrent/tt-metal``
+    —2 845 refs— por API no terminaba a los 1 253 s y ``git ls-remote`` devuelve el mismo
+    par en un viaje: 2 845 refs en 1,4 s. (Un censo del mismo día publicó aquí ``ragas``
+    con 224,6 s por API; re-medido después son 2,11 s — la cifra de un sujeto pequeño mide
+    la latencia de la red, no el coste del lector, y por eso el número que se conserva es
+    el del sujeto grande.) El tipo se lee del protocolo, no de una
     llamada extra: la ref pelada ``<etiqueta>^{}`` sólo existe cuando la etiqueta es un
     objeto ``tag``; sin ella, el sha es el del commit y la etiqueta es ligera.
 
@@ -365,6 +373,405 @@ def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, st
         elif HEX40.match(sha):
             medidos[nombre] = ("commit", sha)
     return medidos, ""
+
+
+# ------------------------------------------------------ frontera PyPI (PEP 740)
+#
+# El eje ``release ↔ tag`` mide lo que GitHub publica; no mide lo que PyPI
+# *construyó*. Son dos actos con relojes distintos, y quien hace ``pip install``
+# no ve ninguno de los dos: ve una rueda. Desde 2025 la rueda puede traer una
+# atestación de publicación (PEP 740) firmada por el OIDC del workflow que la
+# subió, y dentro de su certificado Fulcio viajan los dos datos que nadie cruza
+# contra el repositorio: el **commit** desde el que se construyó
+# (``1.3.6.1.4.1.57264.1.13``) y la **ref** sobre la que corrió el workflow
+# (``1.3.6.1.4.1.57264.1.14``). El invariante es entonces el mismo de este
+# repositorio, un eslabón más afuera:
+#
+#     commit atestado por PyPI  ==  <ref atestada>^{commit} en GitHub
+#
+# Medido el 28-Nov-2026 sobre la versión vigente de 18 proyectos de primer nivel,
+# sin clonar un byte y sin token (26 s, RC 2 por el único punto no medido): 5
+# atestiguan una etiqueta y su commit coincide (``pip``, ``pydantic``, ``anyio``,
+# ``attrs``, ``virtualenv``); 1 atestigua una rama cuyo commit **es** el de la
+# etiqueta (``pytest 9.2.0``); 3 atestiguan una rama sin ninguna etiqueta en ese
+# commit (``cryptography`` desde ``main``, ``numpy`` desde ``maintenance/2.5.x``
+# de otro repositorio, ``packaging`` desde ``main``); 1 nombra un repositorio que
+# GitHub ya no sirve (``litellm`` desde ``BerriAI/project-releaser``, 404 sin
+# redirección); y 8 no publican atestación (``uv``, ``ruff``, ``httpx``,
+# ``ragas``, ``smolagents``, ``vllm``, ``rich``, ``pydantic-core``), que es un
+# 404 medido —∅, no ⊥—. Cero derivas de atestación en la muestra: el lector no
+# fabrica rojos donde la rueda cuadra.
+#
+# El certificado emite ambos datos dos veces —juego heredado ``.1.3``/``.1.6`` y
+# juego nuevo ``.1.13``/``.1.14``—, así que el lector exige que los dos juegos
+# coincidan y, si discrepan, no elige uno: se declara NO_MEDIDO. El segundo
+# testigo viene dentro del objeto; no hay que pedirlo.
+
+PYPI = "https://pypi.org"
+
+_OID_COMMIT = "1.3.6.1.4.1.57264.1.13"
+_OID_REF = "1.3.6.1.4.1.57264.1.14"
+_OID_COMMIT_LEGADO = "1.3.6.1.4.1.57264.1.3"
+_OID_REF_LEGADO = "1.3.6.1.4.1.57264.1.6"
+
+# ``git ls-remote`` sobre un repositorio que no existe no es una red caída: es
+# una ausencia medida, y se distingue por el texto que el propio git publica.
+CAUSA_REPO_AUSENTE = "repositorio atestado ausente: "
+
+
+def _repo_ausente(salida: str) -> bool:
+    """¿El fallo dice que el repositorio no existe, en vez de que no se alcanzó?"""
+    minuscula = salida.lower()
+    return any(frase in minuscula for frase in (
+        "repository not found",
+        "not found",
+        "does not exist",
+        "no such file or directory",
+    ))
+
+
+def _oid_en_der(oid: str) -> bytes:
+    """La codificación DER del OID, para poder buscarlo dentro del certificado."""
+    partes = [int(p) for p in oid.split(".")]
+    cuerpo = bytearray([40 * partes[0] + partes[1]])
+    for valor in partes[2:]:
+        trozo = [valor & 0x7F]
+        valor >>= 7
+        while valor:
+            trozo.append(0x80 | (valor & 0x7F))
+            valor >>= 7
+        cuerpo.extend(reversed(trozo))
+    return bytes([0x06, len(cuerpo)]) + bytes(cuerpo)
+
+
+def extension_de_fulcio(der: bytes, oid: str) -> str | None:
+    """El valor de una extensión del certificado, o ``None`` si no está legible.
+
+    No se recorre el ASN.1 entero: se busca la codificación DER del OID y se lee
+    el OCTET STRING que la sigue. Basta porque Fulcio emite estas extensiones no
+    críticas con valor UTF8String, y el valor encontrado se valida después —40
+    hex o ``refs/``—: lo que no encaja no pasa por bueno, se declara NO_MEDIDO.
+    """
+    marca = _oid_en_der(oid)
+    pos = der.find(marca)
+    if pos < 0:
+        return None
+    pos += len(marca)
+    if pos >= len(der) or der[pos] != 0x04:
+        return None
+    pos += 1
+    largo = der[pos]
+    pos += 1
+    if largo & 0x80:
+        ancho = largo & 0x7F
+        largo = int.from_bytes(der[pos:pos + ancho], "big")
+        pos += ancho
+    valor = der[pos:pos + largo]
+    if valor[:1] == b"\x0c" and len(valor) >= 2:
+        return valor[2:2 + valor[1]].decode("ascii", "replace")
+    return valor.decode("ascii", "replace")
+
+
+def _http_json(url: str) -> tuple[int, object | None, str]:
+    """``(200, objeto, "")``, ``(404, None, causa)`` o ``(0, None, causa)``.
+
+    El código viaja para que quien llama distinga un 404 —cero medido: el proyecto
+    no publica atestación— de un fallo de red, que es ignorancia y no se lee como
+    ausencia.
+    """
+    try:
+        with urllib.request.urlopen(url, timeout=30) as respuesta:
+            return 200, json.loads(respuesta.read()), ""
+    except urllib.error.HTTPError as exc:
+        return exc.code, None, f"HTTP {exc.code} {exc.reason}"
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return 0, None, f"{type(exc).__name__}: {exc}"
+
+
+def _commits_de_etiquetas(slug: str, patron: str) -> tuple[dict[str, str] | None, str]:
+    """``etiqueta -> commit`` en una petición; ``None`` y la causa si no se pudo medir.
+
+    ``patron`` es una ref exacta (se pregunta por ella y su pelada) o ``refs/tags/``
+    entero, que hace falta cuando la atestación nombra una rama: ahí la pregunta no
+    es qué fija una etiqueta, sino si alguna fija el commit atestado.
+
+    Un ``repository not found`` no es un fallo de observación: es el conjunto
+    vacío medido —el repositorio atestado no resuelve— y viaja con delante
+    ``CAUSA_REPO_AUSENTE`` para que no se confunda con la red caída. Medido el
+    28-Nov-2026: ``litellm 1.111.0`` atesta construir desde
+    ``BerriAI/project-releaser``, que GitHub responde 404 sin redirección de
+    renombrado.
+    """
+    try:
+        r = subprocess.run(
+            ["git", "ls-remote", f"https://github.com/{slug}", f"{patron}*"],
+            capture_output=True, text=True, timeout=180,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, f"git ls-remote no ejecutable: {exc}"
+    if r.returncode != 0:
+        lineas = r.stderr.strip().splitlines() or [f"RC {r.returncode}"]
+        ultima = lineas[-1][:160]
+        if _repo_ausente(ultima):
+            return None, f"{CAUSA_REPO_AUSENTE}{ultima}"
+        return None, f"git ls-remote falló: {ultima}"
+
+    objetos: dict[str, str] = {}
+    pelados: dict[str, str] = {}
+    for linea in r.stdout.splitlines():
+        sha, _, ref = linea.partition("\t")
+        if not ref.startswith(ETIQUETA):
+            continue
+        nombre = ref[len(ETIQUETA):]
+        if nombre.endswith("^{}"):
+            pelados[nombre[:-3]] = sha
+        else:
+            objetos[nombre] = sha
+    medidos: dict[str, str] = {}
+    for nombre, sha in objetos.items():
+        medidos[nombre] = pelados.get(nombre, sha)
+    return medidos, ""
+
+
+def _detalle_repo_ausente(repo: str, causa: str) -> str:
+    """La ausencia del repositorio atestado se publica como lo que es, no como red caída."""
+    return (f"{repo} no resuelve públicamente ({causa[len(CAUSA_REPO_AUSENTE):]}): "
+            "puede estar borrado, renombrado o privado, y entonces la etiqueta no se puede "
+            "contrastar; el artefacto no se declara anclado")
+
+
+def paridad_de_atestacion(repo: str, ref: str, commit: str) -> tuple[str, str]:
+    """Clase y detalle de la frontera PyPI ↔ GitHub para una atestación concreta.
+
+    La ref atestada decide la pregunta. Si nombra una etiqueta, la pregunta es la
+    del corpus —¿esa etiqueta resuelve a este commit?—. Si nombra una rama, el
+    artefacto no queda anclado por su propia declaración, pero puede seguir
+    estándolo: se busca el commit atestado entre las etiquetas del repositorio
+    antes de llamarlo defecto (medido: ``pytest`` 9.2.0 se construyó sobre
+    ``release-9.2.0`` y su commit es exactamente el de ``refs/tags/9.2.0``).
+    """
+    if not ref.startswith("refs/"):
+        return "DERIVA_ATESTACION", f"la atestación no declara una ref de git: {ref!r}"
+    if ref.startswith(ETIQUETA):
+        etiquetas, causa = _commits_de_etiquetas(repo, ref)
+        if etiquetas is None:
+            if causa.startswith(CAUSA_REPO_AUSENTE):
+                return "REPO_NO_RESUELVE", _detalle_repo_ausente(repo, causa)
+            return "NO_MEDIDO", causa
+        nombre = ref[len(ETIQUETA):]
+        if nombre not in etiquetas:
+            return "REF_NO_RESUELVE", (
+                f"la atestación nombra {ref}, que no existe en {repo}: el commit atestado "
+                f"{commit[:12]} no tiene etiqueta viva que lo fije"
+            )
+        if etiquetas[nombre] == commit:
+            return "ATESTADO_COINCIDE", f"{ref} resuelve al mismo commit atestado {commit[:12]}"
+        return "DERIVA_ATESTACION", (
+            f"la atestación dice construirse desde {ref}, y esa etiqueta resuelve a "
+            f"{etiquetas[nombre][:12]}, no al commit atestado {commit[:12]}"
+        )
+    etiquetas, causa = _commits_de_etiquetas(repo, ETIQUETA)
+    if etiquetas is None:
+        if causa.startswith(CAUSA_REPO_AUSENTE):
+            return "REPO_NO_RESUELVE", _detalle_repo_ausente(repo, causa)
+        return "NO_MEDIDO", causa
+    anclas = sorted(n for n, c in etiquetas.items() if c == commit)
+    if anclas:
+        return "COINCIDE_POR_TAG", (
+            f"el workflow corrió sobre {ref}, pero el commit atestado {commit[:12]} es el de "
+            f"{', '.join(anclas)}: el artefacto sí está anclado a una etiqueta"
+        )
+    return "REF_DE_RAMA", (
+        f"el workflow corrió sobre {ref} y ninguna de las {len(etiquetas)} etiquetas de {repo} "
+        f"apunta al commit atestado {commit[:12]}: la rueda no se puede fijar a una etiqueta"
+    )
+
+
+def _atestacion_de(prov: object) -> tuple[dict | None, str]:
+    """Abre la primera atestación de un ``/provenance``: publisher, ref, commit y sha256.
+
+    Devuelve ``None`` y la causa cuando el objeto no tiene la forma prometida o sus
+    dos codificaciones del mismo dato discrepan.
+    """
+    if not isinstance(prov, dict):
+        return None, "respuesta de provenance ilegible"
+    bundles = prov.get("attestation_bundles") or []
+    if not bundles or not isinstance(bundles[0], dict):
+        return None, "sin attestation_bundles: no hay atestación que abrir"
+    bundle = bundles[0]
+    publisher = bundle.get("publisher") or {}
+    if not isinstance(publisher, dict):
+        return None, "publisher ilegible"
+    attestations = bundle.get("attestations") or []
+    if not attestations:
+        return None, "bundle sin attestations"
+    atestacion = attestations[0] or {}
+    envelope = atestacion.get("envelope") or {}
+    try:
+        declaracion = json.loads(base64.b64decode(envelope.get("statement") or ""))
+        material = atestacion.get("verification_material") or {}
+        der = base64.b64decode(material.get("certificate") or "")
+    except (ValueError, TypeError):
+        return None, "envelope o certificado ilegible"
+    if not der:
+        return None, "la atestación no trae certificado"
+
+    commit = extension_de_fulcio(der, _OID_COMMIT)
+    commit_legado = extension_de_fulcio(der, _OID_COMMIT_LEGADO)
+    ref = extension_de_fulcio(der, _OID_REF)
+    ref_legado = extension_de_fulcio(der, _OID_REF_LEGADO)
+    if commit and commit_legado and commit != commit_legado:
+        return None, (
+            f"el certificado dice dos commits distintos —.1.13 {commit[:12]} y "
+            f".1.3 {commit_legado[:12]}—: no se elige uno"
+        )
+    if ref and ref_legado and ref != ref_legado:
+        return None, (
+            f"el certificado dice dos refs distintas —.1.14 {ref!r} y .1.3 {ref_legado!r}—: "
+            "no se elige una"
+        )
+    commit = commit or commit_legado or ""
+    ref = ref or ref_legado or ""
+    if not HEX40.match(commit):
+        return None, "el certificado no publica un commit de 40 hex legible"
+    if not ref:
+        return None, "el certificado no publica la ref sobre la que corrió el workflow"
+
+    sujeto = (declaracion.get("subject") or [{}])[0]
+    sha256 = ((sujeto.get("digest") or {}).get("sha256") or "")
+    return {
+        "repo": publisher.get("repository") or "",
+        "workflow": publisher.get("workflow") or "",
+        "predicado": declaracion.get("predicateType") or "",
+        "sha256": sha256,
+        "ref": ref,
+        "commit": commit,
+    }, ""
+
+
+def auditar_pypi(proyecto: str, version: str = "") -> dict:
+    """La rueda publicada, medida contra la etiqueta de su propio repositorio.
+
+    Tres lectores encadenados, todos públicos y sin token: ``/pypi/<p>/json`` da la
+    versión y el archivo, ``/integrity/…/provenance`` da la atestación, y
+    ``git ls-remote`` da el commit de la etiqueta. Ninguno baja el árbol.
+    """
+    informe = {
+        "repo": f"pypi:{proyecto}", "version": version, "archivo": "", "clase": "NO_MEDIDO",
+        "detalle": "", "publisher": "", "workflow": "", "ref": "", "commit": "",
+    }
+    if not version:
+        codigo, meta, causa = _http_json(f"{PYPI}/pypi/{proyecto}/json")
+        if codigo != 200 or not isinstance(meta, dict):
+            informe["detalle"] = causa or f"HTTP {codigo} sin metadatos"
+            return informe
+        version = str((meta.get("info") or {}).get("version") or "")
+        informe["version"] = version
+        if not version:
+            informe["detalle"] = "el proyecto no declara versión vigente"
+            return informe
+
+    codigo, datos, causa = _http_json(f"{PYPI}/pypi/{proyecto}/{version}/json")
+    if codigo != 200 or not isinstance(datos, dict):
+        informe["detalle"] = causa or f"HTTP {codigo} sin archivos"
+        return informe
+    ruedas = [u for u in datos.get("urls") or []
+              if isinstance(u, dict) and u.get("packagetype") == "bdist_wheel"]
+    if not ruedas:
+        informe["detalle"] = f"{proyecto} {version} no publica rueda que atestiguar"
+        return informe
+    # La rueda universal primero y las demás por nombre: la atestación es por archivo,
+    # y elegir la que PyPI liste primero haría que el veredicto dependiera del orden.
+    ruedas.sort(key=lambda u: (
+        0 if str(u.get("filename", "")).endswith("-py3-none-any.whl") else 1,
+        str(u.get("filename", "")),
+    ))
+    archivo = str(ruedas[0].get("filename") or "")
+    sha256_archivo = str(((ruedas[0].get("digests") or {}).get("sha256")) or "")
+    informe["archivo"] = archivo
+
+    codigo, prov, causa = _http_json(
+        f"{PYPI}/integrity/{proyecto}/{version}/{archivo}/provenance")
+    if codigo == 404:
+        informe["clase"] = "SIN_ATESTACION"
+        informe["detalle"] = f"{archivo}: sin atestación PEP 740 (404 medido, no un fallo de red)"
+        return informe
+    if codigo != 200:
+        informe["detalle"] = causa or f"HTTP {codigo} en /integrity"
+        return informe
+
+    atestacion, causa = _atestacion_de(prov)
+    if atestacion is None:
+        informe["detalle"] = causa
+        return informe
+    informe.update(publisher=atestacion["repo"], workflow=atestacion["workflow"],
+                   ref=atestacion["ref"], commit=atestacion["commit"])
+    if not atestacion["repo"]:
+        informe["detalle"] = "la atestación no declara repositorio de origen"
+        return informe
+    if sha256_archivo and atestacion["sha256"] != sha256_archivo:
+        informe["detalle"] = (
+            f"la atestación describe {atestacion['sha256'][:12] or 'nada'} y PyPI publica "
+            f"{sha256_archivo[:12]}: no es la atestación de este archivo"
+        )
+        return informe
+
+    clase, detalle = paridad_de_atestacion(
+        atestacion["repo"], atestacion["ref"], atestacion["commit"])
+    informe["clase"] = clase
+    informe["detalle"] = detalle
+    return informe
+
+
+def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) -> int:
+    """Publica la frontera PyPI y devuelve su RC.
+
+    ``DERIVA_ATESTACION`` y ``REF_NO_RESUELVE`` reprueban siempre: la atestación
+    afirma algo que el repositorio desmiente. ``REF_DE_RAMA`` —la rueda no se puede
+    fijar a ninguna etiqueta— se publica y sólo reprueba con ``--estricto``, igual
+    que la convención del censo de etiquetas: es una garantía más débil, no una
+    mentira. ``SIN_ATESTACION`` es un 404 medido y pasa salvo con ``--estricto``.
+    ``REPO_NO_RESUELVE`` —el repositorio que la atestación nombra no existe
+    públicamente— también: es una ausencia medida, no un fallo de red, y por eso
+    no comparte clase con ``NO_MEDIDO``, que es el único que produce RC 2.
+    """
+    cuentas: dict[str, int] = {}
+    for informe in informes:
+        cuentas[informe["clase"]] = cuentas.get(informe["clase"], 0) + 1
+    mentiras = [i for i in informes if i["clase"] in ("DERIVA_ATESTACION", "REF_NO_RESUELVE")]
+    debiles = [i for i in informes
+               if i["clase"] in ("REF_DE_RAMA", "SIN_ATESTACION", "REPO_NO_RESUELVE")]
+    no_medidos = [i for i in informes if i["clase"] == "NO_MEDIDO"]
+    defectos = mentiras + (debiles if estricto else [])
+
+    if como_json:
+        print(json.dumps({
+            "rc": 1 if defectos else (2 if no_medidos else 0),
+            "proyectos": len(informes),
+            "clases": cuentas,
+            "estricto": estricto,
+            "informes": informes,
+        }, ensure_ascii=False, indent=2))
+        return 1 if defectos else (2 if no_medidos else 0)
+
+    print(f"PYPI_PROYECTOS={len(informes)} | " + " | ".join(
+        f"{clave}={cuentas[clave]}" for clave in
+        ("ATESTADO_COINCIDE", "COINCIDE_POR_TAG", "REF_DE_RAMA", "DERIVA_ATESTACION",
+         "REF_NO_RESUELVE", "REPO_NO_RESUELVE", "SIN_ATESTACION", "NO_MEDIDO") if clave in cuentas))
+    for informe in informes:
+        print(f"  {informe['repo']} {informe['version']} · {informe['clase']}: {informe['detalle']}")
+    if defectos:
+        print(f"RC 1 · {len(defectos)} artefacto(s) cuya atestación no resiste el contraste "
+              f"con la etiqueta de su repositorio")
+        return 1
+    if no_medidos:
+        print(f"RC 2 · NO_MEDIDO en {len(no_medidos)} proyecto(s): no se declara limpio lo "
+              "que no se miró")
+        return 2
+    print("RC 0 · cada atestación medida coincide con el commit de su etiqueta" +
+          (" (con --estricto, además toda rueda está anclada o no publica atestación)"
+           if estricto else ""))
+    return 0
 
 
 def _informe(repo: str) -> dict:
@@ -755,6 +1162,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("--owner", default="",
                    help="censo de los repositorios públicos propios de un propietario")
     p.add_argument(
+        "--pypi", action="append", default=[], metavar="PROYECTO[==VERSION]",
+        help="frontera PyPI: coteja el commit que atesta la rueda publicada (PEP 740) "
+             "contra el de la etiqueta de su repositorio, sin clonar y sin token",
+    )
+    p.add_argument(
         "--ls-remote", action="store_true",
         help="lee el eje de etiquetas con `git ls-remote` (una petición) en vez de una por ref",
     )
@@ -777,9 +1189,13 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
 
     lectores = [nombre for nombre, activo in
-                (("--censo", a.censo), ("--slug", bool(a.slug)), ("--owner", bool(a.owner))) if activo]
+                (("--censo", a.censo), ("--slug", bool(a.slug)), ("--owner", bool(a.owner)),
+                 ("--pypi", bool(a.pypi))) if activo]
     if len(lectores) > 1:
         print(f"RC 20 · {', '.join(lectores)} son lectores distintos: declara uno")
+        return 20
+    if any(not x.partition("==")[0].strip() for x in a.pypi):
+        print("RC 20 · --pypi pide un proyecto (y opcionalmente ==VERSION), no una cadena vacía")
         return 20
     if a.slug and a.slug.count("/") != 1:
         print(f"RC 20 · --slug pide owner/repo, no {a.slug!r}")
@@ -795,6 +1211,17 @@ def main(argv: list[str]) -> int:
         print("RC 20 · --solo-integridad recorta el censo de --slug/--owner: el árbol no "
               "tiene releases que recortar")
         return 20
+
+    if a.pypi:
+        if a.etiqueta:
+            print("RC 20 · --pypi mide lo que PyPI publicó: no toma una etiqueta")
+            return 20
+        informes = []
+        for texto in a.pypi:
+            proyecto, _, version = texto.partition("==")
+            print(f"  · [pypi] {proyecto}", file=sys.stderr)
+            informes.append(auditar_pypi(proyecto.strip(), version.strip()))
+        return resumir_pypi(informes, a.json, a.estricto)
 
     if a.censo or a.slug or a.owner:
         if a.etiqueta:

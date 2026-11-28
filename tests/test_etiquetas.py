@@ -32,6 +32,7 @@ import importlib.util
 import io
 import contextlib
 import io
+import base64
 import json
 import pathlib
 import subprocess
@@ -530,9 +531,11 @@ class SoloIntegridadNoPreguntaPorLaRama(unittest.TestCase):
 class LsRemoteLeeElTipoEnUnViaje(unittest.TestCase):
     """El tipo de una etiqueta se lee del protocolo, no de una llamada por ref.
 
-    Medido el 28-Nov-2026: `ragas` (92 refs) tardó 224,6 s por API y
-    `tenstorrent/tt-metal` —2 845 refs— no terminaba; `git ls-remote` devuelve
-    las 2 845 en 1,4 s. La ref pelada `<etiqueta>^{}` existe sólo cuando la
+    Medido el 28-Nov-2026: `tenstorrent/tt-metal` —2 845 refs— por API no
+    terminaba a los 1 253 s; `git ls-remote` devuelve las 2 845 en 1,4 s. (La
+    cifra de un sujeto pequeño mide la red y no el lector: `ragas` tardó 224,6 s
+    por API en un censo del mismo día y 2,11 s re-medido después.) La ref pelada
+    `<etiqueta>^{}` existe sólo cuando la
     etiqueta es un objeto `tag`, así que una salida de `ls-remote` contiene el
     mismo par tipo/commit que el censo por API. Lo que no contiene es el
     contenido de la anotación: ese modo lo declara en `ANOTACIONES_NO_ABIERTAS`.
@@ -727,6 +730,262 @@ class FlujoReutilizable(unittest.TestCase):
         traer = texto.index("+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}")
         juzgar = texto.index('verificar_etiqueta.py "${GITHUB_REF_NAME}"')
         self.assertLess(traer, juzgar, "la guarda mide antes de que el objeto llegue")
+
+
+# --------------------------------------------------------------- frontera PyPI
+#
+# Certificado Fulcio **real**, congelado de ``pydantic 2.12.0``
+# (``pydantic-2.12.0-py3-none-any.whl``, medido el 28-Nov-2026). Un fixture
+# fabricado con la forma que espera el parser sólo probaría que el parser hace
+# lo que se le dijo; este objeto dice lo que decía el original —commit
+# ``a7928e69…`` sobre ``refs/tags/v2.12.0``— y por eso puede refutarlo.
+CERTIFICADO_FULCIO = (
+    "MIIGmjCCBiGgAwIBAgIUZuVdziO1lxuiqY3JgCs1okDqe8swCgYIKoZIzj0EAwMwNzEVMBMGA1UEChMMc2lnc3Rv"
+    "cmUuZGV2MR4wHAYDVQQDExVzaWdzdG9yZS1pbnRlcm1lZGlhdGUwHhcNMjUxMDA3MTU1NzU5WhcNMjUxMDA3MTYw"
+    "NzU5WjAAMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEP9p5kAQaUERBrkrxA0QTmnQiVgkORod/Mj8jHg7+Gp/P"
+    "J2seKTbtjg/rgEs0mP+whw4JMf9kKQlZLJ9J/XTeZKOCBUAwggU8MA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAK"
+    "BggrBgEFBQcDAzAdBgNVHQ4EFgQUHwJAuyZbALrl3XB2NRO41YrzuIkwHwYDVR0jBBgwFoAU39Ppz1YkEZb5qNjp"
+    "KFWixi4YZD8wXQYDVR0RAQH/BFMwUYZPaHR0cHM6Ly9naXRodWIuY29tL3B5ZGFudGljL3B5ZGFudGljLy5naXRo"
+    "dWIvd29ya2Zsb3dzL2NpLnltbEByZWZzL3RhZ3MvdjIuMTIuMDA5BgorBgEEAYO/MAEBBCtodHRwczovL3Rva2Vu"
+    "LmFjdGlvbnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tMBIGCisGAQQBg78wAQIEBHB1c2gwNgYKKwYBBAGDvzABAwQo"
+    "YTc5MjhlNjkyZTVhNzg0MWM0Mzc5ZDFhZjFmZDM3OTY2OTQxZGFkZTAQBgorBgEEAYO/MAEEBAJDSTAfBgorBgEE"
+    "AYO/MAEFBBFweWRhbnRpYy9weWRhbnRpYzAfBgorBgEEAYO/MAEGBBFyZWZzL3RhZ3MvdjIuMTIuMDA7BgorBgEE"
+    "AYO/MAEIBC0MK2h0dHBzOi8vdG9rZW4uYWN0aW9ucy5naXRodWJ1c2VyY29udGVudC5jb20wXwYKKwYBBAGDvzAB"
+    "CQRRDE9odHRwczovL2dpdGh1Yi5jb20vcHlkYW50aWMvcHlkYW50aWMvLmdpdGh1Yi93b3JrZmxvd3MvY2kueW1s"
+    "QHJlZnMvdGFncy92Mi4xMi4wMDgGCisGAQQBg78wAQoEKgwoYTc5MjhlNjkyZTVhNzg0MWM0Mzc5ZDFhZjFmZDM3"
+    "OTY2OTQxZGFkZTAdBgorBgEEAYO/MAELBA8MDWdpdGh1Yi1ob3N0ZWQwNAYKKwYBBAGDvzABDAQmDCRodHRwczov"
+    "L2dpdGh1Yi5jb20vcHlkYW50aWMvcHlkYW50aWMwOAYKKwYBBAGDvzABDQQqDChhNzkyOGU2OTJlNWE3ODQxYzQz"
+    "NzlkMWFmMWZkMzc5NjY5NDFkYWRlMCEGCisGAQQBg78wAQ4EEwwRcmVmcy90YWdzL3YyLjEyLjAwGAYKKwYBBAGD"
+    "vzABDwQKDAg5MDE5NDYxNjArBgorBgEEAYO/MAEQBB0MG2h0dHBzOi8vZ2l0aHViLmNvbS9weWRhbnRpYzAZBgor"
+    "BgEEAYO/MAERBAsMCTExMDgxODQxNTBfBgorBgEEAYO/MAESBFEMT2h0dHBzOi8vZ2l0aHViLmNvbS9weWRhbnRp"
+    "Yy9weWRhbnRpYy8uZ2l0aHViL3dvcmtmbG93cy9jaS55bWxAcmVmcy90YWdzL3YyLjEyLjAwOAYKKwYBBAGDvzAB"
+    "EwQqDChhNzkyOGU2OTJlNWE3ODQxYzQzNzlkMWFmMWZkMzc5NjY5NDFkYWRlMBQGCisGAQQBg78wARQEBgwEcHVz"
+    "aDBYBgorBgEEAYO/MAEVBEoMSGh0dHBzOi8vZ2l0aHViLmNvbS9weWRhbnRpYy9weWRhbnRpYy9hY3Rpb25zL3J1"
+    "bnMvMTgzMTgyMTU4NzgvYXR0ZW1wdHMvMTAWBgorBgEEAYO/MAEWBAgMBnB1YmxpYzCBiwYKKwYBBAHWeQIEAgR9"
+    "BHsAeQB3AN09MGrGxxEyYxkeHJlnNwKiSl643jyt/4eKcoAvKe6OAAABmb9k0xIAAAQDAEgwRgIhAKrtn+NrjoUe"
+    "l2LO/9CfNkWx5m3PeEVzWizuAvmcxo85AiEAq5XdwfCvo/ZfAtzeMDmf0M0jJE6uIC67EBRGiYBjA4AwCgYIKoZI"
+    "zj0EAwMDZwAwZAIwFxeKc8fisvYSahjI8lLxTrc4u54a3H3Ie0pp0lwNKiy/beVhwRWkZ4+ZndvW43muAjBN/nxP"
+    "C0oj3qcK2oYc3ZLmMqsJ7lJtUcZ8S466xHaryHIW2Zp3T/ebUx6+olKl7As="
+)
+
+SHA256_DE_LA_RUEDA = "f6a1da352d42790537e95e83a8bdfb91c7efbae63ffd0b86fa823899e807116f"
+COMMIT_ATESTADO = "a7928e692e5a7841c4379d1af1fd37966941dade"
+REF_ATESTADA = "refs/tags/v2.12.0"
+
+
+def _provenance(certificado: str = CERTIFICADO_FULCIO,
+                sha256: str = SHA256_DE_LA_RUEDA,
+                repositorio: str = "pydantic/pydantic") -> dict:
+    declaracion = {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [{"name": "pydantic-2.12.0-py3-none-any.whl",
+                     "digest": {"sha256": sha256}}],
+        "predicateType": "https://docs.pypi.org/attestations/publish/v1",
+        "predicate": None,
+    }
+    return {
+        "version": 1,
+        "attestation_bundles": [{
+            "publisher": {"kind": "GitHub", "repository": repositorio,
+                          "workflow": "ci.yml", "environment": "release"},
+            "attestations": [{
+                "version": 1,
+                "envelope": {
+                    "statement": base64.b64encode(
+                        json.dumps(declaracion).encode()).decode(),
+                    "signature": "",
+                },
+                "verification_material": {"certificate": certificado,
+                                          "transparency_entries": []},
+            }],
+        }],
+    }
+
+
+class FronteraPyPI(unittest.TestCase):
+    """El commit que PyPI atesta tiene que ser el que fija la etiqueta de su repo.
+
+    La atestación de publicación (PEP 740) lleva en su certificado Fulcio dos
+    datos que ningún verificador del mercado cruza contra el repositorio: el
+    commit desde el que se construyó el artefacto y la ref sobre la que corrió el
+    workflow. Con eso el invariante de este repositorio se mide un eslabón más
+    afuera —fuente, release, rueda— sin clonar y sin token.
+    """
+
+    def setUp(self) -> None:
+        self._http = CENSO._http_json
+        self._etiquetas_original = CENSO._commits_de_etiquetas
+
+    def tearDown(self) -> None:
+        CENSO._http_json = self._http
+        CENSO._commits_de_etiquetas = self._etiquetas_original
+
+    def _etiquetas(self, medidos, causa: str = "") -> None:
+        CENSO._commits_de_etiquetas = lambda slug, patron: (medidos, causa)
+
+    def _corre(self, *argv: str) -> tuple[int, str]:
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida), contextlib.redirect_stderr(io.StringIO()):
+            rc = CENSO.main(list(argv))
+        return rc, salida.getvalue()
+
+    def test_el_certificado_real_da_commit_ref_y_sujeto(self) -> None:
+        atestacion, causa = CENSO._atestacion_de(_provenance())
+        self.assertEqual("", causa)
+        self.assertEqual(COMMIT_ATESTADO, atestacion["commit"])
+        self.assertEqual(REF_ATESTADA, atestacion["ref"])
+        self.assertEqual("pydantic/pydantic", atestacion["repo"])
+        self.assertEqual(SHA256_DE_LA_RUEDA, atestacion["sha256"])
+
+    def test_los_dos_juegos_del_certificado_tienen_que_coincidir(self) -> None:
+        """Fabricado a propósito: un certificado real no discrepa consigo mismo.
+
+        El certificado publica el commit dos veces —``.1.13`` y el heredado
+        ``.1.3``—; si los dos juegos se separan, el lector no elige uno.
+        """
+        def con(oid: str, valor: str) -> bytes:
+            cuerpo = valor.encode()
+            return (CENSO._oid_en_der(oid) + b"\x04" + bytes([len(cuerpo) + 2])
+                    + b"\x0c" + bytes([len(cuerpo)]) + cuerpo)
+
+        der = (con(CENSO._OID_COMMIT, COMMIT_ATESTADO)
+               + con(CENSO._OID_COMMIT_LEGADO, "b" * 40))
+        atestacion, causa = CENSO._atestacion_de(
+            _provenance(base64.b64encode(der).decode()))
+        self.assertIsNone(atestacion)
+        self.assertIn("dos commits distintos", causa)
+
+    def test_la_atestacion_que_coincide_no_reprueba(self) -> None:
+        self._etiquetas({"v2.12.0": COMMIT_ATESTADO})
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pydantic/pydantic", REF_ATESTADA, COMMIT_ATESTADO)
+        self.assertEqual("ATESTADO_COINCIDE", clase, detalle)
+
+    def test_la_etiqueta_que_desmiente_a_la_atestacion_reprueba(self) -> None:
+        self._etiquetas({"v2.12.0": "b" * 40})
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pydantic/pydantic", REF_ATESTADA, COMMIT_ATESTADO)
+        self.assertEqual("DERIVA_ATESTACION", clase, detalle)
+        self.assertIn(COMMIT_ATESTADO[:12], detalle)
+        self.assertIn("b" * 12, detalle)
+        informe = {"repo": "pypi:x", "version": "1", "clase": clase, "detalle": detalle}
+        self.assertEqual(1, CENSO.resumir_pypi([informe], False))
+        self.assertEqual(1, CENSO.resumir_pypi([informe], False, estricto=True))
+
+    def test_la_ref_que_no_existe_tampoco_es_paridad(self) -> None:
+        self._etiquetas({"v2.12.1": COMMIT_ATESTADO})
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pydantic/pydantic", REF_ATESTADA, COMMIT_ATESTADO)
+        self.assertEqual("REF_NO_RESUELVE", clase, detalle)
+        self.assertIn("no existe", detalle)
+
+    def test_rama_que_cae_en_una_etiqueta_esta_anclada(self) -> None:
+        # Medido en pytest 9.2.0: el workflow corrió sobre release-9.2.0 y su
+        # commit es exactamente el de refs/tags/9.2.0. No es defecto.
+        self._etiquetas({"9.2.0": "e" * 40})
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pytest-dev/pytest", "refs/heads/release-9.2.0", "e" * 40)
+        self.assertEqual("COINCIDE_POR_TAG", clase, detalle)
+        self.assertIn("9.2.0", detalle)
+
+    def test_rama_sin_etiqueta_es_debil_y_solo_reprueba_si_se_exige(self) -> None:
+        self._etiquetas({"v1.0.0": "f" * 40})
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pyca/cryptography", "refs/heads/main", "a" * 40)
+        self.assertEqual("REF_DE_RAMA", clase, detalle)
+        informe = {"repo": "pypi:cryptography", "version": "50.0.2",
+                   "clase": clase, "detalle": detalle}
+        self.assertEqual(0, CENSO.resumir_pypi([informe], False))
+        self.assertEqual(1, CENSO.resumir_pypi([informe], False, estricto=True))
+
+    def test_un_ls_remote_que_falla_no_es_divergencia(self) -> None:
+        self._etiquetas(None, "git ls-remote no ejecutable")
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "pydantic/pydantic", REF_ATESTADA, COMMIT_ATESTADO)
+        self.assertEqual("NO_MEDIDO", clase, detalle)
+
+    def test_un_repositorio_ausente_es_cero_medido_y_no_red_caida(self) -> None:
+        """Medido el 28-Nov-2026: `litellm 1.111.0` atesta desde `BerriAI/project-releaser` (404).
+
+        Un `repository not found` no es ignorancia: el repositorio no está. Si se
+        declarara `NO_MEDIDO`, el RC 2 diría «no lo miré» sobre algo que sí se miró.
+        """
+        self._etiquetas(None, "repositorio atestado ausente: fatal: repository "
+                              "'https://github.com/BerriAI/project-releaser/' not found")
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "BerriAI/project-releaser", "refs/heads/main", COMMIT_ATESTADO)
+        self.assertEqual("REPO_NO_RESUELVE", clase, detalle)
+        self.assertIn("no resuelve públicamente", detalle)
+
+        informe = {"repo": "pypi:x", "version": "1.0", "archivo": "x.whl",
+                   "clase": "REPO_NO_RESUELVE", "detalle": detalle}
+        self.assertEqual(0, CENSO.resumir_pypi([informe], como_json=False), "no reprueba")
+        self.assertEqual(1, CENSO.resumir_pypi([informe], como_json=False, estricto=True))
+
+    def test_el_texto_del_fallo_decide_si_falta_el_repositorio(self) -> None:
+        """El lector no adivina por el RC: `git` dice lo mismo con 128 en los dos casos."""
+        original = CENSO.subprocess.run
+
+        def _corre_con(stderr: str):
+            CENSO.subprocess.run = lambda *a, **k: type(
+                "R", (), {"returncode": 128, "stdout": "", "stderr": stderr})()
+            return CENSO._commits_de_etiquetas("a/b", "refs/tags/v1")
+
+        try:
+            medidos, causa = _corre_con(
+                "remote: Repository not found.\nfatal: repository 'https://github.com/a/b/' "
+                "not found\n")
+            self.assertIsNone(medidos)
+            self.assertTrue(causa.startswith(CENSO.CAUSA_REPO_AUSENTE), causa)
+
+            medidos, causa = _corre_con(
+                "fatal: unable to access 'https://github.com/a/b/': "
+                "Could not resolve host: github.com\n")
+            self.assertIsNone(medidos)
+            self.assertFalse(causa.startswith(CENSO.CAUSA_REPO_AUSENTE), causa)
+        finally:
+            CENSO.subprocess.run = original
+
+    def test_404_es_cero_medido_y_la_red_no(self) -> None:
+        def _http(url: str):
+            if "/pypi/r/1.0/json" in url:
+                return 200, {"urls": [{"packagetype": "bdist_wheel",
+                                       "filename": "r-1.0-py3-none-any.whl",
+                                       "digests": {"sha256": SHA256_DE_LA_RUEDA}}]}, ""
+            if url.endswith("/pypi/r/json"):
+                return 200, {"info": {"version": "1.0"}}, ""
+            return 404, None, "HTTP 404 Not Found"
+
+        CENSO._http_json = _http
+        informe = CENSO.auditar_pypi("r")
+        self.assertEqual("SIN_ATESTACION", informe["clase"])
+        self.assertEqual("r-1.0-py3-none-any.whl", informe["archivo"])
+
+        CENSO._http_json = lambda url: (0, None, "URLError: sin red")
+        informe = CENSO.auditar_pypi("r")
+        self.assertEqual("NO_MEDIDO", informe["clase"])
+        self.assertEqual(2, CENSO.resumir_pypi([informe], False))
+
+    def test_la_atestacion_tiene_que_ser_de_este_archivo(self) -> None:
+        def _http(url: str):
+            if "integrity" in url:
+                return 200, _provenance(), ""
+            if "/pypi/r/1.0/json" in url:
+                return 200, {"urls": [{"packagetype": "bdist_wheel",
+                                       "filename": "r-1.0-py3-none-any.whl",
+                                       "digests": {"sha256": "0" * 64}}]}, ""
+            return 200, {"info": {"version": "1.0"}}, ""
+
+        CENSO._http_json = _http
+        informe = CENSO.auditar_pypi("r")
+        self.assertEqual("NO_MEDIDO", informe["clase"])
+        self.assertIn("no es la atestación de este archivo", informe["detalle"])
+
+    def test_pypi_es_un_lector_excluyente(self) -> None:
+        rc, salida = self._corre("--pypi", "r", "--slug", "o/r")
+        self.assertEqual(20, rc, salida)
+        rc, salida = self._corre("--pypi", "")
+        self.assertEqual(20, rc, salida)
 
 
 if __name__ == "__main__":
