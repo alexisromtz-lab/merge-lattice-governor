@@ -1,0 +1,256 @@
+{
+  "schema": "merge-lattice-governor/1",
+  "version": "0.10.3",
+  "repo": ".",
+  "base": "origin/main",
+  "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
+  "marco": "post-rebase: se promete sobre las ramas ya rebasadas al tronco; pre-rebase da 40 falsos seguros de 105",
+  "precondicion": {
+    "cumplida": false,
+    "ramas_rebasadas": 1,
+    "ramas": 6,
+    "atrasadas": {
+      "pr-631": 1,
+      "pr-612": 4,
+      "pr-609": 4,
+      "pr-608": 4,
+      "pr-82": 117
+    }
+  },
+  "ramas": [
+    "pr-651",
+    "pr-631",
+    "pr-612",
+    "pr-609",
+    "pr-608",
+    "pr-82"
+  ],
+  "pares": {
+    "total": 15,
+    "seguros": 7,
+    "no_seguros": 8
+  },
+  "lotes": [
+    [
+      "pr-608",
+      "pr-651"
+    ],
+    [
+      "pr-612"
+    ],
+    [
+      "pr-609",
+      "pr-631"
+    ],
+    [
+      "pr-82"
+    ]
+  ],
+  "numero_de_lotes": 4,
+  "cota_inferior": 4,
+  "minimo_probado": true,
+  "soportes": {
+    "pr-651": [
+      ".github/workflows/test.yml"
+    ],
+    "pr-631": [
+      "AGENTS.md",
+      "README.md",
+      "docs/src/content/docs/reference/cli.md",
+      "skills/gh-stack/SKILL.md",
+      "skills/gh-stack/references/commands.md",
+      "skills/gh-stack/references/troubleshooting.md"
+    ],
+    "pr-612": [
+      "README.md",
+      "cmd/merge.go",
+      "cmd/merge_test.go",
+      "cmd/sync.go",
+      "cmd/sync_test.go",
+      "cmd/utils.go",
+      "docs/src/content/docs/reference/cli.md"
+    ],
+    "pr-609": [
+      "cmd/submit_test.go",
+      "cmd/sync.go",
+      "cmd/sync_test.go",
+      "cmd/utils.go",
+      "cmd/utils_test.go"
+    ],
+    "pr-608": [
+      ".github/copilot-instructions.md",
+      "AGENTS.md",
+      "cmd/add_test.go",
+      "cmd/init.go",
+      "cmd/init_test.go",
+      "cmd/link.go",
+      "cmd/link_test.go",
+      "cmd/utils.go",
+      "cmd/utils_test.go",
+      "internal/git/git.go",
+      "internal/git/gitops.go",
+      "internal/git/gitops_test.go",
+      "internal/git/mock_ops.go",
+      "internal/github/client_interface.go",
+      "internal/github/github.go",
+      "internal/github/mock_client.go"
+    ],
+    "pr-82": [
+      "cmd/add.go",
+      "cmd/checkout.go",
+      "cmd/init.go",
+      "cmd/merge.go",
+      "cmd/push.go",
+      "cmd/root.go",
+      "cmd/submit.go",
+      "cmd/submit_test.go",
+      "cmd/switch.go",
+      "cmd/utils.go",
+      "cmd/utils_test.go",
+      "go.mod",
+      "go.sum",
+      "internal/config/config.go",
+      "internal/prompter/prompter.go"
+    ]
+  },
+  "prescripcion": [
+    {
+      "ref": "pr-651",
+      "atras": 0,
+      "estado": "AL_DIA",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-631",
+      "atras": 1,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-612",
+      "atras": 4,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "cmd/sync.go",
+        "cmd/sync_test.go",
+        "cmd/utils.go"
+      ],
+      "riesgos": [
+        "cmd/sync.go",
+        "cmd/sync_test.go",
+        "cmd/utils.go"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-609",
+      "atras": 4,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "cmd/sync.go"
+      ],
+      "clases_comunes": [
+        "cmd/sync.go",
+        "cmd/sync_test.go",
+        "cmd/utils.go",
+        "cmd/utils_test.go"
+      ],
+      "riesgos": [
+        "cmd/sync.go",
+        "cmd/sync_test.go",
+        "cmd/utils.go",
+        "cmd/utils_test.go"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-608",
+      "atras": 4,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "cmd/utils.go",
+        "cmd/utils_test.go",
+        "internal/github/github.go"
+      ],
+      "riesgos": [
+        "cmd/utils.go",
+        "cmd/utils_test.go",
+        "internal/github/github.go"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-82",
+      "atras": 117,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "cmd/checkout.go",
+        "cmd/init.go",
+        "cmd/merge.go",
+        "cmd/push.go",
+        "cmd/root.go",
+        "cmd/submit_test.go",
+        "cmd/switch.go",
+        "cmd/utils.go",
+        "cmd/utils_test.go",
+        "go.mod",
+        "go.sum",
+        "internal/config/config.go"
+      ],
+      "clases_comunes": [
+        "cmd/add.go",
+        "cmd/checkout.go",
+        "cmd/init.go",
+        "cmd/merge.go",
+        "cmd/push.go",
+        "cmd/root.go",
+        "cmd/submit.go",
+        "cmd/submit_test.go",
+        "cmd/switch.go",
+        "cmd/utils.go",
+        "cmd/utils_test.go",
+        "go.mod",
+        "go.sum",
+        "internal/config/config.go"
+      ],
+      "riesgos": [
+        "cmd/add.go",
+        "cmd/checkout.go",
+        "cmd/init.go",
+        "cmd/merge.go",
+        "cmd/push.go",
+        "cmd/root.go",
+        "cmd/submit.go",
+        "cmd/submit_test.go",
+        "cmd/switch.go",
+        "cmd/utils.go",
+        "cmd/utils_test.go",
+        "go.mod",
+        "go.sum",
+        "internal/config/config.go"
+      ],
+      "merges": 0
+    }
+  ],
+  "particion": {
+    "REBASE_LIMPIO": 3,
+    "BLOQUEADO_POR_TRONCO": 2,
+    "NO_MEDIDO": 0,
+    "AL_DIA": 1,
+    "SIN_TRABAJO": 0
+  }
+}
