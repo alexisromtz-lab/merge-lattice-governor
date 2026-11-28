@@ -30,6 +30,8 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import contextlib
+import io
 import json
 import pathlib
 import subprocess
@@ -161,10 +163,13 @@ class CensoDelArbol(unittest.TestCase):
     def test_la_exacta_ligera_para_el_censo_y_el_json_publica_su_rc(self) -> None:
         git(self.raiz, "tag", "-a", "v1.0.0", "-m", "corte")
         git(self.raiz, "tag", "v1.1.0")
-        self.assertEqual(
-            ["v1.1.0"], [a["etiqueta"] for a in CENSO.censo_local(self.raiz)["anomalias"]]
-        )
+        informe = CENSO.censo_local(self.raiz)
+        self.assertEqual([], informe["anomalias"], "una ligera no es un objeto roto")
+        self.assertEqual(["v1.1.0"], [a["etiqueta"] for a in informe["convencion"]])
         rc, salida = corre("--censo", "--raiz", str(self.raiz), "--json")
+        self.assertEqual(0, rc, salida)
+        self.assertEqual("v1.1.0", json.loads(salida)["convencion"][0]["etiqueta"])
+        rc, salida = corre("--censo", "--raiz", str(self.raiz), "--json", "--estricto")
         self.assertEqual(1, rc, salida)
         self.assertEqual("v1.1.0", json.loads(salida)["anomalias"][0]["etiqueta"])
 
@@ -298,10 +303,11 @@ class AnotacionVaciaNoAcredita(unittest.TestCase):
             "repos/o/vacio/releases": (0, "[]"),
         })
         informe = CENSO.auditar_slug("o/vacio")
-        self.assertEqual(1, CENSO.resumir([informe], False))
+        self.assertEqual(0, CENSO.resumir([informe], False))
+        self.assertEqual(1, CENSO.resumir([informe], False, estricto=True))
         self.assertTrue(
-            any("anotación vacía" in a["detalle"] for a in informe["anomalias"]),
-            informe["anomalias"],
+            any("anotación vacía" in a["detalle"] for a in informe["convencion"]),
+            informe["convencion"],
         )
 
     def test_una_anotacion_ilegible_sigue_siendo_no_medido(self) -> None:
@@ -359,17 +365,102 @@ class RamaBorradaNoEsDivergencia(unittest.TestCase):
 
     def test_una_rama_borrada_es_un_defecto_nombrado(self) -> None:
         informe = self._sujeto((1, "gh: Branch not found (HTTP 404)"))
-        detalles = " ".join(a["detalle"] for a in informe["anomalias"])
-        self.assertIn("ya no existe", detalles, informe["anomalias"])
+        detalles = " ".join(a["detalle"] for a in informe["convencion"])
+        self.assertIn("ya no existe", detalles, informe["convencion"])
         self.assertNotIn("no contiene", detalles, "un 404 no dictamina sobre el contenido")
         self.assertEqual([], informe["sin_medir"])
-        self.assertEqual(1, CENSO.resumir([informe], False))
+        self.assertEqual(0, CENSO.resumir([informe], False))
+        self.assertEqual(1, CENSO.resumir([informe], False, estricto=True))
 
     def test_una_rama_que_no_se_deja_comparar_es_no_medido(self) -> None:
         informe = self._sujeto((1, "gh: dial tcp: i/o timeout"))
-        self.assertEqual([], informe["anomalias"], "la red rota no es un defecto del sujeto")
+        self.assertEqual([], informe["anomalias"] + informe["convencion"],
+                         "la red rota no es un defecto del sujeto")
         self.assertTrue(any("no se pudo medir" in m for m in informe["sin_medir"]))
         self.assertEqual(2, CENSO.resumir([informe], False))
+
+
+class ConvencionNoEsIntegridad(unittest.TestCase):
+    """Un objeto que miente y un objeto que no sigue la costumbre no comparten contador.
+
+    Medido el 28-Nov-2026 saliendo del portafolio propio: 145 «anomalías» en tres
+    repositorios ajenos de primer nivel y cero de ellas eran un objeto roto. La
+    exacta ligera, la anotación vacía y la rama que el release nombra son nuestra
+    costumbre; el release que no resuelve o que fija otro commit es un defecto del
+    sujeto. Si las dos se suman, el instrumento sale a la calle reprobando a quien
+    no firmó, y una puerta que reprueba a todos deja de medir.
+    """
+
+    SHA = "a" * 40
+    COMMIT = "b" * 40
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _api(self, respuestas: dict[str, tuple[int, str]]) -> dict:
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+        return CENSO.auditar_slug("o/sujeto")
+
+    def _ref(self, tipo: str, escribible: bool = True) -> tuple[int, str]:
+        return 0, json.dumps([{
+            "ref": "refs/tags/v1.0.0", "object": {"type": tipo, "sha": self.SHA},
+        }])
+
+    def test_la_exacta_ligera_ajena_se_publica_y_no_reprueba(self) -> None:
+        informe = self._api({
+            "repos/o/sujeto/git/refs/tags": self._ref("commit"),
+            "repos/o/sujeto/releases": (0, "[]"),
+        })
+        self.assertEqual([], informe["anomalias"], "una ligera no es un objeto roto")
+        self.assertEqual(["v1.0.0"], [a["etiqueta"] for a in informe["convencion"]])
+        self.assertEqual(0, CENSO.resumir([informe], False))
+        self.assertEqual(1, CENSO.resumir([informe], False, estricto=True))
+
+    def test_el_release_sin_etiqueta_reprueba_sin_estricto(self) -> None:
+        informe = self._api({
+            "repos/o/sujeto/git/refs/tags": (0, "[]"),
+            "repos/o/sujeto/releases": (0, json.dumps([{
+                "tag_name": "v9.9.9", "target_commitish": "main", "draft": False,
+            }])),
+        })
+        self.assertEqual(["release"], [a["clase"] for a in informe["anomalias"]])
+        self.assertEqual([], informe["convencion"])
+        self.assertEqual(1, CENSO.resumir([informe], False))
+
+    def test_el_release_que_fija_otro_commit_reprueba_sin_estricto(self) -> None:
+        informe = self._api({
+            "repos/o/sujeto/git/refs/tags": self._ref("tag"),
+            "repos/o/sujeto/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "v1.0.0", "sello": "2026-11-28T12:00:00Z",
+            })),
+            "repos/o/sujeto/releases": (0, json.dumps([{
+                "tag_name": "v1.0.0", "target_commitish": "c" * 40, "draft": False,
+            }])),
+        })
+        self.assertEqual(["release"], [a["clase"] for a in informe["anomalias"]])
+        self.assertIn("bbbbbbb", informe["anomalias"][0]["detalle"])
+        self.assertEqual(1, CENSO.resumir([informe], False))
+
+    def test_el_json_publica_los_dos_contadores_y_el_modo(self) -> None:
+        informe = self._api({
+            "repos/o/sujeto/git/refs/tags": self._ref("commit"),
+            "repos/o/sujeto/releases": (0, "[]"),
+        })
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            CENSO.resumir([informe], True)
+        cuerpo = json.loads(salida.getvalue())
+        self.assertEqual(["v1.0.0"], [a["etiqueta"] for a in cuerpo["convencion"]])
+        self.assertEqual([], cuerpo["anomalias"], "sin --estricto no hay defecto que publicar")
+        self.assertFalse(cuerpo["estricto"])
+        self.assertEqual(0, cuerpo["rc"])
 
 
 class LsRemoteLeeElTipoEnUnViaje(unittest.TestCase):

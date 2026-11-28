@@ -32,8 +32,19 @@ una petición por repositorio en vez de una por ref, sin bajar el árbol. Cuenta
 coste es que no abre el contenido de cada anotación, y eso lo publica en la
 línea ``ANOTACIONES_NO_ABIERTAS``: un modo que reduce el control lo dice.
 
+El censo separa dos cosas que no son la misma y que se confundieron al salir a
+la calle: el objeto que **miente** (un release publicado cuyo nombre no resuelve,
+o que apunta a un commit distinto del que su etiqueta fija) y el objeto que no
+firma **nuestra costumbre** (la exacta se anota, la anotación declara el corte,
+el release nombra la rama de la que sale). Medido el 28-Nov-2026 en tres
+repositorios ajenos de primer nivel: 145 de 145 «anomalías» eran convención y
+cero eran integridad. Por eso la convención se publica en su contador propio y
+no reprueba a quien no es de la casa —salvo con ``--estricto``, que es el modo
+del CI de este repositorio, donde la costumbre sí obliga.
+
 RC 0 · cada etiqueta cumple su tipo, su anotación declara el corte, y cada
-       release publicado apunta a su commit
+       release publicado apunta a su commit (con ``--estricto``, además la
+       convención se exige entera)
 RC 1 · al menos una ref o un release incumple (el defecto viaja con su motivo)
 RC 2 · algo no se pudo medir: no se declara limpio lo que no se miró
 RC 20 · se declararon dos lectores a la vez, o un argumento no cuadra
@@ -123,6 +134,19 @@ def defecto_de_tipo(etiqueta: str, tipo: str) -> str | None:
     if c == "flotante" and tipo != "commit":
         return f"flotante {tipo!r}: un puntero que se mueve no puede llevar fecha propia"
     return None
+
+
+def _juzgar(informe: dict, etiqueta: str, clase_ref: str, detalle: str, *, integridad: bool) -> None:
+    """Un objeto que miente y un objeto que no sigue nuestra costumbre no comparten contador.
+
+    Medido el 28-Nov-2026 al salir del portafolio propio: 145 «anomalías» en tres
+    repositorios ajenos de primer nivel y **cero** de ellas eran un objeto roto. Eran
+    nuestra convención —la exacta se anota, la anotación declara el corte, el release
+    nombra la rama de la que sale— aplicada a quien no la firmó. Una puerta que
+    reprueba a todo el que no es de la casa no mide: estorba, y se apaga.
+    """
+    destino = "anomalias" if integridad else "convencion"
+    informe[destino].append({"etiqueta": etiqueta, "clase": clase_ref, "detalle": detalle})
 
 
 def defecto_de_release(objetivo: str, commit_de_la_etiqueta: str) -> str | None:
@@ -279,7 +303,7 @@ def _informe(repo: str) -> dict:
     return {
         "repo": repo, "refs": 0, "exactas": 0, "flotantes": 0, "otras": 0,
         "releases": 0, "releases_ok": 0, "borradores": 0, "anotaciones_no_abiertas": 0,
-        "anomalias": [], "sin_medir": [],
+        "anomalias": [], "convencion": [], "sin_medir": [],
     }
 
 
@@ -309,7 +333,7 @@ def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
                 informe["anotaciones_no_abiertas"] += 1
             defecto = defecto_de_tipo(etiqueta, tipo)
             if defecto:
-                informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+                _juzgar(informe, etiqueta, c, defecto, integridad=False)
         return _paridad_de_releases(slug, informe, tipos)
 
     refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
@@ -350,16 +374,13 @@ def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
             if registro["commit"] is None:
                 informe["sin_medir"].append(f"{etiqueta}: la anotación no se pudo abrir")
             elif not registro["mensaje"].strip() or not registro["sello"].strip():
-                informe["anomalias"].append({
-                    "etiqueta": etiqueta, "clase": c,
-                    "detalle": (
-                        "anotación vacía: el objeto abierto no declara ni el motivo del "
-                        "corte ni su fecha, que es lo único que la anotada compra"
-                    ),
-                })
+                _juzgar(informe, etiqueta, c, (
+                    "anotación vacía: el objeto abierto no declara ni el motivo del "
+                    "corte ni su fecha, que es lo único que la anotada compra"
+                ), integridad=False)
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
-            informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+            _juzgar(informe, etiqueta, c, defecto, integridad=False)
     return _paridad_de_releases(slug, informe, tipos)
 
 
@@ -378,10 +399,10 @@ def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
             continue
         informe["releases"] += 1
         if etiqueta not in tipos:
-            informe["anomalias"].append({
-                "etiqueta": etiqueta, "clase": "release",
-                "detalle": "release publicado sin refs/tags: instalar por etiqueta no resuelve",
-            })
+            # Integridad: el artefacto publicado no resuelve por el nombre que promete.
+            _juzgar(informe, etiqueta, "release",
+                    "release publicado sin refs/tags: instalar por etiqueta no resuelve",
+                    integridad=True)
             continue
         commit = tipos[etiqueta]["commit"]
         if commit is None:
@@ -390,8 +411,10 @@ def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
         objetivo = str(rel.get("target_commitish", ""))
         if not objetivo:
             defecto = "release sin target_commitish"
+            integridad = False
         else:
             defecto = defecto_de_release(objetivo, commit)
+            integridad = True
             if defecto is None and not HEX40.match(objetivo):
                 estado = estado_de_rama(slug, commit, objetivo)
                 if estado == "SIN_MEDIR":
@@ -401,6 +424,7 @@ def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
                         f"{etiqueta}: el estado de la rama {objetivo!r} no se pudo medir"
                     )
                     continue
+                integridad = False
                 if estado == "NO_EXISTE":
                     defecto = (
                         f"rama {objetivo}: el release fija una rama que ya no existe, "
@@ -411,7 +435,7 @@ def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
                     if defecto:
                         defecto = f"rama {objetivo}: {defecto}"
         if defecto:
-            informe["anomalias"].append({"etiqueta": etiqueta, "clase": "release", "detalle": defecto})
+            _juzgar(informe, etiqueta, "release", defecto, integridad=integridad)
         else:
             informe["releases_ok"] += 1
     return informe
@@ -489,19 +513,27 @@ def censo_local(raiz: pathlib.Path) -> dict:
         informe[CLASES[c]] += 1
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
-            informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+            _juzgar(informe, etiqueta, c, defecto, integridad=False)
     return informe
 
 
-def resumir(informes: list[dict], como_json: bool) -> int:
-    """Publica el censo y devuelve su RC: el defecto nunca se degrada a verde."""
+def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> int:
+    """Publica el censo y devuelve su RC: el defecto nunca se degrada a verde.
+
+    ``estricto`` sube la convención de la casa a defecto. Sin él, una etiqueta ligera en
+    un repositorio ajeno se cuenta y se publica, pero no reprueba el censo: no firmó
+    nuestra costumbre. Con él —el modo del CI de este repositorio— se exige entera.
+    """
+    convencion = [(i["repo"], a) for i in informes for a in i.get("convencion", [])]
     anomalias = [(i["repo"], a) for i in informes for a in i["anomalias"]]
+    defectos = anomalias + convencion if estricto else anomalias
     sin_medir = [(i["repo"], s) for i in informes for s in i["sin_medir"]]
     # Una anomalía vista manda sobre lo no medido: 1 tampoco es 0.
-    rc = 1 if anomalias else (2 if sin_medir else 0)
+    rc = 1 if defectos else (2 if sin_medir else 0)
     totales = {c: sum(i.get(c, 0) for i in informes) for c in
                ("refs", "exactas", "flotantes", "otras", "releases", "releases_ok",
                 "borradores", "anotaciones_no_abiertas")}
+    totales["convencion"] = len(convencion)
 
     if como_json:
         print(json.dumps({
@@ -509,7 +541,11 @@ def resumir(informes: list[dict], como_json: bool) -> int:
             "repos": len(informes),
             "con_etiquetas": sum(1 for i in informes if i["refs"]),
             **totales,
-            "anomalias": [{"repo": r, **a} for r, a in anomalias],
+            "estricto": estricto,
+            # `anomalias` es lo que reprueba; con --estricto incluye la convención,
+            # que vuelve a listarse entera en su propio campo.
+            "anomalias": [{"repo": r, **a} for r, a in defectos],
+            "convencion": [{"repo": r, **a} for r, a in convencion],
             "sin_medir": [{"repo": r, "detalle": s} for r, s in sin_medir],
         }, ensure_ascii=False, indent=2))
         return rc
@@ -524,6 +560,13 @@ def resumir(informes: list[dict], como_json: bool) -> int:
         f"BORRADORES={totales['borradores']} | ANOMALIAS={len(anomalias)} | "
         f"SIN_MEDIR={len(sin_medir)}"
     )
+    print(
+        f"CONVENCION={len(convencion)} · "
+        + ("exigida por --estricto: reprueba" if estricto
+           else "no es defecto del objeto: se publica y no reprueba")
+    )
+    for repo, a in convencion:
+        print(f"  {repo} · {a['etiqueta']} · {a['clase']}: {a['detalle']}")
     if totales["anotaciones_no_abiertas"]:
         # Un modo que reduce el control lo publica: sin esta línea, `--ls-remote`
         # apagaría la regla de la anotación vacía sin decirlo.
@@ -531,7 +574,7 @@ def resumir(informes: list[dict], como_json: bool) -> int:
             f"ANOTACIONES_NO_ABIERTAS={totales['anotaciones_no_abiertas']} · "
             "el eje de tipos está medido entero; el contenido de esas anotaciones no se abrió"
         )
-    for repo, a in anomalias:
+    for repo, a in defectos:
         print(f"  {repo} · {a['etiqueta']} · {a['clase']}: {a['detalle']}")
     for repo, detalle in sin_medir:
         print(f"  {repo} · NO_MEDIDO: {detalle}")
@@ -539,8 +582,8 @@ def resumir(informes: list[dict], como_json: bool) -> int:
         print("RC 0 · censo cerrado: cada etiqueta cumple su tipo y cada release publicado "
               "apunta al commit de su etiqueta")
     elif rc == 1:
-        repos = len({r for r, _ in anomalias})
-        print(f"RC 1 · {len(anomalias)} anomalías en {repos} repositorio(s)")
+        repos = len({r for r, _ in defectos})
+        print(f"RC 1 · {len(defectos)} defecto(s) en {repos} repositorio(s)")
     else:
         print(f"RC 2 · NO_MEDIDO en {len(sin_medir)} punto(s): no se declara limpio lo que no se miró")
     return rc
@@ -569,7 +612,7 @@ def censo_de_api(a) -> int:
     for informe in informes:
         if "alcance" in informe:
             print(f"  alcance declarado · {informe['repo']}: {informe['alcance']}")
-    return resumir(informes, a.json)
+    return resumir(informes, a.json, a.estricto)
 
 
 def main(argv: list[str]) -> int:
@@ -591,6 +634,11 @@ def main(argv: list[str]) -> int:
         "--ls-remote", action="store_true",
         help="lee el eje de etiquetas con `git ls-remote` (una petición) en vez de una por ref",
     )
+    p.add_argument(
+        "--estricto", action="store_true",
+        help="la convención de la casa (exacta anotada, anotación con motivo, rama del "
+             "release) también reprueba: es el modo del CI de este repositorio",
+    )
     p.add_argument("--json", action="store_true", help="informe máquina-legible en stdout")
     a = p.parse_args(argv)
 
@@ -611,7 +659,7 @@ def main(argv: list[str]) -> int:
             print("RC 20 · el censo no toma una etiqueta: mide las que haya")
             return 20
         if a.censo:
-            return resumir([censo_local(a.raiz)], a.json)
+            return resumir([censo_local(a.raiz)], a.json, a.estricto)
         return censo_de_api(a)
 
     etiqueta = a.etiqueta or os.environ.get("GITHUB_REF_NAME", "")

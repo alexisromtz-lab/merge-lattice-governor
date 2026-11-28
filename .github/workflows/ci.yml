@@ -25,7 +25,7 @@ jobs:
       - if: matrix.python == '3.11'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/verificar_etiqueta.py --slug "${GITHUB_REPOSITORY}"
+        run: python scripts/verificar_etiqueta.py --slug "${GITHUB_REPOSITORY}" --estricto
 
   # Job aparte a propósito: la frontera arquitectónica es un sujeto distinto del binario.
   # Si el escáner cae, el job se pone rojo y el de tests no miente sobre lo que mide.

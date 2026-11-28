@@ -11,6 +11,11 @@
 # clasificador para el árbol y para la API (dos lectores divergen). Este flujo
 # sólo lo invoca y propaga su RC; no reimplementa la regla en YAML.
 #
+# `estricto` separa el defecto del sujeto de la convención de la casa: un release
+# que no resuelve o que fija otro commit reprueba siempre; una etiqueta ligera, una
+# anotación vacía o la rama que el release nombra sólo reprueban con `estricto`, que
+# es lo que este repositorio se exige a sí mismo en `ci.yml`.
+#
 # El default es `slug` por una razón medida: un workspace de `actions/checkout`
 # no contiene el objeto publicado. El checkout repone `refs/tags/<t>` como
 # etiqueta **ligera** sobre el commit resuelto (28-Nov-2026: la `v0.10.2` anotada
@@ -38,6 +43,10 @@ on:
         description: "Ref del repositorio del lector: la versión publicada del instrumento"
         type: string
         default: v0.10.3
+      estricto:
+        description: "Exigir también la convención de la casa (exacta anotada, anotación con motivo, rama del release). Un repo ajeno no la firmó: su default es false"
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       alcance:
@@ -49,6 +58,10 @@ on:
         description: "owner/repo (slug) u owner (owner); vacío = este repositorio"
         type: string
         default: ""
+      estricto:
+        description: "Exigir también la convención de la casa"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -82,12 +95,16 @@ jobs:
         env:
           ALCANCE: ${{ inputs.alcance }}
           SUJETO: ${{ inputs.sujeto || github.repository }}
+          ESTRICTO: ${{ inputs.estricto && '--estricto' || '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # `--estricto` sube la convención de la casa a defecto. Sin él, una etiqueta
+          # ligera en un repositorio ajeno se publica en CONVENCION y no reprueba: no
+          # firmó nuestra costumbre (medido 28-Nov-2026: 145 de 145 anomalías externas).
           case "$ALCANCE" in
-            arbol) python3 instrumento/scripts/verificar_etiqueta.py --censo --raiz sujeto ;;
-            slug)  python3 instrumento/scripts/verificar_etiqueta.py --slug "$SUJETO" ;;
-            owner) python3 instrumento/scripts/verificar_etiqueta.py --owner "$SUJETO" ;;
+            arbol) python3 instrumento/scripts/verificar_etiqueta.py --censo --raiz sujeto $ESTRICTO ;;
+            slug)  python3 instrumento/scripts/verificar_etiqueta.py --slug "$SUJETO" $ESTRICTO ;;
+            owner) python3 instrumento/scripts/verificar_etiqueta.py --owner "$SUJETO" $ESTRICTO ;;
             *)     echo "RC 20 · alcance desconocido: $ALCANCE"; exit 20 ;;
           esac
