@@ -13,7 +13,11 @@ name: publicar
 #    la variable sin ese registro deja el paso en rojo, y por eso está apagada.
 on:
   push:
-    tags: ["v*"]
+    # Sólo una versión exacta publica. `v` y `v0` son los punteros flotantes del
+    # canal —`@v0` en la Action de tres líneas— y con `v*` disparaban `publicar`,
+    # que moría en la guarda por nombre: medido el 28-Nov-2026, dos rojos por
+    # mover un alias. Un alias no publica: apunta a lo ya publicado.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read

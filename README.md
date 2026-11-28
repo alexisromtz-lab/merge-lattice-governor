@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —192 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —193 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -994,6 +994,12 @@ jobs:
   etiquetas:
     uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.2
 ```
+
+Ese `@v0.10.2` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
+porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
+sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias
+morían en la guarda por nombre (medido el 28-Nov-2026: dos rojos por mover un alias).
 
 El default mide **los objetos publicados** del repositorio que lo llama, por API (`alcance: slug`,
 y `sujeto` vacío significa `github.repository`), y se hereda una sola vez por corrida. La razón

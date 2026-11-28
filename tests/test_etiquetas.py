@@ -230,6 +230,12 @@ class FlujoReutilizable(unittest.TestCase):
         # El árbol del runner no es el archivo publicado: medirlo mide al observador.
         self.assertNotIn("verificar_etiqueta.py --censo", texto)
 
+    def test_solo_una_version_exacta_publica(self) -> None:
+        """`v` y `v0` son alias del canal: moverlos no puede disparar un release."""
+        texto = PUBLICAR.read_text(encoding="utf-8")
+        self.assertIn('tags: ["v[0-9]+.[0-9]+.[0-9]+"]', texto)
+        self.assertNotIn('tags: ["v*"]', texto)
+
     def test_publicar_trae_el_objeto_antes_de_juzgarlo(self) -> None:
         """`actions/checkout` repone la etiqueta ligera; el fetch --force previo la real."""
         texto = PUBLICAR.read_text(encoding="utf-8")
