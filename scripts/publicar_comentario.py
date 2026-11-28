@@ -7,17 +7,20 @@ que ya estaba en verde —— ``gh api -f body=@borrador.md`` **no expande el ``
 la ruta literal de 17 caracteres. La compuerta no podía verlo porque midió el archivo,
 no el byte que quedó en el hilo.
 
-Este instrumento hace las cuatro cosas en un acto y no deja ninguna a la memoria:
+Este instrumento hace las cinco cosas en un acto y no deja ninguna a la memoria:
 
 1. mide el borrador y **no publica** si hay defecto;
-2. construye el payload **en proceso** —— el ``body`` es el texto, jamás una ruta;
-3. relee el byte que quedó en GitHub y lo compara con el borrador línea por línea;
-4. vuelve a medir el byte vivo.
+2. exige ``--recibo`` en cuanto el borrador trae una cifra: una cifra que no sale del
+   recibo recalculado es ``FUERA_PROCEDENCIA`` (RC 5) y no llega a la red;
+3. construye el payload **en proceso** —— el ``body`` es el texto, jamás una ruta;
+4. relee el byte que quedó en GitHub y lo compara con el borrador línea por línea;
+5. vuelve a medir el byte vivo, cifras incluidas.
 
 Uso:
-    python scripts/publicar_comentario.py --repo owner/nombre --issue 395 --archivo m.md
+    python scripts/publicar_comentario.py --repo owner/nombre --issue 395 \\
+        --archivo m.md --recibo evidencia/2026-11-28/gh-stack/recibo.json
     python scripts/publicar_comentario.py --repo owner/nombre --comentario 7245419970 \\
-        --archivo m.md --aplicar
+        --archivo m.md --recibo evidencia/2026-11-28/gh-stack/recibo.json --aplicar
 
 Sin ``--aplicar`` sólo hace el pre-vuelo: publica a nadie y sale con RC 0.
 """
@@ -41,6 +44,7 @@ RC_BORRADOR = 1
 RC_NO_MEDIDO = 2
 RC_TRANSPORTE = 3
 RC_VIVO = 4
+RC_PROCEDENCIA = 5
 RC_ARGUMENTOS = 20
 
 # Un borrador que es una ruta y no un mensaje es el defecto del 28-Nov-2026 visto del
@@ -128,6 +132,10 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Publica un comentario y verifica el byte vivo.")
     parser.add_argument("--repo", required=True, help="destinatario owner/nombre")
     parser.add_argument("--archivo", required=True, help="borrador a publicar")
+    parser.add_argument(
+        "--recibo",
+        help="recibo que tiene que sostener cada cifra; obligatorio si el borrador trae alguna",
+    )
     destino = parser.add_mutually_exclusive_group(required=True)
     destino.add_argument("--issue", type=int, help="número de issue donde comentar")
     destino.add_argument("--comentario", type=int, help="id de comentario a editar en sitio")
@@ -142,22 +150,36 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"BORRADOR_ES_UNA_RUTA: {args.archivo} contiene {texto.strip()!r} y no un mensaje")
         return RC_ARGUMENTOS
 
-    previo = G.medir(texto, args.repo)
+    cifras = G.literales(texto)
+    if cifras and not args.recibo:
+        print(
+            f"NO_MEDIDO: el borrador trae {len(cifras)} cifra(s) "
+            f"({', '.join(token for _, token, _ in cifras[:5])}) y no hay --recibo que las sostenga"
+        )
+        return RC_NO_MEDIDO
+    try:
+        recibo = G.cargar_recibo(args.recibo) if args.recibo else None
+    except (OSError, json.JSONDecodeError) as fallo:
+        print(f"RECIBO_ILEGIBLE: {args.recibo}: {fallo}")
+        return RC_ARGUMENTOS
+
+    previo = G.medir(texto, args.repo, recibo=recibo)
     if previo["bloqueantes"]:
         print(f"NO_PUBLICADO: la compuerta bloquea por {', '.join(previo['bloqueantes'])}")
         for clase in previo["bloqueantes"]:
             for fallo in previo["clases"][clase]:  # type: ignore[index]
                 print(f"  - {clase}: {fallo}")
-        return RC_BORRADOR
+        return RC_PROCEDENCIA if previo["rc"] == RC_PROCEDENCIA else RC_BORRADOR
     if previo["rc"] == RC_NO_MEDIDO:
         print(f"NO_MEDIDO: {previo['no_medido']}")
         return RC_NO_MEDIDO
 
     donde = f"comentario {args.comentario}" if args.comentario else f"issue {args.issue}"
+    trazadas = f" · {len(cifras)} cifras contra el recibo" if cifras else " · sin cifras"
     if not args.aplicar:
         print(
             f"SIN_APLICAR: {args.repo} {donde} · {len(texto)} caracteres · "
-            f"{previo['palabras']} palabras · compuerta en verde"
+            f"{previo['palabras']} palabras · compuerta en verde{trazadas}"
         )
         return RC_OK
 
@@ -171,7 +193,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             print(f"  - {fallo}")
         return RC_TRANSPORTE
 
-    posterior = G.medir(vivo, args.repo)
+    posterior = G.medir(vivo, args.repo, recibo=recibo)
     if posterior["bloqueantes"]:
         print(f"VIVO_NO_PASA: {hecho['url']} rompió {', '.join(posterior['bloqueantes'])}")
         return RC_VIVO
@@ -182,6 +204,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     print(
         f"PUBLICADO Y VERIFICADO: {hecho['url']} · {len(vivo.rstrip())} caracteres · "
         f"{posterior['palabras']} palabras · dos compuertas en verde"
+        + (f" · {len(cifras)} cifras contra el recibo" if cifras else "")
     )
     return RC_OK
 
