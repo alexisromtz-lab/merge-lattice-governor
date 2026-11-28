@@ -167,3 +167,12 @@ colas ajenas, se midió el **acto individual**: si la fusión de tres vías con 
 choca», ¿se rebasa de verdad? Está en [`rebase/`](rebase/README.md): **118 ramas, 0 falsos rojos,
 11 falsas limpias de 82**. Son dos preguntas distintas sobre poblaciones distintas y no comparten
 tabla: aquí se ordena la cola, allí se decide qué rama está bloqueada por el tronco.
+
+## Tercer sujeto del mismo día: la cola entera, no una muestra
+
+[`atlantis/`](atlantis/README.md) mide **los 209 PRs abiertos** de `runatlantis/atlantis` —el sujeto
+más grande hasta ahora y el primero de infraestructura empresarial— sin muestreo: 95 bloqueados por
+tronco (45,5 %), partición **óptima** en 71 lotes (`minimo_probado = true`, −66,0 % de corridas) y el
+cuello en un archivo de documentación (`runatlantis.io/docs/server-configuration.md`, 33 PRs).
+6 min 08 s en una máquina. El aviso de la sección anterior se aplica aquí al revés: la población es
+completa, así que no hay página de actividad que confundir con cola.
