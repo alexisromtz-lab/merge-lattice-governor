@@ -88,11 +88,38 @@ Dependencias: `git` ≥ 2.38 (`merge-tree --write-tree`) y `gh` para enumerar la
 ramas de prueba viven en un `mktemp -d` que el `trap` borra al salir: **cero escrituras en el
 repositorio auditado**.
 
+## El wheel publicado, en frío (esto es lo que ve un tercero)
+
+No basta con que el árbol haga esto: el wheel que un cliente descarga del release tiene que
+reproducirlo solo. Medido el 28-Nov-2026 con `env -i` y `HOME` efímero, sin el repositorio del
+instrumento en disco, contra `encode/starlette` fijado en el mismo tronco del TSV (`c150aac3`) y
+5 de sus 30 ramas:
+
+```console
+REBASE_LIMPIO 1 · BLOQUEADO_POR_TRONCO 4 · NO_MEDIDO 0 · AL_DIA 0 · SIN_TRABAJO 0
+  · pr-1858  atrás 767  BLOQUEADO_POR_TRONCO: 5 archivo(s) chocan contra el tronco
+  · pr-2176  atrás 75   REBASE_LIMPIO: la fusión con el tronco no choca, aunque 5 clase(s) común(es) lo dejaban abierto
+  · pr-2403  atrás 359  BLOQUEADO_POR_TRONCO: 3 archivo(s) chocan contra el tronco
+  · pr-2925  atrás 202  BLOQUEADO_POR_TRONCO: 4 archivo(s) chocan contra el tronco
+  · pr-2955  atrás 317  BLOQUEADO_POR_TRONCO: 2 archivo(s) chocan contra el tronco
+  el oráculo es la fusión de tres vías (merge-tree) de la rama con el tronco…
+```
+
+Las cinco filas coinciden con el TSV —archivos incluidos— y `pr-2176` es **una de las once falsas
+limpias**: el instrumento la declara `REBASE_LIMPIO` con la misma honestidad con la que la tabla la
+desmiente. El recibo completo está en [`frio.txt`](frio.txt).
+
+El mismo comando sobre el clon parcial `--filter=blob:none` **no adivina**: para con `RC 2`, nombra
+el blob que falta y el remedio ([`frio-clon-parcial.txt`](frio-clon-parcial.txt)). Una versión que
+publicara «limpia» ahí sería la falsa limpia peor: la que no se midió.
+
 ## Índice
 
 | archivo | qué es |
 |---|---|
 | [`medir.sh`](medir.sh) | el instrumento: descarga la cola, pide el recibo, rebasa de verdad y compara |
+| [`frio.txt`](frio.txt) | el wheel del release `v0.10.3`, bajo `env -i`, sobre 5 ramas de `starlette` |
+| [`frio-clon-parcial.txt`](frio-clon-parcial.txt) | el mismo comando con `--filter=blob:none`: `RC 2`, no un «limpia» sin medir |
 | `<cola>.tsv` | una fila por rama: `ref · propios · oraculo · rebase · archivos` |
 | `<cola>.resumen` | el acuerdo, la partición del instrumento y las dos listas de desacuerdo |
 | `<cola>.json` | el recibo completo del instrumento (`schema/1`), con `particion` y `prescripcion[].chocan` |

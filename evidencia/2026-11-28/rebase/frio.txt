@@ -1,0 +1,39 @@
+# 0.10.3 publicado, en frío (env -i, HOME efímero), sobre un clon ajeno
+# wheel: releases/download/v0.10.3/merge_lattice_governor-0.10.3-py3-none-any.whl
+# sha256 verificado contra el sello del release: 62e6c0c26eeab95c97570fb71e375d8882253f5aee95af14e819ceb06b451bd9
+# sujeto: encode/starlette, tronco c150aac3 (el del TSV), 5 de las 30 ramas
+# $ merge-lattice-governor --repo . --base tronco --ref pr-1858 … --prescribir --sin-plan --sin-parejas
+SUJETO · 5 ramas · tronco tronco (c150aac3) · 0 pares
+MATRIZ DE PAREJAS
+  CONMUTA_LIMPIO 0 · COLISION_SIMBOLICA_AST 0 · CONFLICTO_TEXTUAL 0 · NO_MEDIDO 0 · HISTORIAS_AJENAS 0
+
+PRESCRIPCIÓN · el acto que pide cada rama (fusión de tres vías contra el tronco)
+  REBASE_LIMPIO 1 · BLOQUEADO_POR_TRONCO 4 · NO_MEDIDO 0 · AL_DIA 0 · SIN_TRABAJO 0
+  cota de clases: REBASAR_LIBRE 0 · REBASAR_CON_RIESGO 5 · REBASAR_CON_MERGE_INTERNO 0
+  · pr-1858  atrás 767  BLOQUEADO_POR_TRONCO: 5 archivo(s) chocan contra el tronco
+      starlette/exceptions.py
+      starlette/middleware/trustedhost.py
+      starlette/requests.py
+      starlette/testclient.py
+      tests/test_applications.py
+  · pr-2176  atrás 75  REBASE_LIMPIO: la fusión con el tronco no choca, aunque 5 clase(s) común(es) lo dejaban abierto
+  · pr-2403  atrás 359  BLOQUEADO_POR_TRONCO: 3 archivo(s) chocan contra el tronco
+      starlette/_exception_handler.py
+      starlette/applications.py
+      starlette/types.py
+  · pr-2925  atrás 202  BLOQUEADO_POR_TRONCO: 4 archivo(s) chocan contra el tronco
+      starlette/datastructures.py
+      starlette/formparsers.py
+      tests/test_datastructures.py
+      tests/test_formparsers.py
+  · pr-2955  atrás 317  BLOQUEADO_POR_TRONCO: 2 archivo(s) chocan contra el tronco
+      starlette/responses.py
+      starlette/staticfiles.py
+  el oráculo es la fusión de tres vías (merge-tree) de la rama con el tronco: el árbol con el que el rebase termina, sin tocar el working tree
+  medido contra `git rebase` real, 131 ramas el 28-Nov-2026 (tiangolo/typer, encode/starlette, python-attrs/attrs y la cola del corpus): BLOQUEADO_POR_TRONCO acertó 49 de 49; REBASE_LIMPIO falló 11 de 82 (13,4 %), porque el rebase reaplica commit a commit y la fusión no lo ve. Filtra, no promete: la lista de bloqueadas es exacta
+
+PLAN: NO_MEDIDO — el techo y el ratio son los de este corpus;
+la matriz no los necesita, el plan sí.
+RC · 1 si hay COLISION_SIMBOLICA_AST (merge limpio con un test perdido);
+2 si hay NO_MEDIDO (no se pudo leer un archivo: no es limpio, es desconocido);
+un CONFLICTO_TEXTUAL es hallazgo, no parada.
