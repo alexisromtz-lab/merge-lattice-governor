@@ -42,10 +42,20 @@ se puede censar hacia afuera; el que se queda en casa no recorta nada.
 ``--direccion`` responde la pregunta que sigue a un defecto de integridad: **cuánto** se
 separó el release de su etiqueta, y hacia dónde. Sólo se pregunta donde el censo barato ya
 encontró una deriva —un ``compare`` por *anomalía*, no por release—, así que en un sujeto
-limpio cuesta cero. Medido el 28-Nov-2026 sobre ``BerriAI/litellm``: 620 derivas, y una
-muestra declarada de 45 da 30 con el archivo del release por detrás de la etiqueta (hasta
-536 commits), 14 divergidas y 1 sin resolver. Sin este eje el veredicto dice «dos commits
-distintos»; con él dice cuál de los dos es el viejo.
+limpio cuesta cero (medido: ``explodinggradients/ragas``, 2,5 s con el eje pedido y 0
+``compare`` pagados). Medido el 28-Nov-2026 sobre ``BerriAI/litellm``: 620 derivas de 1 604
+releases, y con el eje pedido 619 se resuelven —413 con la **etiqueta** por detrás del
+destino que el release declara, 169 con linajes divergidos y 37 con el **release** por
+detrás de su etiqueta— y 1 se declara ``NO_MEDIDO``. Sin este eje el veredicto dice «dos
+commits distintos»; con él dice cuál de los dos es el viejo.
+
+Una primera versión de este eje publicó esa respuesta **al revés** y con el sumando
+equivocado: leía ``behind`` como «el release va por detrás» y contaba ``ahead_by``. El
+contraste con un campo independiente —``git/commits/<sha>``, fechas de committer— sobre
+``v1.78.4-nightly`` lo refutó: la etiqueta ``8780b1a`` es del 01:55 y el destino del
+release ``bbb7b75`` del 06:55 del mismo día, 5 commits después. El volcado de las 620
+derivas sirvió de falsador: las 413 «por detrás» salían todas con ``0`` commits, que es
+justo el valor del campo que no era.
 
 El censo separa dos cosas que no son la misma y que se confundieron al salir a
 la calle: el objeto que **miente** (un release publicado cuyo nombre no resuelve,
@@ -274,14 +284,19 @@ def estado_de_rama(slug: str, commit: str, rama: str) -> str:
 def direccion_de_la_deriva(slug: str, del_release: str, de_la_etiqueta: str) -> tuple[str, str] | None:
     """Cuánto y hacia dónde se separó el release del commit que su etiqueta resuelve.
 
-    ``compare/<release>...<etiqueta>`` describe la posición del primero respecto del
-    segundo: ``behind`` significa que el release es ancestro y su archivo no lleva lo que
-    la etiqueta sí —el artefacto publicado es el viejo—; ``diverged``, que son dos linajes
-    y ninguno contiene al otro. Devuelve ``None`` cuando no se pudo preguntar: un 404 aquí
-    no dictamina. Medido el 28-Nov-2026 en ``BerriAI/litellm``: la etiqueta ``v1.61.13.rc``
-    resuelve al commit ``4c9517f``, que ``git/commits`` devuelve con su árbol y
-    ``commits`` responde «No commit found»; un observador apresurado lo lee como
-    divergencia y es ceguera del endpoint.
+    ``compare/<release>...<etiqueta>`` describe la posición de la **etiqueta** respecto del
+    release, que es el orden en que se pasan los argumentos: ``behind`` significa que la
+    etiqueta se quedó atrás —el corte se selló antes de que la rama llegara al destino que
+    el release declara, y ``behind_by`` cuenta esos commits—; ``ahead``, que es el release
+    el que apunta hacia atrás y su artefacto es el viejo; ``diverged``, que son dos linajes
+    y ninguno contiene al otro. La clase nombra **quién es el viejo**, que es la pregunta
+    que sigue a «son dos commits distintos».
+
+    Devuelve ``None`` cuando no se pudo preguntar: un 404 aquí no dictamina. Medido el
+    28-Nov-2026 en ``BerriAI/litellm``: la etiqueta ``v1.61.13.rc`` resuelve al commit
+    ``4c9517f``, que ``git/commits`` devuelve con su árbol y ``commits`` responde «No
+    commit found»; un observador apresurado lo lee como divergencia y es ceguera del
+    endpoint.
     """
     rc, salida = _gh(
         "api", f"repos/{slug}/compare/{del_release}...{de_la_etiqueta}",
@@ -292,7 +307,10 @@ def direccion_de_la_deriva(slug: str, del_release: str, de_la_etiqueta: str) -> 
         return None
     estado, delante, detras = partes[0], partes[1], partes[2]
     if estado == "behind":
-        return "obsoleto", f"el release va {delante} commit(s) por detrás de su etiqueta"
+        return "etiqueta_vieja", (
+            f"la etiqueta va {detras} commit(s) por detrás del destino que el release "
+            f"declara: el corte se selló antes de que la rama llegara ahí"
+        )
     if estado == "diverged":
         return "divergido", (
             f"linajes divergidos: la etiqueta tiene {delante} commit(s) que el release no "
@@ -300,7 +318,10 @@ def direccion_de_la_deriva(slug: str, del_release: str, de_la_etiqueta: str) -> 
         )
     if estado == "identical":
         return "identico", "compare los declara idénticos pese a shas distintos"
-    return "adelantado", f"el release va {detras} commit(s) por delante de su etiqueta"
+    return "release_viejo", (
+        f"el release declara un destino {delante} commit(s) por detrás de su etiqueta: "
+        f"el artefacto del release es el viejo"
+    )
 
 
 def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, str]:

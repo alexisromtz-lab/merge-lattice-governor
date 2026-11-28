@@ -593,10 +593,14 @@ class DireccionDeLaDeriva(unittest.TestCase):
     """Saber que hay dos commits no dice cuál de los dos es el viejo.
 
     Medido el 28-Nov-2026 sobre `BerriAI/litellm`: 620 de 1 604 releases publican un
-    `target_commitish` distinto del commit que su etiqueta resuelve. Una muestra
-    declarada de 45 da 30 con el release por detrás (hasta 536 commits), 14 divergidas y
-    1 que no se pudo resolver. El `compare` se paga **por deriva**, no por release: el
-    sujeto limpio no pregunta nada, y lo que no se puede preguntar se declara.
+    `target_commitish` distinto del commit que su etiqueta resuelve. Con el eje pedido, 619
+    se resuelven —413 con la etiqueta por detrás del destino del release, 169 divergidas y
+    37 con el release por detrás de su etiqueta— y 1 se declara `NO_MEDIDO`. El `compare`
+    se paga **por deriva**, no por release: el sujeto limpio no pregunta nada, y lo que no
+    se puede preguntar se declara.
+
+    La clase nombra quién es el viejo, y el número es el del campo que le toca: `behind`
+    con `ahead_by=0` tiene que publicar `behind_by`, no el cero de al lado.
     """
 
     SHA = "a" * 40
@@ -643,14 +647,25 @@ class DireccionDeLaDeriva(unittest.TestCase):
         self.assertEqual({}, informe["direcciones"])
         self.assertEqual(0, CENSO.resumir([informe], False))
 
-    def test_el_release_por_detras_es_el_archivo_viejo(self) -> None:
-        informe = self._api(self._deriva(), compare=(0, "behind 58 0"))
-        self.assertEqual({"obsoleto": 1}, informe["direcciones"])
-        self.assertIn("58 commit(s) por detrás", informe["anomalias"][0]["detalle"])
+    def test_la_etiqueta_por_detras_es_la_vieja(self) -> None:
+        """`behind` describe la etiqueta, no el release, y cuenta `behind_by`."""
+        informe = self._api(self._deriva(), compare=(0, "behind 0 5"))
+        self.assertEqual({"etiqueta_vieja": 1}, informe["direcciones"])
+        detalle = informe["anomalias"][0]["detalle"]
+        self.assertIn("la etiqueta va 5 commit(s) por detrás", detalle)
+        self.assertNotIn("la etiqueta va 0 commit(s)", detalle)
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             self.assertEqual(1, CENSO.resumir([informe], False))
-        self.assertIn("DIRECCION=obsoleto:1", salida.getvalue())
+        self.assertIn("DIRECCION=etiqueta_vieja:1", salida.getvalue())
+
+    def test_el_release_por_detras_es_el_archivo_viejo(self) -> None:
+        informe = self._api(self._deriva(), compare=(0, "ahead 3 0"))
+        self.assertEqual({"release_viejo": 1}, informe["direcciones"])
+        self.assertIn(
+            "el release declara un destino 3 commit(s) por detrás",
+            informe["anomalias"][0]["detalle"],
+        )
 
     def test_divergida_no_se_lee_como_obsoleta(self) -> None:
         informe = self._api(self._deriva(), compare=(0, "diverged 4 205"))
