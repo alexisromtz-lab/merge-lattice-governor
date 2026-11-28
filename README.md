@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —266 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —278 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -1176,7 +1176,7 @@ abierto en `platino-scan`.
 ## La guarda de publicación, sobre un portafolio
 
 `scripts/verificar_etiqueta.py` no sólo custodia el tag que este repositorio está publicando: el
-mismo clasificador censa etiquetas y releases en tres alcances, y se ofrece como acción
+mismo clasificador censa etiquetas y releases en cuatro alcances, y se ofrece como acción
 reutilizable de tres líneas.
 
 | alcance | qué mide |
@@ -1184,6 +1184,7 @@ reutilizable de tres líneas.
 | `--censo` | el árbol local: el tipo de objeto de cada ref bajo `refs/tags/` |
 | `--slug dueño/repo` | un repositorio por API: tipo **y** paridad release ↔ `tag^{commit}` |
 | `--owner dueño` | todos los repositorios públicos propios del dueño, por API |
+| `--pypi proyecto` | la rueda publicada en PyPI: la atestación PEP 740 ↔ `<tag>^{commit}` |
 
 El invariante es el de la publicación: una versión exacta (`v1.2.3`) se publica **anotada**,
 porque sólo el objeto `tag` guarda la fecha y el autor del corte; un puntero flotante (`v0`,
@@ -1197,6 +1198,41 @@ RC 1  · al menos una ref o un release incumple; el defecto viaja con su motivo
 RC 2  · algo no se pudo medir (sin árbol git, sin gh, sin token): NO_MEDIDO, jamás verde
 RC 20 · se declararon dos alcances a la vez, o el argumento no cuadra
 ```
+
+### La frontera PyPI, medida sin clonar y sin token
+
+`--pypi` encadena cuatro lectores públicos: `/pypi/<p>/json` da los archivos publicados, el
+índice Simple (PEP 691) dice **qué archivos** traen atestación de publicación (PEP 740),
+`/integrity/…/provenance` la abre, y `git ls-remote` da el commit de la etiqueta. La pregunta
+que contesta es la que ningún verificador del mercado cruza: el commit atestado, ¿es el que
+resuelve `<tag>^{commit}`?
+
+La atestación es **por archivo**, así que el cero de un proyecto se mide sobre su conjunto. Una
+sonda de una sola rueda habría publicado el cero del proyecto con la evidencia de un archivo
+—medido: `vllm` 0 de 2 ruedas, `safetensors` 0 de 16, `uv` 0 de 18— y, al revés, habría
+declarado ausencia donde una rueda de plataforma sí trae atestación. El veredicto viaja con su
+cobertura.
+
+| clase | qué mide | RC |
+|---|---|---|
+| `ATESTADO_COINCIDE` | el commit atestado es el que resuelve la etiqueta | 0 |
+| `COINCIDE_POR_TAG` | el workflow corrió sobre una rama, pero el commit atestado es el de una etiqueta | 0 |
+| `SIN_ATESTACION` | 404 medido: el proyecto no publica atestación | 0 · 1 con `--estricto` |
+| `REF_DE_RAMA` | la rueda no se puede fijar a ninguna etiqueta | 0 · 1 con `--estricto` |
+| `DERIVA_ATESTACION` | el commit atestado no es el de la etiqueta | 1 |
+| `REF_NO_RESUELVE` | la etiqueta que la atestación nombra no existe | 1 |
+| `NO_MEDIDO` | red, cuota o 5xx: ignorancia declarada, nunca verde | 2 |
+
+`--asset` añade un quinto eslabón: el archivo adjunto al GitHub Release contra el archivo
+**homónimo** que sirve PyPI. Sólo se comparan nombres idénticos —dos empaquetados del mismo
+commit no comparten el sha256 del contenedor—, así que `CONTENEDOR_DIFIERE` nombra el caso de
+bytes distintos bajo el mismo nombre y reprueba, mientras que `SIN_ASSET` —el release no adjunta
+ese archivo— es una ausencia medida del sujeto y no reprueba. Medido el 28-Nov-2026 sobre diez
+paquetes de IA/ML: tres atestados (dos `ATESTADO_COINCIDE`, uno `COINCIDE_POR_TAG`), siete sin
+atestación, y el quinto con sujeto en tres de ellos —`vllm` 3 archivos, `langchain` 2,
+`llama-index` 1, este último el `sdist`— con los seis sha256 iguales. Los otros siete publican
+releases sin archivos homónimos: el quinto eslabón tiene denominador estrecho, y se mide en vez
+de suponerse.
 
 Como compuerta de otro repositorio, en tres líneas:
 

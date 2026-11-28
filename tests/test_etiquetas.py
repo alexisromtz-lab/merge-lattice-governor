@@ -988,5 +988,217 @@ class FronteraPyPI(unittest.TestCase):
         self.assertEqual(20, rc, salida)
 
 
+class UniversidadDeLaAtestacion(unittest.TestCase):
+    """El cero de un proyecto se mide sobre su conjunto de archivos, no sobre uno.
+
+    Medido el 28-Nov-2026: ``vllm 0.34.0`` (0 de 2 ruedas), ``safetensors 0.8.0``
+    (0 de 16) y ``uv 0.13.10`` (0 de 18) no publican atestación; una sonda de una
+    sola rueda —la que el lector eligiera— habría publicado el cero del proyecto
+    con la evidencia de un archivo. Peor al revés: si la universal no está
+    atestada y una de plataforma sí, la sonda única declara ausencia donde hay
+    atestación.
+    """
+
+    def setUp(self) -> None:
+        self._http = CENSO._http_json
+        self._etiquetas_original = CENSO._commits_de_etiquetas
+
+    def tearDown(self) -> None:
+        CENSO._http_json = self._http
+        CENSO._commits_de_etiquetas = self._etiquetas_original
+
+    def test_el_indice_sin_provenance_mide_la_ausencia_sobre_el_conjunto(self) -> None:
+        pedidas: list[str] = []
+
+        def _http(url: str, cabeceras=None):
+            pedidas.append(url)
+            if url.endswith("/pypi/r/json"):
+                return 200, {"info": {"version": "1.0"}}, ""
+            if "/pypi/r/1.0/json" in url:
+                return 200, {"urls": [
+                    {"packagetype": "bdist_wheel", "filename": "r-1.0-py3-none-any.whl",
+                     "digests": {"sha256": "1" * 64}},
+                    {"packagetype": "bdist_wheel",
+                     "filename": "r-1.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+                     "digests": {"sha256": "2" * 64}}]}, ""
+            if "/simple/r/" in url:
+                return 200, {"files": [
+                    {"filename": "r-1.0-py3-none-any.whl", "provenance": None},
+                    {"filename": "r-1.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+                     "provenance": None}]}, ""
+            raise AssertionError(f"petición no esperada: {url}")
+
+        CENSO._http_json = _http
+        informe = CENSO.auditar_pypi("r")
+        self.assertEqual("SIN_ATESTACION", informe["clase"], informe["detalle"])
+        self.assertIn("0 de 2 ruedas atestadas", informe["detalle"])
+        self.assertFalse([u for u in pedidas if "/integrity/" in u],
+                         "el índice ya dijo que no hay atestación: no se sonda")
+
+    def test_la_rueda_atestada_gana_a_la_universal_sin_atestacion(self) -> None:
+        def _http(url: str, cabeceras=None):
+            if url.endswith("/pypi/r/json"):
+                return 200, {"info": {"version": "1.0"}}, ""
+            if "/pypi/r/1.0/json" in url:
+                return 200, {"urls": [
+                    {"packagetype": "bdist_wheel", "filename": "r-1.0-py3-none-any.whl",
+                     "digests": {"sha256": "9" * 64}},
+                    {"packagetype": "bdist_wheel",
+                     "filename": "r-1.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+                     "digests": {"sha256": SHA256_DE_LA_RUEDA}}]}, ""
+            if "/simple/r/" in url:
+                return 200, {"files": [
+                    {"filename": "r-1.0-py3-none-any.whl", "provenance": None},
+                    {"filename": "r-1.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+                     "provenance":
+                         "https://pypi.org/integrity/r/1.0/x/provenance"}]}, ""
+            if "/integrity/" in url:
+                return 200, _provenance(), ""
+            raise AssertionError(f"petición no esperada: {url}")
+
+        CENSO._http_json = _http
+        CENSO._commits_de_etiquetas = lambda slug, patron: ({"v2.12.0": COMMIT_ATESTADO}, "")
+        informe = CENSO.auditar_pypi("r")
+        self.assertEqual("ATESTADO_COINCIDE", informe["clase"], informe["detalle"])
+        self.assertEqual("r-1.0-cp312-cp312-manylinux_2_28_x86_64.whl", informe["archivo"])
+        self.assertIn("1 de 2 ruedas atestadas", informe["detalle"])
+
+
+    def test_un_repositorio_sin_etiquetas_no_finge_ignorancia(self) -> None:
+        # numpy/numpy-release publica cero etiquetas: el cero es del sujeto.
+        CENSO._commits_de_etiquetas = lambda slug, patron: ({}, "")
+        clase, detalle = CENSO.paridad_de_atestacion(
+            "numpy/numpy-release", "refs/heads/maintenance/2.5.x", "e" * 40)
+        self.assertEqual("REF_DE_RAMA", clase, detalle)
+        self.assertIn("no publica ninguna etiqueta", detalle)
+
+
+class QuintoEslabon(unittest.TestCase):
+    """El asset del release contra el archivo homónimo que sirve PyPI.
+
+    Sólo se comparan nombres idénticos: dos empaquetados del mismo commit no
+    comparten el sha256 del contenedor (marcas de tiempo del ZIP), así que la
+    repulsa se reserva a bytes distintos bajo el mismo nombre, donde uno de los
+    dos no es el artefacto construido. Medido el 28-Nov-2026 sobre 13 releases:
+    2 adjuntan archivos homónimos (``vllm`` 2 de 2, ``langchain`` 1 de 1) y en
+    los tres el sha256 coincide.
+    """
+
+    def setUp(self) -> None:
+        self._http = CENSO._http_json
+
+    def tearDown(self) -> None:
+        CENSO._http_json = self._http
+
+    @staticmethod
+    def _rc(informes: list[dict], estricto: bool = False) -> int:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return CENSO.resumir_pypi(informes, False, estricto=estricto)
+
+    def _release(self, tag: str, assets: list[dict]):
+        CENSO._http_json = lambda url, cabeceras=None: (
+            200, {"tag_name": tag, "assets": assets}, "")
+
+    def test_el_homonimo_con_los_mismos_bytes_coincide_y_no_reprueba(self) -> None:
+        self._release("v1.0", [{"name": "r-1.0-py3-none-any.whl",
+                                "digest": "sha256:" + "a" * 64}])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "refs/tags/v1.0")
+        self.assertEqual("ASSET_COINCIDE", quinto["clase"], quinto["detalle"])
+        self.assertEqual(1, quinto["comparados"])
+        self.assertEqual("v1.0", quinto["tag"])
+
+    def test_el_homonimo_con_otros_bytes_reprueba_siempre(self) -> None:
+        self._release("v1.0", [{"name": "r-1.0-py3-none-any.whl",
+                                "digest": "sha256:" + "b" * 64}])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "refs/tags/v1.0")
+        self.assertEqual("CONTENEDOR_DIFIERE", quinto["clase"], quinto["detalle"])
+        informe = {"repo": "pypi:r", "version": "1.0", "clase": "SIN_ATESTACION",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(1, self._rc([informe]))
+        self.assertEqual(1, self._rc([informe], estricto=True))
+
+    def test_un_asset_con_otro_nombre_no_tiene_sujeto(self) -> None:
+        self._release("v0.34.0", [{"name": "vllm-0.34.0+cpu-py3-none-any.whl",
+                                   "digest": "sha256:" + "c" * 64}])
+        quinto = CENSO.verificar_asset(
+            "vllm", "0.34.0", {"vllm-0.34.0-cp38-abi3-manylinux.whl": "a" * 64},
+            "vllm-project/vllm", "")
+        self.assertEqual("SIN_ASSET", quinto["clase"], quinto["detalle"])
+        self.assertEqual(0, quinto["comparados"])
+        informe = {"repo": "pypi:vllm", "version": "0.34.0", "clase": "ATESTADO_COINCIDE",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(0, self._rc([informe], estricto=True))
+
+    def test_un_asset_sin_digest_no_se_declara_coincidencia(self) -> None:
+        self._release("v1.0", [{"name": "r-1.0-py3-none-any.whl"}])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "refs/tags/v1.0")
+        self.assertEqual("ASSET_SIN_HUELLA", quinto["clase"], quinto["detalle"])
+        informe = {"repo": "pypi:r", "version": "1.0", "clase": "SIN_ATESTACION",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(0, self._rc([informe]))
+        self.assertEqual(1, self._rc([informe], estricto=True))
+
+    def test_la_cuota_de_github_es_ignorancia_y_no_ausencia(self) -> None:
+        CENSO._http_json = lambda url, cabeceras=None: (403, None, "HTTP 403 Forbidden")
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "")
+        self.assertEqual("NO_MEDIDO", quinto["clase"], quinto["detalle"])
+        self.assertIn("cuota", quinto["detalle"])
+        informe = {"repo": "pypi:r", "version": "1.0", "clase": "SIN_ATESTACION",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(2, self._rc([informe]))
+
+    def test_la_etiqueta_del_release_se_busca_normalizada(self) -> None:
+        def _http(url: str, cabeceras=None):
+            if "/releases/tags/" in url:
+                return 404, None, "HTTP 404 Not Found"
+            if "/releases?per_page=" in url:
+                return 200, [{"tag_name": "langchain==1.5.2", "assets": [
+                    {"name": "langchain-1.5.2-py3-none-any.whl",
+                     "digest": "sha256:" + "a" * 64}]}], ""
+            raise AssertionError(f"petición no esperada: {url}")
+
+        CENSO._http_json = _http
+        quinto = CENSO.verificar_asset(
+            "langchain", "1.5.2", {"langchain-1.5.2-py3-none-any.whl": "a" * 64},
+            "langchain-ai/langchain", "")
+        self.assertEqual("ASSET_COINCIDE", quinto["clase"], quinto["detalle"])
+        self.assertEqual("langchain==1.5.2", quinto["tag"])
+
+    def test_un_repositorio_sin_releases_es_un_cero_medido(self) -> None:
+        # Medido el 28-Nov-2026: nueve de los cincuenta paquetes más descargados
+        # —certifi, cryptography, pluggy, six, botocore, h11, s3transfer,
+        # jmespath, numpy-release— no publican ningún release. El listado vacío
+        # es el ∅ del sujeto, no un fallo de observación: la prosa no puede
+        # decir «no se miró» cuando sí se miró y no había nada.
+        def _http(url: str, cabeceras=None):
+            if "/releases/tags/" in url:
+                return 404, None, "HTTP 404 Not Found"
+            return 200, [], ""
+
+        CENSO._http_json = _http
+        quinto = CENSO.verificar_asset(
+            "six", "1.17.0", {"six-1.17.0-py2.py3-none-any.whl": "a" * 64}, "benjaminp/six", "")
+        self.assertEqual("SIN_RELEASE", quinto["clase"], quinto["detalle"])
+        self.assertIn("ningún release", quinto["detalle"])
+        self.assertNotIn("no se miró", quinto["detalle"])
+
+    def test_el_quinto_solo_se_cose_cuando_se_pide(self) -> None:
+        CENSO._http_json = lambda url, cabeceras=None: (404, None, "HTTP 404 Not Found")
+        informe = CENSO.auditar_pypi("r")
+        self.assertNotIn("quinto", informe)
+        self.assertNotIn("_archivos", informe)
+        self.assertNotIn("_datos", informe)
+
+    def test_asset_sin_pypi_es_un_lector_sin_sujeto(self) -> None:
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            rc = CENSO.main(["--asset"])
+        self.assertEqual(20, rc, salida.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

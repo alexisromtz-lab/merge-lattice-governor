@@ -19,13 +19,15 @@ RC 2 · no hay etiqueta que verificar, o no hay árbol git que la mida
 
 El mismo invariante sirve para juzgar un portafolio entero, y ahí el censo
 existe porque la guarda de un solo tag no ve lo que no está publicando. Los
-cuatro lectores son excluyentes y comparten clasificador —dos lectores distintos
+cinco lectores son excluyentes y comparten clasificador —dos lectores distintos
 del mismo sujeto divergen—:
 
     --censo   el árbol local (``--raiz``): tipo de objeto de cada ref
     --slug    un repositorio por API: tipo **y** paridad release ↔ tag
     --owner   todos los repositorios públicos propios de un propietario
     --pypi    la rueda publicada: commit de la atestación PEP 740 ↔ su etiqueta
+    --asset   el quinto eslabón, junto a ``--pypi``: el asset del release de
+              GitHub contra el archivo del mismo nombre que sirve PyPI
 
 ``--ls-remote`` cambia el lector del eje de etiquetas de ``--slug``/``--owner``:
 una petición por repositorio en vez de una por ref, sin bajar el árbol. Cuenta
@@ -408,6 +410,18 @@ def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, st
 # testigo viene dentro del objeto; no hay que pedirlo.
 
 PYPI = "https://pypi.org"
+PYPI_SIMPLE = "https://pypi.org/simple"
+GH = "https://api.github.com"
+
+# PEP 691: el índice Simple en JSON publica, por archivo, la URL de su
+# atestación (``provenance``) o ``null``. Es el único lector que mide la
+# ausencia sobre el **conjunto** de archivos del proyecto en vez de sobre el
+# primero que el lector eligiera: medido el 28-Nov-2026, ``vllm 0.34.0`` (0 de
+# 2 ruedas), ``safetensors 0.8.0`` (0 de 16) y ``uv 0.13.10`` (0 de 18) no
+# publican ninguna, y una sonda de una sola rueda habría declarado el cero del
+# proyecto con la evidencia de un archivo.
+FORMATO_INDICE = "application/vnd.pypi.simple.v1+json"
+LIMITE_RELEASES = 50
 
 _OID_COMMIT = "1.3.6.1.4.1.57264.1.13"
 _OID_REF = "1.3.6.1.4.1.57264.1.14"
@@ -472,15 +486,19 @@ def extension_de_fulcio(der: bytes, oid: str) -> str | None:
     return valor.decode("ascii", "replace")
 
 
-def _http_json(url: str) -> tuple[int, object | None, str]:
+def _http_json(url: str, cabeceras: dict[str, str] | None = None
+               ) -> tuple[int, object | None, str]:
     """``(200, objeto, "")``, ``(404, None, causa)`` o ``(0, None, causa)``.
 
     El código viaja para que quien llama distinga un 404 —cero medido: el proyecto
     no publica atestación— de un fallo de red, que es ignorancia y no se lee como
-    ausencia.
+    ausencia. ``cabeceras`` existe para la API de GitHub, que negocia formato y
+    versión; sin ellas la petición es la de siempre y el lector inyectable de los
+    tests sigue recibiendo una sola URL.
     """
     try:
-        with urllib.request.urlopen(url, timeout=30) as respuesta:
+        peticion = urllib.request.Request(url, headers=cabeceras or {})
+        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
             return 200, json.loads(respuesta.read()), ""
     except urllib.error.HTTPError as exc:
         return exc.code, None, f"HTTP {exc.code} {exc.reason}"
@@ -581,6 +599,10 @@ def paridad_de_atestacion(repo: str, ref: str, commit: str) -> tuple[str, str]:
             f"el workflow corrió sobre {ref}, pero el commit atestado {commit[:12]} es el de "
             f"{', '.join(anclas)}: el artefacto sí está anclado a una etiqueta"
         )
+    if not etiquetas:
+        return "REF_DE_RAMA", (
+            f"el workflow corrió sobre {ref} y {repo} no publica ninguna etiqueta: la rueda no "
+            f"se puede fijar, y el cero está medido sobre el repositorio entero")
     return "REF_DE_RAMA", (
         f"el workflow corrió sobre {ref} y ninguna de las {len(etiquetas)} etiquetas de {repo} "
         f"apunta al commit atestado {commit[:12]}: la rueda no se puede fijar a una etiqueta"
@@ -649,40 +671,247 @@ def _atestacion_de(prov: object) -> tuple[dict | None, str]:
     }, ""
 
 
-def auditar_pypi(proyecto: str, version: str = "") -> dict:
+def _ruedas_atestadas(proyecto: str) -> tuple[dict[str, str] | None, str]:
+    """``archivo -> provenance`` de todo el proyecto, en una petición.
+
+    Devuelve ``None`` y la causa cuando el índice no publica el campo —ahí el
+    lector cae a la sonda directa y lo declara—, y ``{}`` cuando el índice dice
+    que **ningún** archivo está atestado: eso es un cero medido sobre el
+    conjunto, no sobre la rueda que a uno le tocó mirar.
+    """
+    codigo, indice, causa = _http_json(f"{PYPI_SIMPLE}/{proyecto}/?format={FORMATO_INDICE}")
+    if codigo != 200 or not isinstance(indice, dict):
+        return None, causa or f"HTTP {codigo} en el índice Simple"
+    archivos = indice.get("files")
+    if not isinstance(archivos, list) or not archivos:
+        return None, "el índice Simple no lista archivos"
+    if not any(isinstance(f, dict) and "provenance" in f for f in archivos):
+        return None, "el índice Simple no publica el campo provenance"
+    atestadas: dict[str, str] = {}
+    for archivo in archivos:
+        if isinstance(archivo, dict) and archivo.get("provenance"):
+            nombre = str(archivo.get("filename") or "")
+            if nombre:
+                atestadas[nombre] = str(archivo["provenance"])
+    return atestadas, ""
+
+
+def _normaliza_version(texto: str) -> str:
+    """``langchain==1.5.2``, ``release-1.5.2`` y ``v1.5.2`` son la misma versión."""
+    texto = texto.strip()
+    if "==" in texto:
+        texto = texto.rsplit("==", 1)[1]
+    texto = texto.rstrip("/").rsplit("/", 1)[-1]
+    if texto[:1] in ("v", "V") and texto[1:2].isdigit():
+        texto = texto[1:]
+    return texto
+
+
+def _cabeceras_github() -> dict[str, str]:
+    """Negociación de la API de GitHub; el testigo, si existe, nunca se imprime."""
+    cabeceras = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "verificar-etiqueta",
+    }
+    testigo = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+    if testigo:
+        cabeceras["Authorization"] = f"Bearer {testigo}"
+    return cabeceras
+
+
+def _repositorio_de_pypi(datos: dict) -> str:
+    """``owner/repo`` que el propio PyPI declara, si lo declara.
+
+    Se mira primero lo que nombra el código fuente —``Repository``, ``Source``,
+    ``Code``, ``Homepage``— y sólo después cualquier URL de GitHub que aparezca:
+    una clave ``Changelog`` puede apuntar a otro repositorio.
+    """
+    info = datos.get("info") or {}
+    urls: list[str] = []
+    for clave in ("Repository", "Source", "Code", "Homepage", "Home"):
+        valor = (info.get("project_urls") or {}).get(clave)
+        if isinstance(valor, str):
+            urls.append(valor)
+    urls.append(info.get("home_page") or "")
+    urls += [v for v in (info.get("project_urls") or {}).values() if isinstance(v, str)]
+    for url in urls:
+        m = re.match(r"https?://(?:www\.)?github\.com/([^/?#]+)/([^/?#]+)", url)
+        if m:
+            return f"{m.group(1)}/{m.group(2).removesuffix('.git')}"
+    return ""
+
+
+def _release_de(repo: str, version: str, ref: str) -> tuple[dict | None, str, str, bool]:
+    """El release de esta versión: ``(objeto, etiqueta, causa, medido)``.
+
+    Se pregunta primero por la ref que la atestación nombra —esa es la verdad del
+    artefacto—, luego por ``v<version>`` y por ``<version>``, y sólo si ninguna
+    existe se recorre la lista normalizando la etiqueta, que es como ``langchain``
+    publica (``langchain==1.5.2``). ``medido`` separa el ∅ —no hay release— del
+    ⊥ de la cuota y la red.
+    """
+    cabeceras = _cabeceras_github()
+    candidatas: list[str] = []
+    if ref.startswith(ETIQUETA):
+        candidatas.append(ref[len(ETIQUETA):])
+    for nombre in (f"v{version}", version):
+        if nombre not in candidatas:
+            candidatas.append(nombre)
+    for nombre in candidatas:
+        codigo, release, causa = _http_json(
+            f"{GH}/repos/{repo}/releases/tags/{nombre}", cabeceras)
+        if codigo == 200 and isinstance(release, dict):
+            return release, nombre, "", True
+        if codigo == 0:
+            return None, "", causa or "sin red contra la API de GitHub", False
+        if codigo == 403:
+            return None, "", (causa or "HTTP 403") + " (cuota de la API de GitHub)", False
+        if codigo != 404:
+            return None, "", causa or f"HTTP {codigo} en /releases/tags", False
+    codigo, lista, causa = _http_json(
+        f"{GH}/repos/{repo}/releases?per_page={LIMITE_RELEASES}", cabeceras)
+    if codigo == 404:
+        return None, "", f"{repo} no resuelve públicamente como repositorio de GitHub", True
+    if codigo != 200 or not isinstance(lista, list):
+        return None, "", causa or f"HTTP {codigo} en /releases", False
+    if not lista:
+        return None, "", (
+            f"{repo} no ha publicado ningún release —el listado vuelve vacío—: el quinto "
+            "eslabón no tiene sujeto"), True
+    for release in lista:
+        if not isinstance(release, dict):
+            continue
+        etiqueta = str(release.get("tag_name") or "")
+        if _normaliza_version(etiqueta) == _normaliza_version(version):
+            return release, etiqueta, "", True
+    return None, "", (
+        f"ninguno de los {len(lista)} releases más recientes de {repo} se llama como "
+        f"{version}: no se declara ausente lo que no se miró"), True
+
+
+def verificar_asset(
+    proyecto: str, version: str, archivos: dict[str, str], repo: str = "", ref: str = ""
+) -> dict:
+    """El quinto eslabón: el asset del release contra el archivo que sirve PyPI.
+
+    Sólo se comparan nombres idénticos, porque dos empaquetados del mismo commit
+    divergen en el contenedor (marcas de tiempo del ZIP) y llamar deriva a eso
+    sería un falso rojo: ``CONTENEDOR_DIFIERE`` nombra ese caso y se reserva la
+    repulsa para bytes distintos bajo el **mismo** nombre, donde uno de los dos no
+    es el artefacto construido. Medido el 28-Nov-2026: de 13 releases de paquetes
+    de PyPI, 2 adjuntan archivos con nombre idéntico (``vllm`` 2 de 2, ``langchain``
+    1 de 1) y en los tres el ``sha256`` coincide.
+    """
+    informe = {
+        "clase": "NO_MEDIDO", "detalle": "", "repo": repo, "tag": "",
+        "assets": 0, "comparados": 0,
+    }
+    if not repo:
+        informe["clase"] = "SIN_REPO"
+        informe["detalle"] = (f"PyPI no declara repositorio de GitHub para {proyecto}: "
+                              "no hay release que cotejar")
+        return informe
+    release, etiqueta, causa, medido = _release_de(repo, version, ref)
+    if release is None:
+        informe["clase"] = "SIN_RELEASE" if medido else "NO_MEDIDO"
+        informe["detalle"] = causa
+        return informe
+    assets = [a for a in (release.get("assets") or []) if isinstance(a, dict)]
+    informe["tag"] = etiqueta
+    informe["assets"] = len(assets)
+    por_nombre = {str(a.get("name") or ""): a for a in assets}
+    comunes = sorted(n for n in por_nombre if n in archivos)
+    if not comunes:
+        informe["clase"] = "SIN_ASSET"
+        informe["detalle"] = (
+            f"{repo}@{etiqueta} adjunta {len(assets)} asset(s) y ninguno repite el nombre "
+            f"de los {len(archivos)} archivos de PyPI: el quinto eslabón no tiene sujeto")
+        return informe
+    iguales: list[str] = []
+    distintos: list[str] = []
+    sin_huella: list[str] = []
+    for nombre in comunes:
+        digest = str(por_nombre[nombre].get("digest") or "")
+        if not digest:
+            sin_huella.append(nombre)
+        elif digest == f"sha256:{archivos[nombre]}":
+            iguales.append(nombre)
+        else:
+            distintos.append(nombre)
+    informe["comparados"] = len(comunes)
+    if distintos:
+        informe["clase"] = "CONTENEDOR_DIFIERE"
+        informe["detalle"] = (
+            f"{len(distintos)} de {len(comunes)} archivos con el mismo nombre sirven bytes "
+            f"distintos en GitHub y en PyPI ({distintos[0]}): uno de los dos no es el "
+            "artefacto construido")
+    elif sin_huella:
+        informe["clase"] = "ASSET_SIN_HUELLA"
+        informe["detalle"] = (
+            f"el release no publica digest para {sin_huella[0]}: el eslabón no se mide y "
+            "no se declara coincidencia")
+    else:
+        informe["clase"] = "ASSET_COINCIDE"
+        informe["detalle"] = (
+            f"{len(iguales)} archivo(s) con el mismo nombre sirven el mismo sha256 en "
+            f"GitHub y en PyPI ({iguales[0]})")
+    if iguales and (distintos or sin_huella):
+        informe["detalle"] += (
+            f" · coinciden {len(iguales)}, difieren {len(distintos)}, "
+            f"sin huella {len(sin_huella)}")
+    return informe
+
+
+def auditar_pypi(proyecto: str, version: str = "", asset: bool = False) -> dict:
     """La rueda publicada, medida contra la etiqueta de su propio repositorio.
 
     Tres lectores encadenados, todos públicos y sin token: ``/pypi/<p>/json`` da la
-    versión y el archivo, ``/integrity/…/provenance`` da la atestación, y
-    ``git ls-remote`` da el commit de la etiqueta. Ninguno baja el árbol.
+    versión y los archivos, el índice Simple (PEP 691) dice qué archivos traen
+    atestación, ``/integrity/…/provenance`` la abre, y ``git ls-remote`` da el
+    commit de la etiqueta. Ninguno baja el árbol. Con ``asset`` se pide además el
+    quinto eslabón —el asset del release contra el archivo homónimo de PyPI—, que
+    es la única pieza que consulta la API de GitHub.
     """
     informe = {
         "repo": f"pypi:{proyecto}", "version": version, "archivo": "", "clase": "NO_MEDIDO",
         "detalle": "", "publisher": "", "workflow": "", "ref": "", "commit": "",
+        "_archivos": {}, "_datos": {},
     }
     if not version:
         codigo, meta, causa = _http_json(f"{PYPI}/pypi/{proyecto}/json")
         if codigo != 200 or not isinstance(meta, dict):
             informe["detalle"] = causa or f"HTTP {codigo} sin metadatos"
-            return informe
+            return _con_quinto(informe, proyecto, asset)
         version = str((meta.get("info") or {}).get("version") or "")
         informe["version"] = version
         if not version:
             informe["detalle"] = "el proyecto no declara versión vigente"
-            return informe
+            return _con_quinto(informe, proyecto, asset)
 
     codigo, datos, causa = _http_json(f"{PYPI}/pypi/{proyecto}/{version}/json")
     if codigo != 200 or not isinstance(datos, dict):
         informe["detalle"] = causa or f"HTTP {codigo} sin archivos"
-        return informe
-    ruedas = [u for u in datos.get("urls") or []
-              if isinstance(u, dict) and u.get("packagetype") == "bdist_wheel"]
+        return _con_quinto(informe, proyecto, asset)
+    informe["_datos"] = datos
+    todos = [u for u in datos.get("urls") or [] if isinstance(u, dict)]
+    informe["_archivos"] = {
+        str(u.get("filename") or ""): str(((u.get("digests") or {}).get("sha256")) or "")
+        for u in todos if u.get("filename")
+    }
+    ruedas = [u for u in todos if u.get("packagetype") == "bdist_wheel"]
     if not ruedas:
         informe["detalle"] = f"{proyecto} {version} no publica rueda que atestiguar"
-        return informe
-    # La rueda universal primero y las demás por nombre: la atestación es por archivo,
-    # y elegir la que PyPI liste primero haría que el veredicto dependiera del orden.
+        return _con_quinto(informe, proyecto, asset)
+
+    atestadas, causa_indice = _ruedas_atestadas(proyecto)
+    nombres = [str(u.get("filename") or "") for u in ruedas]
+    # Atestada primero, y dentro de cada grupo la universal antes que las de
+    # plataforma: la atestación es por archivo, así que elegir una sin saber qué
+    # archivos del proyecto la traen declararía el cero del proyecto con la
+    # evidencia de uno solo. La cobertura se publica con el veredicto.
     ruedas.sort(key=lambda u: (
+        0 if atestadas and str(u.get("filename", "")) in atestadas else 1,
         0 if str(u.get("filename", "")).endswith("-py3-none-any.whl") else 1,
         str(u.get("filename", "")),
     ))
@@ -690,36 +919,74 @@ def auditar_pypi(proyecto: str, version: str = "") -> dict:
     sha256_archivo = str(((ruedas[0].get("digests") or {}).get("sha256")) or "")
     informe["archivo"] = archivo
 
+    cobertura = ""
+    if atestadas is not None:
+        con_atestacion = len([n for n in nombres if n in atestadas])
+        cobertura = f"{con_atestacion} de {len(nombres)} ruedas atestadas"
+        informe["cobertura"] = cobertura
+        if not atestadas:
+            informe["clase"] = "SIN_ATESTACION"
+            informe["detalle"] = (
+                f"{archivo}: 0 de {len(nombres)} ruedas atestadas (índice Simple, PEP 740: "
+                "ausencia medida sobre el conjunto, no sobre un archivo)")
+            return _con_quinto(informe, proyecto, asset)
+    else:
+        cobertura = ""
+
     codigo, prov, causa = _http_json(
         f"{PYPI}/integrity/{proyecto}/{version}/{archivo}/provenance")
     if codigo == 404:
         informe["clase"] = "SIN_ATESTACION"
-        informe["detalle"] = f"{archivo}: sin atestación PEP 740 (404 medido, no un fallo de red)"
-        return informe
+        informe["detalle"] = (
+            f"{archivo}: sin atestación PEP 740 (404 medido, no un fallo de red)"
+            + (f" · {causa_indice}" if causa_indice else ""))
+        return _con_quinto(informe, proyecto, asset)
     if codigo != 200:
         informe["detalle"] = causa or f"HTTP {codigo} en /integrity"
-        return informe
+        return _con_quinto(informe, proyecto, asset)
 
     atestacion, causa = _atestacion_de(prov)
     if atestacion is None:
         informe["detalle"] = causa
-        return informe
+        return _con_quinto(informe, proyecto, asset)
     informe.update(publisher=atestacion["repo"], workflow=atestacion["workflow"],
                    ref=atestacion["ref"], commit=atestacion["commit"])
     if not atestacion["repo"]:
         informe["detalle"] = "la atestación no declara repositorio de origen"
-        return informe
+        return _con_quinto(informe, proyecto, asset)
     if sha256_archivo and atestacion["sha256"] != sha256_archivo:
         informe["detalle"] = (
             f"la atestación describe {atestacion['sha256'][:12] or 'nada'} y PyPI publica "
             f"{sha256_archivo[:12]}: no es la atestación de este archivo"
         )
-        return informe
+        return _con_quinto(informe, proyecto, asset)
 
     clase, detalle = paridad_de_atestacion(
         atestacion["repo"], atestacion["ref"], atestacion["commit"])
     informe["clase"] = clase
     informe["detalle"] = detalle
+    if atestadas is not None and con_atestacion < len(nombres):
+        informe["detalle"] += f" · {cobertura}"
+    return _con_quinto(informe, proyecto, asset)
+
+
+def _con_quinto(informe: dict, proyecto: str, asset: bool) -> dict:
+    """Cierra el informe: retira los testigos internos y, si se pidió, cose el quinto."""
+    archivos = informe.pop("_archivos", {})
+    datos = informe.pop("_datos", {})
+    if not asset:
+        return informe
+    repo = informe.get("publisher") or _repositorio_de_pypi(datos)
+    ref = informe.get("ref") or ""
+    if not archivos:
+        informe["quinto"] = {
+            "clase": "NO_MEDIDO",
+            "detalle": "PyPI no publicó archivos medibles que cotejar con el release",
+            "repo": repo, "tag": "", "assets": 0, "comparados": 0,
+        }
+        return informe
+    informe["quinto"] = verificar_asset(
+        proyecto, informe.get("version") or "", archivos, repo, ref)
     return informe
 
 
@@ -734,32 +1001,53 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
     ``REPO_NO_RESUELVE`` —el repositorio que la atestación nombra no existe
     públicamente— también: es una ausencia medida, no un fallo de red, y por eso
     no comparte clase con ``NO_MEDIDO``, que es el único que produce RC 2.
+
+    El quinto eslabón —``--asset``— se cuenta aparte: ``CONTENEDOR_DIFIERE`` (mismo
+    nombre, bytes distintos) reprueba siempre porque uno de los dos no es el
+    artefacto construido; ``ASSET_SIN_HUELLA`` es ⊥ de la huella y sólo reprueba
+    con ``--estricto``; ``ASSET_COINCIDE``, ``SIN_ASSET`` y ``SIN_RELEASE`` son
+    ausencias medidas del sujeto y no reprueban nunca.
     """
-    cuentas: dict[str, int] = {}
+    filas: list[dict] = []
     for informe in informes:
-        cuentas[informe["clase"]] = cuentas.get(informe["clase"], 0) + 1
-    mentiras = [i for i in informes if i["clase"] in ("DERIVA_ATESTACION", "REF_NO_RESUELVE")]
-    debiles = [i for i in informes
-               if i["clase"] in ("REF_DE_RAMA", "SIN_ATESTACION", "REPO_NO_RESUELVE")]
-    no_medidos = [i for i in informes if i["clase"] == "NO_MEDIDO"]
+        filas.append(informe)
+        quinto = informe.get("quinto")
+        if isinstance(quinto, dict):
+            filas.append({**quinto, "version": informe.get("version", ""),
+                          "repo": f"{informe['repo']}→{quinto.get('repo') or 'asset'}"})
+    cuentas: dict[str, int] = {}
+    for fila in filas:
+        cuentas[fila["clase"]] = cuentas.get(fila["clase"], 0) + 1
+    mentiras = [f for f in filas
+                if f["clase"] in ("DERIVA_ATESTACION", "REF_NO_RESUELVE", "CONTENEDOR_DIFIERE")]
+    debiles = [f for f in filas
+               if f["clase"] in ("REF_DE_RAMA", "SIN_ATESTACION", "REPO_NO_RESUELVE",
+                                 "ASSET_SIN_HUELLA")]
+    no_medidos = [f for f in filas if f["clase"] == "NO_MEDIDO"]
     defectos = mentiras + (debiles if estricto else [])
+    rc = 1 if defectos else (2 if no_medidos else 0)
 
     if como_json:
         print(json.dumps({
-            "rc": 1 if defectos else (2 if no_medidos else 0),
+            "rc": rc,
             "proyectos": len(informes),
             "clases": cuentas,
             "estricto": estricto,
             "informes": informes,
         }, ensure_ascii=False, indent=2))
-        return 1 if defectos else (2 if no_medidos else 0)
+        return rc
 
     print(f"PYPI_PROYECTOS={len(informes)} | " + " | ".join(
         f"{clave}={cuentas[clave]}" for clave in
         ("ATESTADO_COINCIDE", "COINCIDE_POR_TAG", "REF_DE_RAMA", "DERIVA_ATESTACION",
-         "REF_NO_RESUELVE", "REPO_NO_RESUELVE", "SIN_ATESTACION", "NO_MEDIDO") if clave in cuentas))
+         "REF_NO_RESUELVE", "REPO_NO_RESUELVE", "SIN_ATESTACION", "NO_MEDIDO",
+         "ASSET_COINCIDE", "CONTENEDOR_DIFIERE", "ASSET_SIN_HUELLA", "SIN_ASSET",
+         "SIN_RELEASE", "SIN_REPO") if clave in cuentas))
     for informe in informes:
         print(f"  {informe['repo']} {informe['version']} · {informe['clase']}: {informe['detalle']}")
+        quinto = informe.get("quinto")
+        if isinstance(quinto, dict):
+            print(f"    └ quinto · {quinto['clase']}: {quinto['detalle']}")
     if defectos:
         print(f"RC 1 · {len(defectos)} artefacto(s) cuya atestación no resiste el contraste "
               f"con la etiqueta de su repositorio")
@@ -1167,6 +1455,11 @@ def main(argv: list[str]) -> int:
              "contra el de la etiqueta de su repositorio, sin clonar y sin token",
     )
     p.add_argument(
+        "--asset", action="store_true",
+        help="quinto eslabón, junto a --pypi: coteja el sha256 del asset del release de "
+             "GitHub contra el del archivo homónimo de PyPI (consulta la API de GitHub)",
+    )
+    p.add_argument(
         "--ls-remote", action="store_true",
         help="lee el eje de etiquetas con `git ls-remote` (una petición) en vez de una por ref",
     )
@@ -1211,6 +1504,10 @@ def main(argv: list[str]) -> int:
         print("RC 20 · --solo-integridad recorta el censo de --slug/--owner: el árbol no "
               "tiene releases que recortar")
         return 20
+    if a.asset and not a.pypi:
+        print("RC 20 · --asset cierra la cadena de --pypi: sin proyecto publicado no hay "
+              "release que cotejar")
+        return 20
 
     if a.pypi:
         if a.etiqueta:
@@ -1220,7 +1517,7 @@ def main(argv: list[str]) -> int:
         for texto in a.pypi:
             proyecto, _, version = texto.partition("==")
             print(f"  · [pypi] {proyecto}", file=sys.stderr)
-            informes.append(auditar_pypi(proyecto.strip(), version.strip()))
+            informes.append(auditar_pypi(proyecto.strip(), version.strip(), asset=a.asset))
         return resumir_pypi(informes, a.json, a.estricto)
 
     if a.censo or a.slug or a.owner:
