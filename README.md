@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —222 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —237 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -900,6 +900,91 @@ objetos en un ODB desechable en `tmp` que ve el ODB del sujeto por `alternates`,
 el ODB ni el índice del sujeto se tocan. Requiere git ≥ 2.38 (probado con 2.39.5); el
 predicado exacto necesita `merge-tree --write-tree`, que es de 2.38 en adelante.
 
+## La cola entera de un repositorio ajeno
+
+Medir una rama es un comando; medir una cola entera es una receta, y la receta se escribe
+una vez. `scripts/recibo_cola.py` enumera la cola viva con `gh`, materializa cada punta
+como un ref en un clon efímero —un solo `git fetch` para todas las refs—, corre el
+gobernador en `--lotes --prescribir --json` y deja un recibo con el crudo, su `md5` y los
+segundos de reloj, de modo que el resultado se recalcula sin volver a clonar:
+
+```bash
+python scripts/recibo_cola.py --slug python-poetry/poetry --limite 200
+```
+
+El clon vive en `TemporaryDirectory` y se purga al salir: el árbol de quien lo invoca no
+gana una ruta y el repositorio auditado no recibe una escritura. Medido el 28-Nov-2026
+sobre cinco colas —744 abiertas, 700 medidas—:
+
+| cola | lenguaje | abiertos | medidos | bloqueados | tasa | `atras` mediano |
+|---|---|---:|---:|---:|---:|---:|
+| `vitejs/vite` | TypeScript | 300 | 290 | 138 | 47,6 % | 288,5 |
+| `runatlantis/atlantis` | Go | 209 | 207 | 95 | 45,9 % | 194,0 |
+| `tiangolo/typer` | Python | 46 | 46 | 21 | 45,7 % | no medido |
+| `encode/starlette` | Python | 30 | 30 | 13 | 43,3 % | no medido |
+| `python-poetry/poetry` | Python | 159 | 127 | 31 | 24,4 % | 41,0 |
+
+La tasa se calcula sobre lo medido, `REBASE_LIMPIO + BLOQUEADO_POR_TRONCO`, nunca sobre la
+cola: un PR al día no es un PR limpio. Y no es una constante del ecosistema: `atras` —los
+commits que el tronco ha avanzado desde el merge-base de cada rama— la ordena y la satura
+en 46–48 %. El mecanismo, la predicción registrada antes del cuarto punto y su falsador
+están en [`evidencia/2026-11-28/colas/`](evidencia/2026-11-28/colas/README.md).
+
+## Cómo se entrega un recibo a un humano que no te conoce
+
+Un recibo mal despachado es peor que no medir: gasta el único turno de atención que un
+mantenedor te va a dar. Medido el 28-Nov-2026 en `runatlantis/atlantis#260`: un comentario
+de 400 palabras con el recibo completo —procedencia, `uvx`, cotas, reproducción— recibió de
+un *Contributor* del proyecto, en **una hora**, la respuesta entera:
+
+> *I can't make sense of anything on that comment*
+
+La medición era correcta y el acto falló. La regla que sale de ahí tiene **tres capas**, y no
+se sube de capa sin que la pidan:
+
+1. **Su problema, en su idioma.** Tres líneas, cero vocabulario propio, una o dos cifras **de
+   su repositorio** y el límite declarado. Nada más. Si en tres líneas no cabe, el recibo no
+   está listo: está sin traducir. Y **se abre por el hecho, nunca por la disculpa**: un
+   «perdón, me expliqué mal» gasta el turno en quien escribe, no en lo que le pasa al otro.
+   Si hay que desdecir algo, se desdecide **al final**, después de haber dado algo.
+2. **El comando**, sólo si preguntan cómo se calculó. Un comando, reproducible en frío.
+3. **El crudo** —`recibo.json`, su `md5`, el reloj— sólo si insisten en verificar.
+
+**Vocabulario que no viaja hacia afuera**, porque nombra nuestra aritmética y no su dolor:
+`cota superior` · `cota inferior` · `falsador` · `partición` · `conmutación` · `retículo` ·
+`anticadena` · `RC` · `ΔA` · `ODB` · `recibo` —y peor: los nombres de nuestros repositorios,
+`uvx`, `md5`, `sha256`, cifras de nuestros propios bancos—. Si una frase necesita uno de
+estos para tener sentido, la frase no es para afuera.
+
+**La prueba de la capa 1:** que un ingeniero de ese proyecto pueda repetir la frase a un
+compañero sin traducirla. Si tiene que preguntar «¿qué es una cota?», se falló en la capa 1,
+no en la 2.
+
+### La regla no basta: tiene lector
+
+Una regla de estilo que nadie mide es una intención. `scripts/gate_salida_externa.py` la mide
+sobre el borrador **antes** de que llegue a un hilo ajeno, y devuelve un veredicto con cinco
+clases y un solo RC:
+
+| clase | qué bloquea |
+|---|---|
+| `FUERA_FORMATO` | tablas que llegan concatenadas, `\n` sin materializar, líneas de más de 400 caracteres, una cifra pegada a la siguiente (`(%)76.4`) |
+| `FUERA_VOCABULARIO` | la lista de arriba, que vive **en el script**: aquí se apunta, no se copia |
+| `FUERA_SUJETO` | una apertura que no trae ninguna cifra ni ningún `código` del destinatario |
+| `FUERA_ANALOGIA` | hablar de Terraform en un repositorio sin `.tf`: la analogía se validó contra el árbol real del destinatario, y una analogía **negada** no cuenta |
+| `FUERA_LONGITUD` | primer párrafo de más de 70 palabras, o más de 200 en total |
+
+```
+python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
+```
+
+`RC 0` publica · `RC 1` no publica y nombra la clase · `RC 2` `NO_MEDIDO` (no hubo árbol del
+destinatario para validar la analogía, y un `NO_MEDIDO` no degrada a 0).
+
+El banco guarda una regresión que no es inventada: `tests/test_gate_salida_externa.py` corre
+sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
+verde. Si la forma correcta deja de pasar, el banco cae.
+
 ## Réplica: otra muestra, mismo veredicto
 
 Elegir la muestra y publicar el resultado deja abierta la objeción de sesgo de selección.
@@ -1003,14 +1088,14 @@ aparte para que un escáner caído no se confunda con un test rojo:
 - run: uvx --from platino-scan==1.5.3 platino-scan .
 ```
 
-Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 20 archivos de producto, 12 de pruebas,
+Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 22 archivos de producto, 14 de pruebas,
 cero barriles.
 
 Y una corrección honesta sobre el umbral: **ninguna de las tres puertas declaradas lo supera**.
 `__main__.py` mide 47,4 % (9 módulos alcanzables), `cli.py` 42,1 % (8) y `__init__.py` 0 %. La
 fracción se calcula sobre `producto − 1`, porque el módulo no se cuenta a sí mismo, y ese
 universo es todo `.py` versionado fuera de `tests/`: incluye `evidencia/` (8 scripts de
-medición) y `scripts/` (2: la guarda de publicación y el sellador de notas), que no importan al
+medición) y `scripts/` (3: la guarda de publicación, el sellador de notas y la fábrica de recibos), que no importan al
 paquete. La fracción publicada es una **cota inferior** del papel de cada puerta, no su papel.
 
 Se puede ver el efecto sin tocar el paquete: un nodo sin aristas mueve el denominador, no el

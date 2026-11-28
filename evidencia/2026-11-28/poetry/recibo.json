@@ -1,0 +1,3649 @@
+{
+  "schema": "platino/recibo-de-cola/1",
+  "sujeto": "python-poetry/poetry",
+  "medido_en": "2026-11-28T21:45:29+00:00",
+  "gobernador": {
+    "version": "0.10.3",
+    "comando": "/Users/marlene/platino-labs/.venv/bin/python -m merge_lattice_governor --repo /var/folders/4b/mh0dlws55t3b9q0s4qtn10q40000gq/T/mlg-cola-2crngyjb/repo --base origin/main --ref mlg/pr-11293 --ref mlg/pr-11292 --ref mlg/pr-11291 --ref mlg/pr-11290 --ref mlg/pr-11289 --ref mlg/pr-11288 --ref mlg/pr-11287 --ref mlg/pr-11286 --ref mlg/pr-11284 --ref mlg/pr-11283 --ref mlg/pr-11282 --ref mlg/pr-11281 --ref mlg/pr-11277 --ref mlg/pr-11275 --ref mlg/pr-11273 --ref mlg/pr-11272 --ref mlg/pr-11271 --ref mlg/pr-11269 --ref mlg/pr-11267 --ref mlg/pr-11266 --ref mlg/pr-11264 --ref mlg/pr-11263 --ref mlg/pr-11261 --ref mlg/pr-11260 --ref mlg/pr-11259 --ref mlg/pr-11257 --ref mlg/pr-11252 --ref mlg/pr-11251 --ref mlg/pr-11248 --ref mlg/pr-11247 --ref mlg/pr-11245 --ref mlg/pr-11237 --ref mlg/pr-11233 --ref mlg/pr-11230 --ref mlg/pr-11229 --ref mlg/pr-11227 --ref mlg/pr-11226 --ref mlg/pr-11225 --ref mlg/pr-11223 --ref mlg/pr-11222 --ref mlg/pr-11220 --ref mlg/pr-11216 --ref mlg/pr-11214 --ref mlg/pr-11209 --ref mlg/pr-11207 --ref mlg/pr-11206 --ref mlg/pr-11205 --ref mlg/pr-11203 --ref mlg/pr-11202 --ref mlg/pr-11201 --ref mlg/pr-11200 --ref mlg/pr-11198 --ref mlg/pr-11193 --ref mlg/pr-11189 --ref mlg/pr-11188 --ref mlg/pr-11187 --ref mlg/pr-11186 --ref mlg/pr-11185 --ref mlg/pr-11184 --ref mlg/pr-11182 --ref mlg/pr-11181 --ref mlg/pr-11179 --ref mlg/pr-11176 --ref mlg/pr-11173 --ref mlg/pr-11172 --ref mlg/pr-11166 --ref mlg/pr-11164 --ref mlg/pr-11160 --ref mlg/pr-11159 --ref mlg/pr-11156 --ref mlg/pr-11144 --ref mlg/pr-11142 --ref mlg/pr-11139 --ref mlg/pr-11138 --ref mlg/pr-11137 --ref mlg/pr-11135 --ref mlg/pr-11132 --ref mlg/pr-11128 --ref mlg/pr-11127 --ref mlg/pr-11124 --ref mlg/pr-11123 --ref mlg/pr-11121 --ref mlg/pr-11120 --ref mlg/pr-11118 --ref mlg/pr-11117 --ref mlg/pr-11116 --ref mlg/pr-11115 --ref mlg/pr-11113 --ref mlg/pr-11111 --ref mlg/pr-11110 --ref mlg/pr-11109 --ref mlg/pr-11106 --ref mlg/pr-11103 --ref mlg/pr-11102 --ref mlg/pr-11100 --ref mlg/pr-11097 --ref mlg/pr-11096 --ref mlg/pr-11094 --ref mlg/pr-11092 --ref mlg/pr-11089 --ref mlg/pr-11088 --ref mlg/pr-11084 --ref mlg/pr-11082 --ref mlg/pr-11065 --ref mlg/pr-11061 --ref mlg/pr-11060 --ref mlg/pr-11059 --ref mlg/pr-11058 --ref mlg/pr-11057 --ref mlg/pr-11054 --ref mlg/pr-11052 --ref mlg/pr-11047 --ref mlg/pr-11028 --ref mlg/pr-11018 --ref mlg/pr-11011 --ref mlg/pr-11010 --ref mlg/pr-11009 --ref mlg/pr-11001 --ref mlg/pr-10998 --ref mlg/pr-10992 --ref mlg/pr-10985 --ref mlg/pr-10980 --ref mlg/pr-10976 --ref mlg/pr-10970 --ref mlg/pr-10966 --ref mlg/pr-10962 --ref mlg/pr-10961 --ref mlg/pr-10957 --ref mlg/pr-10956 --ref mlg/pr-10955 --ref mlg/pr-10952 --ref mlg/pr-10945 --ref mlg/pr-10942 --ref mlg/pr-10939 --ref mlg/pr-10935 --ref mlg/pr-10911 --ref mlg/pr-10898 --ref mlg/pr-10849 --ref mlg/pr-10819 --ref mlg/pr-10780 --ref mlg/pr-10734 --ref mlg/pr-10654 --ref mlg/pr-10618 --ref mlg/pr-10611 --ref mlg/pr-10596 --ref mlg/pr-10574 --ref mlg/pr-10469 --ref mlg/pr-10457 --ref mlg/pr-10432 --ref mlg/pr-10236 --ref mlg/pr-10181 --ref mlg/pr-10060 --ref mlg/pr-9857 --ref mlg/pr-9805 --ref mlg/pr-9802 --ref mlg/pr-9428 --ref mlg/pr-9170 --ref mlg/pr-7896 --ref mlg/pr-5740 --lotes --prescribir --jobs 0 --json",
+    "segundos": 209.45,
+    "segundos_por_rama": 1.317
+  },
+  "tronco": {
+    "base": "main",
+    "sha": "3cc663a738522c90dc2b50fcadc74e39ada4b73a"
+  },
+  "cola": {
+    "abiertos": 159,
+    "borradores": 9,
+    "antiguedad_dias": {
+      "mediana": 56.2,
+      "p90": 390.0,
+      "maxima": 1642.0
+    }
+  },
+  "corte": {
+    "REBASE_LIMPIO": 96,
+    "BLOQUEADO_POR_TRONCO": 31,
+    "NO_MEDIDO": 0,
+    "AL_DIA": 32,
+    "SIN_TRABAJO": 0
+  },
+  "tasa_bloqueo": 0.2441,
+  "lotes": {
+    "numero": 12,
+    "cota_inferior": 12,
+    "minimo_probado": true,
+    "pares": {
+      "total": 12561,
+      "seguros": 11984,
+      "no_seguros": 577
+    }
+  },
+  "cuellos": [
+    {
+      "ruta": "poetry.lock",
+      "ramas": 4
+    },
+    {
+      "ruta": "src/poetry/config/config.py",
+      "ramas": 3
+    },
+    {
+      "ruta": "src/poetry/utils/helpers.py",
+      "ramas": 3
+    },
+    {
+      "ruta": "pyproject.toml",
+      "ramas": 2
+    },
+    {
+      "ruta": "src/poetry/plugins/plugin_manager.py",
+      "ramas": 2
+    },
+    {
+      "ruta": "src/poetry/repositories/http_repository.py",
+      "ramas": 2
+    },
+    {
+      "ruta": "src/poetry/utils/authenticator.py",
+      "ramas": 2
+    },
+    {
+      "ruta": "tests/console/commands/test_init.py",
+      "ramas": 2
+    },
+    {
+      "ruta": "CHANGELOG.md",
+      "ramas": 1
+    },
+    {
+      "ruta": "docs/cli.md",
+      "ramas": 1
+    }
+  ],
+  "procedencia": {
+    "md5_crudo": "69e2cb8ae98be0f044298bbd2ac56699",
+    "bytes_crudo": 70146
+  },
+  "medicion": {
+    "schema": "merge-lattice-governor/1",
+    "version": "0.10.3",
+    "repo": "/var/folders/4b/mh0dlws55t3b9q0s4qtn10q40000gq/T/mlg-cola-2crngyjb/repo",
+    "base": "origin/main",
+    "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
+    "marco": "post-rebase: se promete sobre las ramas ya rebasadas al tronco; pre-rebase da 40 falsos seguros de 105",
+    "precondicion": {
+      "cumplida": false,
+      "ramas_rebasadas": 32,
+      "ramas": 159,
+      "atrasadas": {
+        "mlg/pr-11252": 2,
+        "mlg/pr-11251": 2,
+        "mlg/pr-11248": 2,
+        "mlg/pr-11247": 4,
+        "mlg/pr-11245": 4,
+        "mlg/pr-11237": 7,
+        "mlg/pr-11233": 9,
+        "mlg/pr-11230": 13,
+        "mlg/pr-11229": 13,
+        "mlg/pr-11227": 13,
+        "mlg/pr-11226": 13,
+        "mlg/pr-11225": 14,
+        "mlg/pr-11223": 23,
+        "mlg/pr-11222": 13,
+        "mlg/pr-11220": 25,
+        "mlg/pr-11214": 28,
+        "mlg/pr-11207": 28,
+        "mlg/pr-11206": 25,
+        "mlg/pr-11205": 28,
+        "mlg/pr-11203": 28,
+        "mlg/pr-11202": 28,
+        "mlg/pr-11201": 28,
+        "mlg/pr-11193": 28,
+        "mlg/pr-11189": 28,
+        "mlg/pr-11188": 28,
+        "mlg/pr-11187": 28,
+        "mlg/pr-11186": 28,
+        "mlg/pr-11185": 28,
+        "mlg/pr-11184": 30,
+        "mlg/pr-11182": 32,
+        "mlg/pr-11181": 28,
+        "mlg/pr-11176": 35,
+        "mlg/pr-11173": 35,
+        "mlg/pr-11172": 35,
+        "mlg/pr-11166": 39,
+        "mlg/pr-11164": 39,
+        "mlg/pr-11160": 41,
+        "mlg/pr-11159": 39,
+        "mlg/pr-11156": 41,
+        "mlg/pr-11144": 41,
+        "mlg/pr-11142": 41,
+        "mlg/pr-11139": 33,
+        "mlg/pr-11138": 41,
+        "mlg/pr-11137": 41,
+        "mlg/pr-11135": 44,
+        "mlg/pr-11132": 13,
+        "mlg/pr-11128": 43,
+        "mlg/pr-11127": 93,
+        "mlg/pr-11124": 42,
+        "mlg/pr-11123": 42,
+        "mlg/pr-11121": 44,
+        "mlg/pr-11120": 44,
+        "mlg/pr-11118": 44,
+        "mlg/pr-11117": 44,
+        "mlg/pr-11116": 44,
+        "mlg/pr-11115": 44,
+        "mlg/pr-11113": 43,
+        "mlg/pr-11111": 43,
+        "mlg/pr-11110": 43,
+        "mlg/pr-11109": 28,
+        "mlg/pr-11106": 44,
+        "mlg/pr-11103": 50,
+        "mlg/pr-11102": 43,
+        "mlg/pr-11100": 50,
+        "mlg/pr-11097": 43,
+        "mlg/pr-11096": 50,
+        "mlg/pr-11094": 28,
+        "mlg/pr-11092": 39,
+        "mlg/pr-11089": 50,
+        "mlg/pr-11088": 42,
+        "mlg/pr-11084": 50,
+        "mlg/pr-11082": 50,
+        "mlg/pr-11065": 69,
+        "mlg/pr-11061": 50,
+        "mlg/pr-11060": 44,
+        "mlg/pr-11059": 69,
+        "mlg/pr-11058": 63,
+        "mlg/pr-11054": 72,
+        "mlg/pr-11052": 36,
+        "mlg/pr-11047": 50,
+        "mlg/pr-11028": 90,
+        "mlg/pr-11018": 93,
+        "mlg/pr-11011": 93,
+        "mlg/pr-11010": 63,
+        "mlg/pr-11009": 93,
+        "mlg/pr-11001": 100,
+        "mlg/pr-10998": 100,
+        "mlg/pr-10992": 104,
+        "mlg/pr-10985": 104,
+        "mlg/pr-10980": 104,
+        "mlg/pr-10976": 104,
+        "mlg/pr-10970": 104,
+        "mlg/pr-10966": 104,
+        "mlg/pr-10962": 104,
+        "mlg/pr-10961": 93,
+        "mlg/pr-10957": 115,
+        "mlg/pr-10956": 104,
+        "mlg/pr-10955": 115,
+        "mlg/pr-10952": 115,
+        "mlg/pr-10945": 124,
+        "mlg/pr-10942": 124,
+        "mlg/pr-10939": 14,
+        "mlg/pr-10935": 123,
+        "mlg/pr-10911": 42,
+        "mlg/pr-10898": 69,
+        "mlg/pr-10849": 124,
+        "mlg/pr-10819": 175,
+        "mlg/pr-10780": 204,
+        "mlg/pr-10734": 223,
+        "mlg/pr-10654": 258,
+        "mlg/pr-10618": 280,
+        "mlg/pr-10611": 280,
+        "mlg/pr-10596": 287,
+        "mlg/pr-10574": 280,
+        "mlg/pr-10469": 332,
+        "mlg/pr-10457": 332,
+        "mlg/pr-10432": 322,
+        "mlg/pr-10236": 377,
+        "mlg/pr-10181": 386,
+        "mlg/pr-10060": 172,
+        "mlg/pr-9857": 537,
+        "mlg/pr-9805": 172,
+        "mlg/pr-9802": 565,
+        "mlg/pr-9428": 505,
+        "mlg/pr-9170": 38,
+        "mlg/pr-7896": 1091,
+        "mlg/pr-5740": 1608
+      }
+    },
+    "ramas": [
+      "mlg/pr-11293",
+      "mlg/pr-11292",
+      "mlg/pr-11291",
+      "mlg/pr-11290",
+      "mlg/pr-11289",
+      "mlg/pr-11288",
+      "mlg/pr-11287",
+      "mlg/pr-11286",
+      "mlg/pr-11284",
+      "mlg/pr-11283",
+      "mlg/pr-11282",
+      "mlg/pr-11281",
+      "mlg/pr-11277",
+      "mlg/pr-11275",
+      "mlg/pr-11273",
+      "mlg/pr-11272",
+      "mlg/pr-11271",
+      "mlg/pr-11269",
+      "mlg/pr-11267",
+      "mlg/pr-11266",
+      "mlg/pr-11264",
+      "mlg/pr-11263",
+      "mlg/pr-11261",
+      "mlg/pr-11260",
+      "mlg/pr-11259",
+      "mlg/pr-11257",
+      "mlg/pr-11252",
+      "mlg/pr-11251",
+      "mlg/pr-11248",
+      "mlg/pr-11247",
+      "mlg/pr-11245",
+      "mlg/pr-11237",
+      "mlg/pr-11233",
+      "mlg/pr-11230",
+      "mlg/pr-11229",
+      "mlg/pr-11227",
+      "mlg/pr-11226",
+      "mlg/pr-11225",
+      "mlg/pr-11223",
+      "mlg/pr-11222",
+      "mlg/pr-11220",
+      "mlg/pr-11216",
+      "mlg/pr-11214",
+      "mlg/pr-11209",
+      "mlg/pr-11207",
+      "mlg/pr-11206",
+      "mlg/pr-11205",
+      "mlg/pr-11203",
+      "mlg/pr-11202",
+      "mlg/pr-11201",
+      "mlg/pr-11200",
+      "mlg/pr-11198",
+      "mlg/pr-11193",
+      "mlg/pr-11189",
+      "mlg/pr-11188",
+      "mlg/pr-11187",
+      "mlg/pr-11186",
+      "mlg/pr-11185",
+      "mlg/pr-11184",
+      "mlg/pr-11182",
+      "mlg/pr-11181",
+      "mlg/pr-11179",
+      "mlg/pr-11176",
+      "mlg/pr-11173",
+      "mlg/pr-11172",
+      "mlg/pr-11166",
+      "mlg/pr-11164",
+      "mlg/pr-11160",
+      "mlg/pr-11159",
+      "mlg/pr-11156",
+      "mlg/pr-11144",
+      "mlg/pr-11142",
+      "mlg/pr-11139",
+      "mlg/pr-11138",
+      "mlg/pr-11137",
+      "mlg/pr-11135",
+      "mlg/pr-11132",
+      "mlg/pr-11128",
+      "mlg/pr-11127",
+      "mlg/pr-11124",
+      "mlg/pr-11123",
+      "mlg/pr-11121",
+      "mlg/pr-11120",
+      "mlg/pr-11118",
+      "mlg/pr-11117",
+      "mlg/pr-11116",
+      "mlg/pr-11115",
+      "mlg/pr-11113",
+      "mlg/pr-11111",
+      "mlg/pr-11110",
+      "mlg/pr-11109",
+      "mlg/pr-11106",
+      "mlg/pr-11103",
+      "mlg/pr-11102",
+      "mlg/pr-11100",
+      "mlg/pr-11097",
+      "mlg/pr-11096",
+      "mlg/pr-11094",
+      "mlg/pr-11092",
+      "mlg/pr-11089",
+      "mlg/pr-11088",
+      "mlg/pr-11084",
+      "mlg/pr-11082",
+      "mlg/pr-11065",
+      "mlg/pr-11061",
+      "mlg/pr-11060",
+      "mlg/pr-11059",
+      "mlg/pr-11058",
+      "mlg/pr-11057",
+      "mlg/pr-11054",
+      "mlg/pr-11052",
+      "mlg/pr-11047",
+      "mlg/pr-11028",
+      "mlg/pr-11018",
+      "mlg/pr-11011",
+      "mlg/pr-11010",
+      "mlg/pr-11009",
+      "mlg/pr-11001",
+      "mlg/pr-10998",
+      "mlg/pr-10992",
+      "mlg/pr-10985",
+      "mlg/pr-10980",
+      "mlg/pr-10976",
+      "mlg/pr-10970",
+      "mlg/pr-10966",
+      "mlg/pr-10962",
+      "mlg/pr-10961",
+      "mlg/pr-10957",
+      "mlg/pr-10956",
+      "mlg/pr-10955",
+      "mlg/pr-10952",
+      "mlg/pr-10945",
+      "mlg/pr-10942",
+      "mlg/pr-10939",
+      "mlg/pr-10935",
+      "mlg/pr-10911",
+      "mlg/pr-10898",
+      "mlg/pr-10849",
+      "mlg/pr-10819",
+      "mlg/pr-10780",
+      "mlg/pr-10734",
+      "mlg/pr-10654",
+      "mlg/pr-10618",
+      "mlg/pr-10611",
+      "mlg/pr-10596",
+      "mlg/pr-10574",
+      "mlg/pr-10469",
+      "mlg/pr-10457",
+      "mlg/pr-10432",
+      "mlg/pr-10236",
+      "mlg/pr-10181",
+      "mlg/pr-10060",
+      "mlg/pr-9857",
+      "mlg/pr-9805",
+      "mlg/pr-9802",
+      "mlg/pr-9428",
+      "mlg/pr-9170",
+      "mlg/pr-7896",
+      "mlg/pr-5740"
+    ],
+    "pares": {
+      "total": 12561,
+      "seguros": 11984,
+      "no_seguros": 577
+    },
+    "lotes": [
+      [
+        "mlg/pr-10060",
+        "mlg/pr-10236",
+        "mlg/pr-10432",
+        "mlg/pr-10574",
+        "mlg/pr-10596",
+        "mlg/pr-10849",
+        "mlg/pr-10911",
+        "mlg/pr-10952",
+        "mlg/pr-10962",
+        "mlg/pr-10966",
+        "mlg/pr-10976",
+        "mlg/pr-11028",
+        "mlg/pr-11047",
+        "mlg/pr-11058",
+        "mlg/pr-11059",
+        "mlg/pr-11060",
+        "mlg/pr-11096",
+        "mlg/pr-11097",
+        "mlg/pr-11102",
+        "mlg/pr-11103",
+        "mlg/pr-11113",
+        "mlg/pr-11117",
+        "mlg/pr-11121",
+        "mlg/pr-11132",
+        "mlg/pr-11142",
+        "mlg/pr-11156",
+        "mlg/pr-11187",
+        "mlg/pr-11189",
+        "mlg/pr-11193",
+        "mlg/pr-11200",
+        "mlg/pr-11209",
+        "mlg/pr-11245",
+        "mlg/pr-11248",
+        "mlg/pr-11252",
+        "mlg/pr-11266",
+        "mlg/pr-11272",
+        "mlg/pr-11275",
+        "mlg/pr-11288",
+        "mlg/pr-11291",
+        "mlg/pr-11293",
+        "mlg/pr-9428"
+      ],
+      [
+        "mlg/pr-10734",
+        "mlg/pr-10819",
+        "mlg/pr-10898",
+        "mlg/pr-10935",
+        "mlg/pr-10939",
+        "mlg/pr-10970",
+        "mlg/pr-10985",
+        "mlg/pr-10998",
+        "mlg/pr-11010",
+        "mlg/pr-11088",
+        "mlg/pr-11089",
+        "mlg/pr-11106",
+        "mlg/pr-11123",
+        "mlg/pr-11159",
+        "mlg/pr-11164",
+        "mlg/pr-11173",
+        "mlg/pr-11179",
+        "mlg/pr-11198",
+        "mlg/pr-11201",
+        "mlg/pr-11206",
+        "mlg/pr-11207",
+        "mlg/pr-11267",
+        "mlg/pr-11284",
+        "mlg/pr-11290",
+        "mlg/pr-11292"
+      ],
+      [
+        "mlg/pr-10457",
+        "mlg/pr-10654",
+        "mlg/pr-10945",
+        "mlg/pr-10980",
+        "mlg/pr-11054",
+        "mlg/pr-11061",
+        "mlg/pr-11082",
+        "mlg/pr-11111",
+        "mlg/pr-11127",
+        "mlg/pr-11128",
+        "mlg/pr-11144",
+        "mlg/pr-11182",
+        "mlg/pr-11188",
+        "mlg/pr-11260",
+        "mlg/pr-11261",
+        "mlg/pr-11281",
+        "mlg/pr-7896",
+        "mlg/pr-9805"
+      ],
+      [
+        "mlg/pr-10469",
+        "mlg/pr-10780",
+        "mlg/pr-10961",
+        "mlg/pr-11009",
+        "mlg/pr-11057",
+        "mlg/pr-11092",
+        "mlg/pr-11116",
+        "mlg/pr-11139",
+        "mlg/pr-11176",
+        "mlg/pr-11202",
+        "mlg/pr-11214",
+        "mlg/pr-11223",
+        "mlg/pr-11226",
+        "mlg/pr-9170"
+      ],
+      [
+        "mlg/pr-10618",
+        "mlg/pr-10955",
+        "mlg/pr-10956",
+        "mlg/pr-10992",
+        "mlg/pr-11001",
+        "mlg/pr-11052",
+        "mlg/pr-11115",
+        "mlg/pr-11186",
+        "mlg/pr-11203",
+        "mlg/pr-11205",
+        "mlg/pr-11225",
+        "mlg/pr-11247",
+        "mlg/pr-11264",
+        "mlg/pr-11283",
+        "mlg/pr-9802"
+      ],
+      [
+        "mlg/pr-10957",
+        "mlg/pr-11018",
+        "mlg/pr-11065",
+        "mlg/pr-11109",
+        "mlg/pr-11110",
+        "mlg/pr-11120",
+        "mlg/pr-11135",
+        "mlg/pr-11216",
+        "mlg/pr-11227",
+        "mlg/pr-11230",
+        "mlg/pr-5740"
+      ],
+      [
+        "mlg/pr-10942",
+        "mlg/pr-11011",
+        "mlg/pr-11138",
+        "mlg/pr-11166",
+        "mlg/pr-11172",
+        "mlg/pr-11222",
+        "mlg/pr-11233",
+        "mlg/pr-11277",
+        "mlg/pr-11286",
+        "mlg/pr-11287"
+      ],
+      [
+        "mlg/pr-10181",
+        "mlg/pr-11084",
+        "mlg/pr-11094",
+        "mlg/pr-11181",
+        "mlg/pr-11185",
+        "mlg/pr-11220",
+        "mlg/pr-11237",
+        "mlg/pr-11273"
+      ],
+      [
+        "mlg/pr-10611",
+        "mlg/pr-11100",
+        "mlg/pr-11118",
+        "mlg/pr-11184",
+        "mlg/pr-11229",
+        "mlg/pr-11251"
+      ],
+      [
+        "mlg/pr-11124",
+        "mlg/pr-11160",
+        "mlg/pr-11257",
+        "mlg/pr-11263",
+        "mlg/pr-11271",
+        "mlg/pr-11282"
+      ],
+      [
+        "mlg/pr-11137",
+        "mlg/pr-11259",
+        "mlg/pr-11269"
+      ],
+      [
+        "mlg/pr-11289",
+        "mlg/pr-9857"
+      ]
+    ],
+    "numero_de_lotes": 12,
+    "cota_inferior": 12,
+    "minimo_probado": true,
+    "soportes": {
+      "mlg/pr-11293": [
+        "src/poetry/installation/installer.py",
+        "tests/installation/test_installer.py"
+      ],
+      "mlg/pr-11292": [
+        "docs/plugins.md",
+        "src/poetry/config/config.py",
+        "src/poetry/console/commands/config.py",
+        "src/poetry/plugins/base_plugin.py",
+        "src/poetry/plugins/plugin_config.py",
+        "src/poetry/plugins/plugin_manager.py",
+        "tests/config/test_config.py",
+        "tests/console/commands/test_config.py",
+        "tests/plugins/test_plugin_config.py"
+      ],
+      "mlg/pr-11291": [
+        "tests/console/commands/test_group_command.py"
+      ],
+      "mlg/pr-11290": [
+        "src/poetry/console/commands/check.py",
+        "tests/console/commands/test_check.py"
+      ],
+      "mlg/pr-11289": [
+        "src/poetry/utils/env/env_manager.py"
+      ],
+      "mlg/pr-11288": [
+        "src/poetry/config/source.py",
+        "tests/config/test_source.py"
+      ],
+      "mlg/pr-11287": [
+        "src/poetry/installation/executor.py",
+        "tests/installation/test_executor.py"
+      ],
+      "mlg/pr-11286": [
+        "src/poetry/console/commands/init.py",
+        "tests/console/commands/test_init.py"
+      ],
+      "mlg/pr-11284": [
+        "src/poetry/packages/locker.py",
+        "tests/packages/test_locker.py"
+      ],
+      "mlg/pr-11283": [
+        "src/poetry/utils/dependency_specification.py",
+        "tests/utils/test_dependency_specification.py"
+      ],
+      "mlg/pr-11282": [
+        "src/poetry/console/application.py",
+        "tests/console/test_application_global_options.py"
+      ],
+      "mlg/pr-11281": [
+        "src/poetry/factory.py",
+        "tests/test_factory.py"
+      ],
+      "mlg/pr-11277": [
+        "src/poetry/config/config.py",
+        "src/poetry/console/commands/config.py",
+        "src/poetry/exceptions.py",
+        "tests/config/test_config.py",
+        "tests/console/commands/test_config.py"
+      ],
+      "mlg/pr-11275": [
+        "src/poetry/console/commands/source/remove.py",
+        "tests/console/commands/source/test_remove.py"
+      ],
+      "mlg/pr-11273": [
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-11272": [
+        "tests/utils/test_helpers.py"
+      ],
+      "mlg/pr-11271": [
+        "src/poetry/utils/authenticator.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11269": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-11267": [
+        "tests/helpers.py",
+        "tests/test_helpers.py"
+      ],
+      "mlg/pr-11266": [
+        ".pre-commit-config.yaml"
+      ],
+      "mlg/pr-11264": [
+        "src/poetry/puzzle/provider.py",
+        "src/poetry/puzzle/solver.py",
+        "src/poetry/utils/extras.py",
+        "tests/puzzle/test_solver.py"
+      ],
+      "mlg/pr-11263": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/console/commands/env/test_list.py"
+      ],
+      "mlg/pr-11261": [
+        "docs/managing-environments.md"
+      ],
+      "mlg/pr-11260": [
+        "docs/basic-usage.md"
+      ],
+      "mlg/pr-11259": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11257": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11252": [
+        "tests/utils/test_patterns.py"
+      ],
+      "mlg/pr-11251": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11248": [
+        "docs/basic-usage.md",
+        "docs/managing-environments.md"
+      ],
+      "mlg/pr-11247": [
+        "src/poetry/console/commands/add.py",
+        "tests/console/commands/test_add.py"
+      ],
+      "mlg/pr-11245": [
+        "tests/console/commands/debug/test_tags.py"
+      ],
+      "mlg/pr-11237": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11233": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11230": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11229": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-11227": [
+        "src/poetry/utils/env/base_env.py",
+        "tests/console/commands/test_run.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11226": [
+        "src/poetry/utils/dependency_specification.py",
+        "tests/utils/test_dependency_specification.py"
+      ],
+      "mlg/pr-11225": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11223": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11222": [
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-11220": [
+        "src/poetry/config/config.py",
+        "tests/config/test_config.py"
+      ],
+      "mlg/pr-11216": [
+        "src/poetry/installation/executor.py",
+        "tests/installation/test_executor.py"
+      ],
+      "mlg/pr-11214": [
+        "tests/utils/test_cache.py"
+      ],
+      "mlg/pr-11209": [
+        "src/poetry/console/commands/cache/clear.py",
+        "tests/console/commands/cache/test_clear.py"
+      ],
+      "mlg/pr-11207": [
+        "src/poetry/installation/chef.py",
+        "tests/installation/test_chef.py"
+      ],
+      "mlg/pr-11206": [
+        "tests/console/commands/test_build.py"
+      ],
+      "mlg/pr-11205": [
+        "src/poetry/console/commands/build.py",
+        "src/poetry/installation/chef.py",
+        "src/poetry/installation/executor.py",
+        "src/poetry/utils/env/__init__.py",
+        "src/poetry/utils/isolated_build.py",
+        "tests/installation/test_chef.py",
+        "tests/installation/test_executor.py",
+        "tests/utils/test_isolated_build.py"
+      ],
+      "mlg/pr-11203": [
+        "src/poetry/utils/env/base_env.py",
+        "src/poetry/utils/env/generic_env.py",
+        "tests/console/commands/test_run.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11202": [
+        "src/poetry/masonry/builders/editable.py",
+        "tests/masonry/builders/test_editable_builder.py"
+      ],
+      "mlg/pr-11201": [
+        "src/poetry/utils/env/python/providers.py",
+        "tests/utils/env/python/test_python_providers.py"
+      ],
+      "mlg/pr-11200": [
+        "src/poetry/console/commands/publish.py",
+        "tests/console/commands/test_publish.py"
+      ],
+      "mlg/pr-11198": [
+        "src/poetry/exceptions.py",
+        "src/poetry/inspection/info.py",
+        "src/poetry/mixology/incompatibility.py",
+        "src/poetry/mixology/incompatibility_cause.py",
+        "src/poetry/mixology/version_solver.py",
+        "tests/inspection/test_info.py",
+        "tests/puzzle/test_solver.py"
+      ],
+      "mlg/pr-11193": [
+        "src/poetry/console/commands/add.py",
+        "src/poetry/console/commands/group_command.py",
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_add.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11189": [
+        "docs/repositories.md",
+        "src/poetry/publishing/publisher.py",
+        "tests/publishing/test_publisher.py"
+      ],
+      "mlg/pr-11188": [
+        "src/poetry/inspection/info.py",
+        "tests/inspection/test_info.py",
+        "tests/puzzle/test_solver.py"
+      ],
+      "mlg/pr-11187": [
+        "tests/console/commands/debug/test_resolve.py"
+      ],
+      "mlg/pr-11186": [
+        "src/poetry/console/commands/config.py",
+        "tests/console/commands/test_config.py"
+      ],
+      "mlg/pr-11185": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-11184": [
+        "src/poetry/utils/authenticator.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11182": [
+        "docs/plugins.md",
+        "src/poetry/plugins/plugin_manager.py",
+        "tests/console/test_application.py",
+        "tests/plugins/test_plugin_manager.py"
+      ],
+      "mlg/pr-11181": [
+        "src/poetry/utils/authenticator.py",
+        "src/poetry/utils/user_agent.py",
+        "tests/utils/test_authenticator.py",
+        "tests/utils/test_user_agent.py"
+      ],
+      "mlg/pr-11179": [
+        "src/poetry/utils/download.py",
+        "tests/utils/test_download.py"
+      ],
+      "mlg/pr-11176": [
+        "src/poetry/console/commands/add.py",
+        "tests/console/commands/test_add.py"
+      ],
+      "mlg/pr-11173": [
+        "src/poetry/utils/cache.py",
+        "tests/utils/test_cache.py"
+      ],
+      "mlg/pr-11172": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-11166": [
+        "src/poetry/utils/authenticator.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11164": [
+        "src/poetry/utils/dependency_specification.py",
+        "tests/console/commands/test_add.py",
+        "tests/utils/test_dependency_specification.py"
+      ],
+      "mlg/pr-11160": [
+        "src/poetry/utils/env/generic_env.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11159": [
+        "src/poetry/console/commands/self/add.py",
+        "src/poetry/console/commands/self/self_command.py",
+        "tests/console/commands/self/test_add_plugins.py"
+      ],
+      "mlg/pr-11156": [
+        "tests/utils/test_extras.py"
+      ],
+      "mlg/pr-11144": [
+        "docs/dependency-specification.md"
+      ],
+      "mlg/pr-11142": [
+        "docs/building-extension-modules.md"
+      ],
+      "mlg/pr-11139": [
+        "docs/plugins.md",
+        "src/poetry/console/application.py",
+        "src/poetry/console/commands/install.py",
+        "src/poetry/plugins/plugin_manager.py",
+        "tests/console/test_application.py",
+        "tests/plugins/test_plugin_manager.py"
+      ],
+      "mlg/pr-11138": [
+        "src/poetry/console/application.py",
+        "tests/console/test_application.py"
+      ],
+      "mlg/pr-11137": [
+        "docs/cli.md"
+      ],
+      "mlg/pr-11135": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/console/commands/env/test_remove.py"
+      ],
+      "mlg/pr-11132": [
+        "docs/cli.md",
+        "docs/plugins.md",
+        "src/poetry/console/application.py",
+        "src/poetry/console/commands/install.py",
+        "tests/console/commands/test_install.py",
+        "tests/console/test_application.py"
+      ],
+      "mlg/pr-11128": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11127": [
+        "docs/configuration.md",
+        "docs/faq.md"
+      ],
+      "mlg/pr-11124": [
+        "docs/cli.md"
+      ],
+      "mlg/pr-11123": [
+        "docs/dependency-specification.md"
+      ],
+      "mlg/pr-11121": [
+        "tests/config/test_file_config_source.py"
+      ],
+      "mlg/pr-11120": [
+        "src/poetry/config/config.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11118": [
+        "docs/cli.md"
+      ],
+      "mlg/pr-11117": [
+        "tests/utils/test_threading.py"
+      ],
+      "mlg/pr-11116": [
+        "src/poetry/config/config.py",
+        "tests/publishing/test_publisher.py"
+      ],
+      "mlg/pr-11115": [
+        "src/poetry/config/config.py",
+        "tests/config/test_config.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11113": [
+        "src/poetry/console/commands/run.py",
+        "tests/console/commands/test_run.py"
+      ],
+      "mlg/pr-11111": [
+        "src/poetry/console/commands/remove.py",
+        "tests/console/commands/test_remove.py"
+      ],
+      "mlg/pr-11110": [
+        "src/poetry/utils/authenticator.py",
+        "tests/utils/test_atomic_separate_body_file_cache.py"
+      ],
+      "mlg/pr-11109": [
+        "docs/cli.md",
+        "src/poetry/console/commands/cache/clear.py",
+        "src/poetry/console/commands/cache/list.py",
+        "tests/console/commands/cache/test_clear.py",
+        "tests/console/commands/cache/test_list.py"
+      ],
+      "mlg/pr-11106": [
+        "tests/console/commands/cache/test_clear.py",
+        "tests/masonry/builders/test_editable_builder.py"
+      ],
+      "mlg/pr-11103": [
+        "src/poetry/console/commands/cache/list.py",
+        "tests/console/commands/cache/test_list.py"
+      ],
+      "mlg/pr-11102": [
+        "src/poetry/utils/download.py",
+        "tests/utils/test_download.py"
+      ],
+      "mlg/pr-11100": [
+        "src/poetry/utils/env/base_env.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11097": [
+        "tests/console/commands/test_build.py"
+      ],
+      "mlg/pr-11096": [
+        "src/poetry/plugins/plugin_manager.py",
+        "tests/plugins/test_plugin_manager.py"
+      ],
+      "mlg/pr-11094": [
+        "docs/cli.md"
+      ],
+      "mlg/pr-11092": [
+        "src/poetry/console/commands/run.py",
+        "src/poetry/utils/env/base_env.py",
+        "tests/console/commands/test_run.py",
+        "tests/fixtures/scripts/bin/file-script",
+        "tests/fixtures/scripts/pyproject.toml",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11089": [
+        "src/poetry/console/commands/self/update.py",
+        "src/poetry/installation/installer.py",
+        "tests/console/commands/self/test_update.py"
+      ],
+      "mlg/pr-11088": [
+        "docs/basic-usage.md"
+      ],
+      "mlg/pr-11084": [
+        "src/poetry/utils/env/virtual_env.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11082": [
+        "src/poetry/masonry/builders/editable.py",
+        "src/poetry/repositories/installed_repository.py",
+        "tests/masonry/builders/test_editable_builder.py",
+        "tests/repositories/test_installed_repository.py"
+      ],
+      "mlg/pr-11065": [
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-11061": [
+        "src/poetry/publishing/publisher.py",
+        "src/poetry/utils/authenticator.py",
+        "tests/publishing/test_publisher.py"
+      ],
+      "mlg/pr-11060": [
+        "docs/pyproject.md"
+      ],
+      "mlg/pr-11059": [
+        "src/poetry/console/commands/env/activate.py",
+        "tests/console/commands/env/test_activate.py"
+      ],
+      "mlg/pr-11058": [
+        "src/poetry/repositories/installed_repository.py",
+        "tests/repositories/test_installed_repository.py"
+      ],
+      "mlg/pr-11057": [
+        "src/poetry/console/commands/config.py",
+        "src/poetry/utils/authenticator.py",
+        "tests/console/commands/test_config.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11054": [
+        "src/poetry/utils/dependency_specification.py",
+        "tests/utils/test_dependency_specification.py"
+      ],
+      "mlg/pr-11052": [
+        "docs/cli.md",
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-11047": [
+        "docs/configuration.md",
+        "src/poetry/publishing/uploader.py",
+        "src/poetry/utils/authenticator.py",
+        "src/poetry/utils/user_agent.py",
+        "tests/publishing/test_uploader.py",
+        "tests/utils/test_authenticator.py"
+      ],
+      "mlg/pr-11028": [
+        "src/poetry/factory.py",
+        "tests/test_factory.py"
+      ],
+      "mlg/pr-11018": [
+        "src/poetry/console/application.py",
+        "src/poetry/console/commands/command.py",
+        "src/poetry/console/commands/install.py",
+        "tests/console/test_application.py"
+      ],
+      "mlg/pr-11011": [
+        "src/poetry/utils/env/generic_env.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-11010": [
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-11009": [
+        "poetry.lock",
+        "pyproject.toml",
+        "src/poetry/puzzle/provider.py",
+        "tests/puzzle/test_solver.py"
+      ],
+      "mlg/pr-11001": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-10998": [
+        "src/poetry/utils/env/base_env.py",
+        "tests/plugins/test_plugin_manager.py",
+        "tests/utils/env/test_env.py"
+      ],
+      "mlg/pr-10992": [
+        "src/poetry/console/application.py",
+        "tests/console/test_application.py"
+      ],
+      "mlg/pr-10985": [
+        "docs/managing-environments.md"
+      ],
+      "mlg/pr-10980": [
+        "src/poetry/installation/executor.py",
+        "src/poetry/packages/direct_origin.py",
+        "src/poetry/utils/cache.py",
+        "src/poetry/utils/helpers.py",
+        "tests/installation/test_executor.py",
+        "tests/packages/test_direct_origin.py",
+        "tests/utils/test_cache.py",
+        "tests/utils/test_helpers.py"
+      ],
+      "mlg/pr-10976": [
+        "src/poetry/mixology/version_solver.py",
+        "src/poetry/puzzle/provider.py",
+        "src/poetry/puzzle/solver.py",
+        "tests/puzzle/test_solver.py"
+      ],
+      "mlg/pr-10970": [
+        "src/poetry/publishing/uploader.py",
+        "src/poetry/repositories/http_repository.py",
+        "src/poetry/repositories/pypi_repository.py",
+        "src/poetry/utils/authenticator.py",
+        "src/poetry/utils/constants.py",
+        "src/poetry/utils/helpers.py",
+        "tests/console/test_application.py",
+        "tests/utils/test_constants.py"
+      ],
+      "mlg/pr-10966": [
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-10962": [
+        "CHANGELOG.md",
+        "src/poetry/utils/env/python/manager.py",
+        "tests/utils/test_python_manager.py"
+      ],
+      "mlg/pr-10961": [
+        "docs/cli.md",
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-10957": [
+        "src/poetry/console/commands/init.py",
+        "tests/console/commands/test_init.py"
+      ],
+      "mlg/pr-10956": [
+        "src/poetry/console/commands/init.py",
+        "tests/console/commands/test_init.py"
+      ],
+      "mlg/pr-10955": [
+        "docs/contributing.md",
+        "src/poetry/utils/authenticator.py",
+        "src/poetry/utils/constants.py"
+      ],
+      "mlg/pr-10952": [
+        "docs/dependency-specification.md"
+      ],
+      "mlg/pr-10945": [
+        "docs/cli.md",
+        "src/poetry/console/commands/show.py",
+        "tests/console/commands/test_show.py"
+      ],
+      "mlg/pr-10942": [
+        "docs/cli.md",
+        "src/poetry/console/commands/version.py",
+        "tests/console/commands/test_version.py"
+      ],
+      "mlg/pr-10939": [
+        "docs/cli.md",
+        "src/poetry/console/commands/init.py",
+        "src/poetry/layouts/layout.py",
+        "tests/console/commands/test_init.py",
+        "tests/console/commands/test_new.py"
+      ],
+      "mlg/pr-10935": [
+        ".pre-commit-hooks.yaml",
+        "src/poetry/console/application.py",
+        "src/poetry/console/commands/install.py",
+        "src/poetry/utils/env/env_manager.py",
+        "tests/console/commands/test_install.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-10911": [
+        "src/poetry/utils/dependency_specification.py",
+        "tests/utils/test_dependency_specification.py"
+      ],
+      "mlg/pr-10898": [
+        "docs/configuration.md",
+        "docs/pyproject.md",
+        "src/poetry/factory.py",
+        "src/poetry/json/schemas/poetry.json",
+        "tests/test_factory.py"
+      ],
+      "mlg/pr-10849": [
+        "src/poetry/console/commands/init.py"
+      ],
+      "mlg/pr-10819": [
+        "poetry.lock",
+        "pyproject.toml",
+        "src/poetry/installation/wheel_installer.py",
+        "tests/installation/test_executor.py"
+      ],
+      "mlg/pr-10780": [
+        "src/poetry/utils/env/env_manager.py",
+        "tests/utils/env/test_env_manager.py"
+      ],
+      "mlg/pr-10734": [
+        "src/poetry/console/commands/remove.py"
+      ],
+      "mlg/pr-10654": [
+        "src/poetry/console/commands/add.py",
+        "tests/console/commands/test_add.py"
+      ],
+      "mlg/pr-10618": [
+        "docs/plugins.md",
+        "src/poetry/plugins/plugin_manager.py"
+      ],
+      "mlg/pr-10611": [
+        "src/poetry/console/application.py",
+        "tests/console/test_application_global_options.py"
+      ],
+      "mlg/pr-10596": [
+        "src/poetry/console/commands/python/list.py",
+        "src/poetry/console/commands/python/remove.py",
+        "src/poetry/utils/env/python/installer.py",
+        "src/poetry/utils/env/python/providers.py"
+      ],
+      "mlg/pr-10574": [
+        ".pre-commit-hooks.yaml",
+        "docs/pre-commit-hooks.md"
+      ],
+      "mlg/pr-10469": [
+        "src/poetry/console/commands/init.py",
+        "src/poetry/layouts/layout.py",
+        "tests/console/commands/test_init.py"
+      ],
+      "mlg/pr-10457": [
+        "src/poetry/console/commands/init.py",
+        "tests/console/commands/test_init.py"
+      ],
+      "mlg/pr-10432": [
+        "src/poetry/repositories/http_repository.py"
+      ],
+      "mlg/pr-10236": [
+        "src/poetry/console/commands/check.py",
+        "tests/console/commands/test_check.py",
+        "tests/fixtures/project_with_src_folder/pyproject.toml",
+        "tests/fixtures/project_with_src_folder/src/project_with_src_folder/__init__.py"
+      ],
+      "mlg/pr-10181": [
+        "src/poetry/console/application.py"
+      ],
+      "mlg/pr-10060": [
+        "pyproject.toml",
+        "src/poetry/config/config.py",
+        "src/poetry/inspection/info.py",
+        "src/poetry/installation/wheel_installer.py",
+        "src/poetry/masonry/builders/editable.py",
+        "src/poetry/packages/locker.py",
+        "src/poetry/utils/env/env_manager.py",
+        "src/poetry/utils/env/virtual_env.py",
+        "src/poetry/utils/helpers.py",
+        "tests/console/commands/env/helpers.py",
+        "tests/console/commands/self/test_add_plugins.py",
+        "tests/console/commands/self/test_remove_plugins.py",
+        "tests/console/commands/self/test_self_command.py",
+        "tests/console/commands/test_config.py",
+        "tests/console/commands/test_init.py",
+        "tests/console/commands/test_new.py",
+        "tests/installation/test_chef.py",
+        "tests/installation/test_executor.py",
+        "tests/installation/test_wheel_installer.py",
+        "tests/masonry/builders/test_editable_builder.py",
+        "tests/packages/test_locker.py",
+        "tests/test_helpers.py",
+        "tests/utils/env/test_env.py",
+        "tests/utils/env/test_env_manager.py",
+        "tests/utils/test_cache.py"
+      ],
+      "mlg/pr-9857": [
+        "docs/cli.md"
+      ],
+      "mlg/pr-9805": [
+        "poetry.lock",
+        "pyproject.toml",
+        "src/poetry/config/config.py",
+        "src/poetry/console/application.py",
+        "src/poetry/utils/ssl_truststore.py",
+        "tests/console/commands/test_config.py"
+      ],
+      "mlg/pr-9802": [
+        "src/poetry/masonry/builders/editable.py",
+        "tests/masonry/builders/test_editable_builder.py"
+      ],
+      "mlg/pr-9428": [
+        "poetry.lock",
+        "src/poetry/console/commands/build.py"
+      ],
+      "mlg/pr-9170": [
+        "src/poetry/repositories/http_repository.py",
+        "src/poetry/repositories/legacy_repository.py",
+        "src/poetry/repositories/pypi_repository.py",
+        "tests/installation/fixtures/with-pypi-repository.test",
+        "tests/installation/test_executor.py",
+        "tests/installation/test_installer.py",
+        "tests/repositories/fixtures/pypi.org/generate.py",
+        "tests/repositories/fixtures/pypi.org/json/attrs/17.4.0.json",
+        "tests/repositories/fixtures/pypi.org/json/black/19.10b0.json",
+        "tests/repositories/fixtures/pypi.org/json/black/21.11b0.json",
+        "tests/repositories/fixtures/pypi.org/json/cleo/1.0.0a5.json",
+        "tests/repositories/fixtures/pypi.org/json/clikit/0.2.4.json",
+        "tests/repositories/fixtures/pypi.org/json/colorama/0.3.9.json",
+        "tests/repositories/fixtures/pypi.org/json/discord-py/2.0.0.json",
+        "tests/repositories/fixtures/pypi.org/json/filecache/0.81.json",
+        "tests/repositories/fixtures/pypi.org/json/funcsigs/1.0.2.json",
+        "tests/repositories/fixtures/pypi.org/json/futures/3.2.0.json",
+        "tests/repositories/fixtures/pypi.org/json/hbmqtt/0.9.6.json",
+        "tests/repositories/fixtures/pypi.org/json/importlib-metadata/1.7.0.json",
+        "tests/repositories/fixtures/pypi.org/json/ipython/4.1.0rc1.json",
+        "tests/repositories/fixtures/pypi.org/json/ipython/5.7.0.json",
+        "tests/repositories/fixtures/pypi.org/json/ipython/7.5.0.json",
+        "tests/repositories/fixtures/pypi.org/json/isodate/0.7.0.json",
+        "tests/repositories/fixtures/pypi.org/json/isort-metadata.json",
+        "tests/repositories/fixtures/pypi.org/json/isort/4.3.4.json",
+        "tests/repositories/fixtures/pypi.org/json/jupyter/1.0.0.json",
+        "tests/repositories/fixtures/pypi.org/json/more-itertools/4.1.0.json",
+        "tests/repositories/fixtures/pypi.org/json/pastel/0.1.0.json",
+        "tests/repositories/fixtures/pypi.org/json/pluggy/0.6.0.json",
+        "tests/repositories/fixtures/pypi.org/json/poetry-core/1.5.0.json",
+        "tests/repositories/fixtures/pypi.org/json/py/1.5.3.json",
+        "tests/repositories/fixtures/pypi.org/json/pylev/1.3.0.json",
+        "tests/repositories/fixtures/pypi.org/json/pytest/3.5.0.json",
+        "tests/repositories/fixtures/pypi.org/json/pytest/3.5.1.json",
+        "tests/repositories/fixtures/pypi.org/json/python-language-server/0.21.2.json",
+        "tests/repositories/fixtures/pypi.org/json/pyyaml/3.13.0.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.18.0.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.18.1.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.18.2.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.18.3.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.18.4.json",
+        "tests/repositories/fixtures/pypi.org/json/requests/2.19.0.json",
+        "tests/repositories/fixtures/pypi.org/json/setuptools/39.2.0.json",
+        "tests/repositories/fixtures/pypi.org/json/setuptools/67.6.1.json",
+        "tests/repositories/fixtures/pypi.org/json/six/1.11.0.json",
+        "tests/repositories/fixtures/pypi.org/json/sqlalchemy/1.2.12.json",
+        "tests/repositories/fixtures/pypi.org/json/toga/0.3.0.json",
+        "tests/repositories/fixtures/pypi.org/json/toga/0.3.0dev1.json",
+        "tests/repositories/fixtures/pypi.org/json/toga/0.3.0dev2.json",
+        "tests/repositories/fixtures/pypi.org/json/toga/0.4.0.json",
+        "tests/repositories/fixtures/pypi.org/json/tomlkit/0.5.2.json",
+        "tests/repositories/fixtures/pypi.org/json/tomlkit/0.5.3.json",
+        "tests/repositories/fixtures/pypi.org/json/twisted/18.9.0.json",
+        "tests/repositories/fixtures/pypi.org/json/wheel/0.40.0.json",
+        "tests/repositories/fixtures/pypi.org/json/zipp/3.5.0.json",
+        "tests/repositories/fixtures/pypi.org/metadata/isort-metadata-4.3.4-py2-none-any.whl.metadata",
+        "tests/repositories/fixtures/pypi.py",
+        "tests/repositories/test_pypi_repository.py"
+      ],
+      "mlg/pr-7896": [
+        "src/poetry/console/commands/run.py",
+        "src/poetry/json/schemas/poetry.json"
+      ],
+      "mlg/pr-5740": [
+        "src/poetry/plugins/plugin_manager.py",
+        "src/poetry/utils/env.py"
+      ]
+    },
+    "prescripcion": [
+      {
+        "ref": "mlg/pr-11293",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11292",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11291",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11290",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11289",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11288",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11287",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11286",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11284",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11283",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11282",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11281",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11277",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11275",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11273",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11272",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11271",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11269",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11267",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11266",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11264",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11263",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11261",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11260",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11259",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11257",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11252",
+        "atras": 2,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11251",
+        "atras": 2,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11248",
+        "atras": 2,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11247",
+        "atras": 4,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11245",
+        "atras": 4,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11237",
+        "atras": 7,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11233",
+        "atras": 9,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11230",
+        "atras": 13,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11229",
+        "atras": 13,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11227",
+        "atras": 13,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11226",
+        "atras": 13,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11225",
+        "atras": 14,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11223",
+        "atras": 23,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11222",
+        "atras": 13,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 1
+      },
+      {
+        "ref": "mlg/pr-11220",
+        "atras": 25,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/config/config.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/config/config.py",
+          "tests/config/test_config.py"
+        ],
+        "riesgos": [
+          "src/poetry/config/config.py",
+          "tests/config/test_config.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11216",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11214",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11209",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11207",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11206",
+        "atras": 25,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11205",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/installation/executor.py",
+          "tests/installation/test_executor.py"
+        ],
+        "riesgos": [
+          "src/poetry/installation/executor.py",
+          "tests/installation/test_executor.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11203",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11202",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11201",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/env/python/providers.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/python/providers.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11200",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11198",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11193",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11189",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/repositories.md",
+          "src/poetry/publishing/publisher.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "riesgos": [
+          "docs/repositories.md",
+          "src/poetry/publishing/publisher.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11188",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11187",
+        "atras": 28,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11186",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/config.py",
+          "tests/console/commands/test_config.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/config.py",
+          "tests/console/commands/test_config.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11185",
+        "atras": 28,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "merges": 1
+      },
+      {
+        "ref": "mlg/pr-11184",
+        "atras": 30,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11182",
+        "atras": 32,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11181",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/utils/authenticator.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11179",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11176",
+        "atras": 35,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11173",
+        "atras": 35,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11172",
+        "atras": 35,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11166",
+        "atras": 39,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11164",
+        "atras": 39,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/dependency_specification.py",
+          "tests/console/commands/test_add.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/dependency_specification.py",
+          "tests/console/commands/test_add.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11160",
+        "atras": 41,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11159",
+        "atras": 39,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "src/poetry/console/commands/self/add.py",
+          "src/poetry/console/commands/self/self_command.py",
+          "tests/console/commands/self/test_add_plugins.py"
+        ],
+        "merges": 1
+      },
+      {
+        "ref": "mlg/pr-11156",
+        "atras": 41,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11144",
+        "atras": 41,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/dependency-specification.md"
+        ],
+        "riesgos": [
+          "docs/dependency-specification.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11142",
+        "atras": 41,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11139",
+        "atras": 33,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "docs/plugins.md",
+          "src/poetry/console/application.py",
+          "src/poetry/console/commands/install.py",
+          "src/poetry/plugins/plugin_manager.py",
+          "tests/console/test_application.py",
+          "tests/plugins/test_plugin_manager.py"
+        ],
+        "merges": 2
+      },
+      {
+        "ref": "mlg/pr-11138",
+        "atras": 41,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11137",
+        "atras": 41,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11135",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/env/env_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/env_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11132",
+        "atras": 13,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11128",
+        "atras": 43,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/env/env_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/env_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11127",
+        "atras": 93,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/configuration.md",
+          "docs/faq.md"
+        ],
+        "riesgos": [
+          "docs/configuration.md",
+          "docs/faq.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11124",
+        "atras": 42,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11123",
+        "atras": 42,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/dependency-specification.md"
+        ],
+        "riesgos": [
+          "docs/dependency-specification.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11121",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "tests/config/test_file_config_source.py"
+        ],
+        "riesgos": [
+          "tests/config/test_file_config_source.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11120",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/config/config.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/config/config.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/config/config.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11118",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11117",
+        "atras": 44,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11116",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/config/config.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "riesgos": [
+          "src/poetry/config/config.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11115",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/config/config.py",
+          "tests/config/test_config.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/config/config.py",
+          "tests/config/test_config.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11113",
+        "atras": 43,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11111",
+        "atras": 43,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "tests/console/commands/test_remove.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/remove.py",
+          "tests/console/commands/test_remove.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/remove.py",
+          "tests/console/commands/test_remove.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11110",
+        "atras": 43,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/authenticator.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11109",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11106",
+        "atras": 44,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "tests/masonry/builders/test_editable_builder.py"
+        ],
+        "riesgos": [
+          "tests/masonry/builders/test_editable_builder.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11103",
+        "atras": 50,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11102",
+        "atras": 43,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "tests/utils/test_download.py"
+        ],
+        "riesgos": [
+          "tests/utils/test_download.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11100",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "tests/utils/env/test_env.py"
+        ],
+        "riesgos": [
+          "tests/utils/env/test_env.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11097",
+        "atras": 43,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11096",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/plugins/plugin_manager.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/plugins/plugin_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/plugins/plugin_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11094",
+        "atras": 28,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11092",
+        "atras": 39,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11089",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/installation/installer.py"
+        ],
+        "riesgos": [
+          "src/poetry/installation/installer.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11088",
+        "atras": 42,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "docs/basic-usage.md"
+        ],
+        "merges": 3
+      },
+      {
+        "ref": "mlg/pr-11084",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "tests/utils/env/test_env.py"
+        ],
+        "riesgos": [
+          "tests/utils/env/test_env.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11082",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/masonry/builders/editable.py",
+          "src/poetry/repositories/installed_repository.py",
+          "tests/masonry/builders/test_editable_builder.py",
+          "tests/repositories/test_installed_repository.py"
+        ],
+        "riesgos": [
+          "src/poetry/masonry/builders/editable.py",
+          "src/poetry/repositories/installed_repository.py",
+          "tests/masonry/builders/test_editable_builder.py",
+          "tests/repositories/test_installed_repository.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11065",
+        "atras": 69,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11061",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/publishing/publisher.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/publishing/publisher.py",
+          "src/poetry/utils/authenticator.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "riesgos": [
+          "src/poetry/publishing/publisher.py",
+          "src/poetry/utils/authenticator.py",
+          "tests/publishing/test_publisher.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11060",
+        "atras": 44,
+        "estado": "REBASAR_CON_MERGE_INTERNO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [
+          "docs/pyproject.md"
+        ],
+        "merges": 1
+      },
+      {
+        "ref": "mlg/pr-11059",
+        "atras": 69,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11058",
+        "atras": 63,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/repositories/installed_repository.py",
+          "tests/repositories/test_installed_repository.py"
+        ],
+        "riesgos": [
+          "src/poetry/repositories/installed_repository.py",
+          "tests/repositories/test_installed_repository.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11057",
+        "atras": 0,
+        "estado": "AL_DIA",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11054",
+        "atras": 72,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/dependency_specification.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/dependency_specification.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11052",
+        "atras": 36,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11047",
+        "atras": 50,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/utils/authenticator.py"
+        ],
+        "clases_comunes": [
+          "docs/configuration.md",
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "riesgos": [
+          "docs/configuration.md",
+          "src/poetry/utils/authenticator.py",
+          "tests/utils/test_authenticator.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11028",
+        "atras": 90,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/factory.py",
+          "tests/test_factory.py"
+        ],
+        "riesgos": [
+          "src/poetry/factory.py",
+          "tests/test_factory.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11018",
+        "atras": 93,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/application.py",
+          "src/poetry/console/commands/install.py",
+          "tests/console/test_application.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/application.py",
+          "src/poetry/console/commands/install.py",
+          "tests/console/test_application.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11011",
+        "atras": 93,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/utils/env/generic_env.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/utils/env/generic_env.py",
+          "tests/utils/env/test_env.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/generic_env.py",
+          "tests/utils/env/test_env.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11010",
+        "atras": 63,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11009",
+        "atras": 93,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "poetry.lock",
+          "pyproject.toml",
+          "tests/puzzle/test_solver.py"
+        ],
+        "clases_comunes": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/puzzle/provider.py",
+          "tests/puzzle/test_solver.py"
+        ],
+        "riesgos": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/puzzle/provider.py",
+          "tests/puzzle/test_solver.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-11001",
+        "atras": 100,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10998",
+        "atras": 100,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/utils/env/base_env.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/utils/env/base_env.py",
+          "tests/plugins/test_plugin_manager.py",
+          "tests/utils/env/test_env.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/base_env.py",
+          "tests/plugins/test_plugin_manager.py",
+          "tests/utils/env/test_env.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10992",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/application.py",
+          "tests/console/test_application.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/application.py",
+          "tests/console/test_application.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10985",
+        "atras": 104,
+        "estado": "REBASAR_LIBRE",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [],
+        "riesgos": [],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10980",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/utils/helpers.py",
+          "tests/utils/test_helpers.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/installation/executor.py",
+          "src/poetry/packages/direct_origin.py",
+          "src/poetry/utils/cache.py",
+          "src/poetry/utils/helpers.py",
+          "tests/installation/test_executor.py",
+          "tests/utils/test_cache.py",
+          "tests/utils/test_helpers.py"
+        ],
+        "riesgos": [
+          "src/poetry/installation/executor.py",
+          "src/poetry/packages/direct_origin.py",
+          "src/poetry/utils/cache.py",
+          "src/poetry/utils/helpers.py",
+          "tests/installation/test_executor.py",
+          "tests/utils/test_cache.py",
+          "tests/utils/test_helpers.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10976",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/mixology/version_solver.py",
+          "src/poetry/puzzle/provider.py",
+          "src/poetry/puzzle/solver.py",
+          "tests/puzzle/test_solver.py"
+        ],
+        "riesgos": [
+          "src/poetry/mixology/version_solver.py",
+          "src/poetry/puzzle/provider.py",
+          "src/poetry/puzzle/solver.py",
+          "tests/puzzle/test_solver.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10970",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/repositories/http_repository.py",
+          "src/poetry/utils/constants.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/test_application.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/repositories/http_repository.py",
+          "src/poetry/utils/authenticator.py",
+          "src/poetry/utils/constants.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/test_application.py"
+        ],
+        "riesgos": [
+          "src/poetry/repositories/http_repository.py",
+          "src/poetry/utils/authenticator.py",
+          "src/poetry/utils/constants.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/test_application.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10966",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10962",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "CHANGELOG.md",
+          "src/poetry/utils/env/python/manager.py"
+        ],
+        "clases_comunes": [
+          "CHANGELOG.md",
+          "src/poetry/utils/env/python/manager.py",
+          "tests/utils/test_python_manager.py"
+        ],
+        "riesgos": [
+          "CHANGELOG.md",
+          "src/poetry/utils/env/python/manager.py",
+          "tests/utils/test_python_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10961",
+        "atras": 93,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/show.py"
+        ],
+        "clases_comunes": [
+          "docs/cli.md",
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "riesgos": [
+          "docs/cli.md",
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10957",
+        "atras": 115,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10956",
+        "atras": 104,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/init.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10955",
+        "atras": 115,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/contributing.md",
+          "src/poetry/utils/authenticator.py",
+          "src/poetry/utils/constants.py"
+        ],
+        "riesgos": [
+          "docs/contributing.md",
+          "src/poetry/utils/authenticator.py",
+          "src/poetry/utils/constants.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10952",
+        "atras": 115,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/dependency-specification.md"
+        ],
+        "riesgos": [
+          "docs/dependency-specification.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10945",
+        "atras": 124,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md",
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "riesgos": [
+          "docs/cli.md",
+          "src/poetry/console/commands/show.py",
+          "tests/console/commands/test_show.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10942",
+        "atras": 124,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/version.py"
+        ],
+        "clases_comunes": [
+          "docs/cli.md",
+          "src/poetry/console/commands/version.py",
+          "tests/console/commands/test_version.py"
+        ],
+        "riesgos": [
+          "docs/cli.md",
+          "src/poetry/console/commands/version.py",
+          "tests/console/commands/test_version.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10939",
+        "atras": 14,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10935",
+        "atras": 123,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/application.py",
+          "src/poetry/console/commands/install.py",
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/application.py",
+          "src/poetry/console/commands/install.py",
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10911",
+        "atras": 42,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/utils/dependency_specification.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/dependency_specification.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10898",
+        "atras": 69,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "docs/configuration.md",
+          "src/poetry/factory.py"
+        ],
+        "clases_comunes": [
+          "docs/configuration.md",
+          "src/poetry/factory.py",
+          "tests/test_factory.py"
+        ],
+        "riesgos": [
+          "docs/configuration.md",
+          "src/poetry/factory.py",
+          "tests/test_factory.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10849",
+        "atras": 124,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/init.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/init.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10819",
+        "atras": 175,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "poetry.lock",
+          "pyproject.toml"
+        ],
+        "clases_comunes": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/installation/wheel_installer.py",
+          "tests/installation/test_executor.py"
+        ],
+        "riesgos": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/installation/wheel_installer.py",
+          "tests/installation/test_executor.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10780",
+        "atras": 204,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "riesgos": [
+          "src/poetry/utils/env/env_manager.py",
+          "tests/utils/env/test_env_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10734",
+        "atras": 223,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/commands/remove.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/remove.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10654",
+        "atras": 258,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/add.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/add.py",
+          "tests/console/commands/test_add.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/add.py",
+          "tests/console/commands/test_add.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10618",
+        "atras": 280,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/plugins.md",
+          "src/poetry/plugins/plugin_manager.py"
+        ],
+        "riesgos": [
+          "docs/plugins.md",
+          "src/poetry/plugins/plugin_manager.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10611",
+        "atras": 280,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/application.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/application.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10596",
+        "atras": 287,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/python/remove.py",
+          "src/poetry/utils/env/python/providers.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/python/list.py",
+          "src/poetry/console/commands/python/remove.py",
+          "src/poetry/utils/env/python/installer.py",
+          "src/poetry/utils/env/python/providers.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/python/list.py",
+          "src/poetry/console/commands/python/remove.py",
+          "src/poetry/utils/env/python/installer.py",
+          "src/poetry/utils/env/python/providers.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10574",
+        "atras": 280,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "docs/pre-commit-hooks.md"
+        ],
+        "riesgos": [
+          "docs/pre-commit-hooks.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10469",
+        "atras": 332,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "tests/console/commands/test_init.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/init.py",
+          "src/poetry/layouts/layout.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/init.py",
+          "src/poetry/layouts/layout.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10457",
+        "atras": 332,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "tests/console/commands/test_init.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/init.py",
+          "tests/console/commands/test_init.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10432",
+        "atras": 322,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/repositories/http_repository.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/repositories/http_repository.py"
+        ],
+        "riesgos": [
+          "src/poetry/repositories/http_repository.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10236",
+        "atras": 377,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/console/commands/check.py",
+          "tests/console/commands/test_check.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/check.py",
+          "tests/console/commands/test_check.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/check.py",
+          "tests/console/commands/test_check.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10181",
+        "atras": 386,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/console/application.py"
+        ],
+        "riesgos": [
+          "src/poetry/console/application.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-10060",
+        "atras": 172,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/installation/wheel_installer.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/commands/env/helpers.py",
+          "tests/console/commands/self/test_remove_plugins.py",
+          "tests/test_helpers.py"
+        ],
+        "clases_comunes": [
+          "pyproject.toml",
+          "src/poetry/config/config.py",
+          "src/poetry/inspection/info.py",
+          "src/poetry/installation/wheel_installer.py",
+          "src/poetry/masonry/builders/editable.py",
+          "src/poetry/packages/locker.py",
+          "src/poetry/utils/env/env_manager.py",
+          "src/poetry/utils/env/virtual_env.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/commands/env/helpers.py",
+          "tests/console/commands/self/test_add_plugins.py",
+          "tests/console/commands/self/test_remove_plugins.py",
+          "tests/console/commands/self/test_self_command.py",
+          "tests/console/commands/test_config.py",
+          "tests/console/commands/test_init.py",
+          "tests/console/commands/test_new.py",
+          "tests/installation/test_chef.py",
+          "tests/installation/test_executor.py",
+          "tests/installation/test_wheel_installer.py",
+          "tests/masonry/builders/test_editable_builder.py",
+          "tests/packages/test_locker.py",
+          "tests/test_helpers.py",
+          "tests/utils/env/test_env.py",
+          "tests/utils/env/test_env_manager.py",
+          "tests/utils/test_cache.py"
+        ],
+        "riesgos": [
+          "pyproject.toml",
+          "src/poetry/config/config.py",
+          "src/poetry/inspection/info.py",
+          "src/poetry/installation/wheel_installer.py",
+          "src/poetry/masonry/builders/editable.py",
+          "src/poetry/packages/locker.py",
+          "src/poetry/utils/env/env_manager.py",
+          "src/poetry/utils/env/virtual_env.py",
+          "src/poetry/utils/helpers.py",
+          "tests/console/commands/env/helpers.py",
+          "tests/console/commands/self/test_add_plugins.py",
+          "tests/console/commands/self/test_remove_plugins.py",
+          "tests/console/commands/self/test_self_command.py",
+          "tests/console/commands/test_config.py",
+          "tests/console/commands/test_init.py",
+          "tests/console/commands/test_new.py",
+          "tests/installation/test_chef.py",
+          "tests/installation/test_executor.py",
+          "tests/installation/test_wheel_installer.py",
+          "tests/masonry/builders/test_editable_builder.py",
+          "tests/packages/test_locker.py",
+          "tests/test_helpers.py",
+          "tests/utils/env/test_env.py",
+          "tests/utils/env/test_env_manager.py",
+          "tests/utils/test_cache.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-9857",
+        "atras": 537,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "docs/cli.md"
+        ],
+        "clases_comunes": [
+          "docs/cli.md"
+        ],
+        "riesgos": [
+          "docs/cli.md"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-9805",
+        "atras": 172,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "poetry.lock",
+          "src/poetry/config/config.py"
+        ],
+        "clases_comunes": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/config/config.py",
+          "src/poetry/console/application.py",
+          "tests/console/commands/test_config.py"
+        ],
+        "riesgos": [
+          "poetry.lock",
+          "pyproject.toml",
+          "src/poetry/config/config.py",
+          "src/poetry/console/application.py",
+          "tests/console/commands/test_config.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-9802",
+        "atras": 565,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/masonry/builders/editable.py",
+          "tests/masonry/builders/test_editable_builder.py"
+        ],
+        "riesgos": [
+          "src/poetry/masonry/builders/editable.py",
+          "tests/masonry/builders/test_editable_builder.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-9428",
+        "atras": 505,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "poetry.lock",
+          "src/poetry/console/commands/build.py"
+        ],
+        "clases_comunes": [
+          "poetry.lock",
+          "src/poetry/console/commands/build.py"
+        ],
+        "riesgos": [
+          "poetry.lock",
+          "src/poetry/console/commands/build.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-9170",
+        "atras": 38,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": false,
+        "chocan": [],
+        "clases_comunes": [
+          "src/poetry/repositories/http_repository.py",
+          "tests/installation/test_executor.py",
+          "tests/installation/test_installer.py",
+          "tests/repositories/test_pypi_repository.py"
+        ],
+        "riesgos": [
+          "src/poetry/repositories/http_repository.py",
+          "tests/installation/test_executor.py",
+          "tests/installation/test_installer.py",
+          "tests/repositories/test_pypi_repository.py"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-7896",
+        "atras": 1091,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/json/schemas/poetry.json"
+        ],
+        "clases_comunes": [
+          "src/poetry/console/commands/run.py",
+          "src/poetry/json/schemas/poetry.json"
+        ],
+        "riesgos": [
+          "src/poetry/console/commands/run.py",
+          "src/poetry/json/schemas/poetry.json"
+        ],
+        "merges": 0
+      },
+      {
+        "ref": "mlg/pr-5740",
+        "atras": 1608,
+        "estado": "REBASAR_CON_RIESGO",
+        "bloqueada": true,
+        "chocan": [
+          "src/poetry/plugins/plugin_manager.py",
+          "src/poetry/utils/env.py"
+        ],
+        "clases_comunes": [
+          "src/poetry/plugins/plugin_manager.py",
+          "src/poetry/utils/env.py"
+        ],
+        "riesgos": [
+          "src/poetry/plugins/plugin_manager.py",
+          "src/poetry/utils/env.py"
+        ],
+        "merges": 0
+      }
+    ],
+    "particion": {
+      "REBASE_LIMPIO": 96,
+      "BLOQUEADO_POR_TRONCO": 31,
+      "NO_MEDIDO": 0,
+      "AL_DIA": 32,
+      "SIN_TRABAJO": 0
+    }
+  }
+}
