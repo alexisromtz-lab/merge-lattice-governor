@@ -26,7 +26,8 @@ del mismo sujeto divergen—:
     --slug    un repositorio por API: tipo **y** paridad release ↔ tag
     --owner   todos los repositorios públicos propios de un propietario
 
-RC 0 · cada etiqueta cumple su tipo y cada release publicado apunta a su commit
+RC 0 · cada etiqueta cumple su tipo, su anotación declara el corte, y cada
+       release publicado apunta a su commit
 RC 1 · al menos una ref o un release incumple (el defecto viaja con su motivo)
 RC 2 · algo no se pudo medir: no se declara limpio lo que no se miró
 RC 20 · se declararon dos lectores a la vez, o un argumento no cuadra
@@ -176,14 +177,34 @@ def _repo_existe(slug: str) -> bool | None:
     return None
 
 
-def commit_que_resuelve(slug: str, tipo: str, sha: str) -> str | None:
-    """``^{commit}`` de la ref: el objeto ``tag`` se abre, el ligero ya es commit."""
-    if tipo == "commit":
-        return sha or None
-    if tipo != "tag":
-        return None
-    rc, salida = _gh("api", f"repos/{slug}/git/tags/{sha}", "--jq", ".object.sha")
-    return salida if rc == 0 and HEX40.match(salida) else None
+def anotacion_de(slug: str, sha: str) -> tuple[str | None, str | None, str | None]:
+    """Abre el objeto ``tag``: el commit que resuelve, su mensaje y su sello.
+
+    El tipo ``tag`` acredita que el objeto guarda fecha propia, no que la guarde
+    con algo dentro: medido el 28-Nov-2026, el censo se detenía en el tipo y un
+    ``git tag -a -m ""`` habría pasado en verde con la anotación vacía. Abrir el
+    objeto cuesta una llamada —ya se hacía para el ``^{commit}``— y mide lo que
+    el tipo sólo promete. ``None`` es NO_MEDIDO en los tres campos; la cadena
+    vacía es el cero del objeto y no se confunde con él.
+    """
+    rc, salida = _gh(
+        "api", f"repos/{slug}/git/tags/{sha}", "--jq",
+        "{sha: .object.sha, mensaje: .message, sello: .tagger.date}",
+    )
+    if rc != 0:
+        return None, None, None
+    try:
+        datos = json.loads(salida)
+    except ValueError:
+        return None, None, None
+    if not isinstance(datos, dict):
+        return None, None, None
+    commit = str(datos.get("sha") or "")
+    return (
+        commit if HEX40.match(commit) else None,
+        str(datos.get("mensaje") or ""),
+        str(datos.get("sello") or ""),
+    )
 
 
 def estado_de_rama(slug: str, commit: str, rama: str) -> str:
@@ -215,7 +236,7 @@ def auditar_slug(slug: str) -> dict:
             informe["sin_medir"].append(f"etiquetas: {error}")
             return informe
 
-    tipos: dict[str, tuple[str, str]] = {}
+    tipos: dict[str, dict[str, str | None]] = {}
     for item in refs:
         ref = str(item.get("ref", ""))
         c = clase(ref)
@@ -226,10 +247,28 @@ def auditar_slug(slug: str) -> dict:
         tipo, sha = str(objeto.get("type", "?")), str(objeto.get("sha", ""))
         informe["refs"] += 1
         informe[CLASES[c]] += 1
-        tipos[etiqueta] = (tipo, sha)
+        registro: dict[str, str | None] = {
+            "tipo": tipo,
+            "commit": sha if tipo == "commit" else None,
+            "mensaje": None,
+            "sello": None,
+        }
+        tipos[etiqueta] = registro
         if tipo not in ("tag", "commit"):
             informe["sin_medir"].append(f"{etiqueta}: tipo {tipo!r} no medible")
             continue
+        if tipo == "tag":
+            registro["commit"], registro["mensaje"], registro["sello"] = anotacion_de(slug, sha)
+            if registro["commit"] is None:
+                informe["sin_medir"].append(f"{etiqueta}: la anotación no se pudo abrir")
+            elif not registro["mensaje"].strip() or not registro["sello"].strip():
+                informe["anomalias"].append({
+                    "etiqueta": etiqueta, "clase": c,
+                    "detalle": (
+                        "anotación vacía: el objeto abierto no declara ni el motivo del "
+                        "corte ni su fecha, que es lo único que la anotada compra"
+                    ),
+                })
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
             informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
@@ -252,8 +291,7 @@ def auditar_slug(slug: str) -> dict:
                 "detalle": "release publicado sin refs/tags: instalar por etiqueta no resuelve",
             })
             continue
-        tipo, sha = tipos[etiqueta]
-        commit = commit_que_resuelve(slug, tipo, sha)
+        commit = tipos[etiqueta]["commit"]
         if commit is None:
             informe["sin_medir"].append(f"{etiqueta}: sin commit que comparar")
             continue

@@ -243,6 +243,75 @@ class NamespaceVacioNoEsIgnorancia(unittest.TestCase):
         self.assertEqual(2, CENSO.resumir([informe], False))
 
 
+class AnotacionVaciaNoAcredita(unittest.TestCase):
+    """El tipo `tag` promete fecha propia; abrir el objeto mide si la guardó dentro.
+
+    Medido el 28-Nov-2026: `defecto_de_tipo` se detenía en el tipo, así que un
+    `git tag -a -m ""` —objeto anotado, contenido vacío— habría cerrado el censo
+    en verde. La anotada compra dos cosas, el motivo del corte y su sello, y
+    ninguna de las dos se lee en el tipo.
+    """
+
+    SHA = "a" * 40
+    COMMIT = "b" * 40
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _api(self, respuestas: dict[str, tuple[int, str]]) -> None:
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+
+    def _ref_anotada(self) -> tuple[int, str]:
+        return 0, json.dumps([{
+            "ref": "refs/tags/v1.0.0",
+            "object": {"type": "tag", "sha": self.SHA},
+        }])
+
+    def test_una_anotada_con_mensaje_y_sello_cierra_en_verde(self) -> None:
+        self._api({
+            "repos/o/sano/git/refs/tags": self._ref_anotada(),
+            "repos/o/sano/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "v1.0.0", "sello": "2026-11-28T12:00:00Z",
+            })),
+            "repos/o/sano/releases": (0, "[]"),
+        })
+        informe = CENSO.auditar_slug("o/sano")
+        self.assertEqual([], informe["anomalias"])
+        self.assertEqual([], informe["sin_medir"])
+        self.assertEqual(0, CENSO.resumir([informe], False))
+
+    def test_una_anotacion_sin_mensaje_ni_sello_no_pasa(self) -> None:
+        self._api({
+            "repos/o/vacio/git/refs/tags": self._ref_anotada(),
+            "repos/o/vacio/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "", "sello": "",
+            })),
+            "repos/o/vacio/releases": (0, "[]"),
+        })
+        informe = CENSO.auditar_slug("o/vacio")
+        self.assertEqual(1, CENSO.resumir([informe], False))
+        self.assertTrue(
+            any("anotación vacía" in a["detalle"] for a in informe["anomalias"]),
+            informe["anomalias"],
+        )
+
+    def test_una_anotacion_ilegible_sigue_siendo_no_medido(self) -> None:
+        self._api({
+            "repos/o/mudo/git/refs/tags": self._ref_anotada(),
+            "repos/o/mudo/releases": (0, "[]"),
+        })
+        informe = CENSO.auditar_slug("o/mudo")
+        self.assertEqual(2, CENSO.resumir([informe], False))
+        self.assertTrue(any("no se pudo abrir" in m for m in informe["sin_medir"]))
+
+
 class FlujoReutilizable(unittest.TestCase):
     """La Action de tres líneas tiene que arrastrar las etiquetas y el lector."""
 
