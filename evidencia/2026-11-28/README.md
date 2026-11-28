@@ -176,3 +176,13 @@ tronco (45,5 %), partición **óptima** en 71 lotes (`minimo_probado = true`, �
 cuello en un archivo de documentación (`runatlantis.io/docs/server-configuration.md`, 33 PRs).
 6 min 08 s en una máquina. El aviso de la sección anterior se aplica aquí al revés: la población es
 completa, así que no hay página de actividad que confundir con cola.
+
+## Cuarto sujeto del mismo día: cinco colas y la ley del retraso
+
+[`colas/`](colas/README.md) no mide parejas ni una muestra: mide **la cola entera de cinco
+repositorios** con un comando por cola (`scripts/recibo_cola.py`) — 744 abiertas, 700 medidas. Y ahí
+cae una cifra que este proyecto venía publicando como constante: el «40–46 % de PRs condenados» no es
+una propiedad del ecosistema, es la **meseta de saturación** de otra variable. La tasa crece con
+`atras` —los commits que el tronco ha avanzado desde el merge-base de cada rama—:
+poetry 41 → **24,4 %** · atlantis 194 → **45,9 %** · vite 288,5 → **47,6 %**. Los recibos crudos, con
+su `md5` y su reloj, quedan en [`poetry/`](poetry/recibo.md) y [`vite/`](vite/recibo.md).
