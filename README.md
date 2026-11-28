@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —170 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —173 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.0
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.1
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,13 +22,13 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.0/merge_lattice_governor-0.10.0-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.0/merge_lattice_governor-0.10.0-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.1/merge_lattice_governor-0.10.1-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.1/merge_lattice_governor-0.10.1-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.0` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.1` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
@@ -40,7 +40,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.0
+    rev: v0.10.1
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -80,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.0`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.1`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -96,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -500,14 +500,23 @@ En un equipo mediano el coste no es el merge: es quemar minutos de CI en serie s
 mínimas sin un solo merge:
 
 ```console
-$ merge-lattice-governor --base origin/main --lotes --ref rama-a --ref rama-b --ref rama-c
-SUJETO · 5 ramas · tronco origin/main (34ee1d2c)
+$ merge-lattice-governor --base main --lotes --ref rama-a --ref rama-b --ref rama-c --ref rama-d
+SUJETO · 4 ramas · tronco main (d434ce8c)
 LOTES · 2 corrida(s) de CI · soporte por archivo o prefijo, sin un merge
-  pares 10 · seguros 9 (soporte disjunto) · no seguros 1 (comparten archivo o se pelean por un nombre)
+  pares 6 · seguros 5 (soporte disjunto) · no seguros 1 (comparten archivo o se pelean por un nombre)
   cota inferior del número de lotes: 2 (ramas que tocan un mismo archivo)
-  lote 1 (4): rb02, rb04, rb05, rb06
-  lote 2 (1): rb07
+  lote 1 (3): rama-a, rama-b, rama-c
+  lote 2 (1): rama-d
   la voraz alcanza la cota inferior: el número de lotes es mínimo
+  precondición CUMPLIDA · 4 de 4 ramas rebasadas al tronco: el lote se promete sobre esta cola
+```
+
+El tronco avanza un commit y **la partición no cambia**, pero ya no vale: las cuatro ramas
+publican como suyo lo que el tronco movió.
+
+```console
+  precondición INCUMPLIDA · 4 de 4 ramas atrasadas respecto al tronco (peor: rama-a atrás 1); una rama atrasada hay que rebasarla antes: reordenar el plan no lo repara
+  a rebasar: rama-a(-1), rama-b(-1), rama-c(-1), rama-d(-1)
 ```
 
 **El álgebra.** Tras rebasar, dos ramas comparten el tronco como **base común**; un merge a
@@ -517,13 +526,21 @@ a `dw/inner.txt` no comparten ruta y chocan igual—. Entonces cada clase de col
 donde la arista es «comparte archivo o prefijo» es un lote que se integra y se prueba entero,
 sin conflicto. Coste: **un `diff` por rama**, no `N(N-1)/2` merges.
 
-**La precondición es el error caro, y está declarada en la salida.** La relación es un
+**La precondición es el error caro, y ya no se declara: se mide.** La relación es un
 enunciado sobre merges **post-rebase**. Medida contra parejas **pre-rebase** —cada rama con
 su propia base— publica **40 pares seguros falsos de 105** en la cola del corpus: el choque no
 viene del par, viene de que la rama está atrasada y el tronco le tocó el mismo archivo.
 Reordenar el plan no lo repara; rebasar sí. Es la tercera aparición de la misma forma —deuda
 sin techo, base global frente a `merge-base` por pareja, soporte sin marco—: **una métrica sin
 su marco miente en silencio.**
+
+Por eso `--lotes` cuenta, por rama y sin leer un blob (`rev-list --left-right --count`), los
+commits del tronco que la rama no tiene, y nombra las que hay que rebasar. Cuesta **una
+llamada por rama**: medido el 28-Nov-2026 sobre una cola real de 14 PRs, la salida entera pasó
+de 6,0 s a 6,8 s. Esa misma cola publica la trampa: 91 parejas, 50 seguras, mínimo 7 corridas
+de CI —y **13 de sus 14 ramas atrasadas**, la peor 849 commits, de las cuales **13 no rebasan
+limpias**: chocan con un archivo que el tronco movió antes de que el par importe. El plan de
+lotes supone una cola viva; la primera tarea de una cola muerta no es reordenarla.
 
 **Medido sobre el marco correcto** (clon desechable, 28-Nov-2026):
 
@@ -717,6 +734,7 @@ necesita saber en cuál está para leerlo:
 | `decisiones` | objeto | `{TEOREMA, MEDIDO}`: cuántos pares se decidieron sin mergear (soporte disjunto o firma idéntica) |
 | `atribucion` | objeto | `{TRONCO, PAR}`: de los pares en conflicto, cuántos se explican por el tronco (reparación: rebasar) |
 | `marco` | string | sólo en `--lotes`: la precondición post-rebase que la relación segura exige, publicada con el número |
+| `precondicion` | objeto | sólo en `--lotes`: `cumplida` (booleano), `ramas_rebasadas`/`ramas` y `atrasadas` = `ref → commits del tronco que no tiene`; vacío es medida, no `NO_MEDIDO` |
 | `lotes[]` | listas de refs | sólo en `--lotes`: cada lista es una corrida de CI sin choque posible |
 | `soportes` | objeto | sólo en `--lotes`: `ref → archivos` del delta, `[]` es medida |
 | `cota_inferior` | entero | sólo en `--lotes`: `ω(G) ≥ max_archivo |{ramas}|`, exacta y gratis |
@@ -740,7 +758,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.0
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.1
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```

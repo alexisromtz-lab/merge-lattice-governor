@@ -135,5 +135,75 @@ class ElLoteDeclaradoSeguroIntegraLimpio(unittest.TestCase):
         self.assertNotEqual(choque.returncode, 0, "el par declarado no seguro no chocó: la cota no mide nada")
 
 
+class LaPrecondicionNoSeDeclaraSeMide(unittest.TestCase):
+    """La trampa, en un repositorio de verdad: soporte disjunto y merge que choca.
+
+    Una rama atrasada publica como *suyo* lo que el tronco ya cambió, así que su
+    soporte la ve tocar archivos que no tocó. El par sale **seguro** por archivo y
+    rompe al integrarse: el choque es del tronco, y el remedio es rebasar.
+    """
+
+    def setUp(self) -> None:
+        self.raiz = tempfile.mkdtemp(prefix="mlg-precond-")
+        g = lambda *a: _git(self.raiz, *a)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "sonda@ejemplo")
+        g("config", "user.name", "sonda")
+        for nombre in ("x.py", "y.py"):
+            with open(os.path.join(self.raiz, nombre), "w", encoding="utf-8") as f:
+                f.write(CUERPO)
+        g("add", "-A")
+        g("commit", "-q", "-m", "tronco")
+
+        # rama atrasada: cortada del tronco, toca x.py
+        g("checkout", "-q", "-b", "atrasada", "main")
+        self._escribe("x.py", "linea_0 = 'rama'")
+        g("commit", "-q", "-am", "la rama toca x.py")
+
+        # el tronco avanza sobre el mismo archivo: la rama queda atrás 1
+        g("checkout", "-q", "main")
+        self._escribe("x.py", "linea_0 = 'tronco'")
+        g("commit", "-q", "-am", "el tronco toca x.py")
+
+        # rama al día: cortada del tronco ya avanzado, toca y.py — soporte disjunto
+        g("checkout", "-q", "-b", "aldia", "main")
+        self._escribe("y.py", "linea_0 = 'aldia'")
+        g("commit", "-q", "-am", "la otra toca y.py")
+        g("checkout", "-q", "main")
+
+    def _escribe(self, nombre: str, linea: str) -> None:
+        ruta = os.path.join(self.raiz, nombre)
+        with open(ruta, encoding="utf-8") as f:
+            texto = f.read()
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(texto.replace("linea_0 = 0", linea))
+
+    def test_atraso_cuenta_los_commits_del_tronco_que_la_rama_no_tiene(self) -> None:
+        self.assertEqual(L.atraso(self.raiz, "main", ["atrasada", "aldia"]), {"atrasada": 1, "aldia": 0})
+
+    def test_el_par_seguro_por_archivo_choca_y_la_precondicion_lo_delata(self) -> None:
+        resultado = L.lotes(self.raiz, "main", ["atrasada", "aldia"])
+        self.assertEqual(resultado.pares_seguros, 1, "soporte disjunto: el par se declara seguro")
+        self.assertFalse(resultado.precondicion)
+        self.assertEqual(resultado.rebasadas, 1)
+
+        texto = L.texto(resultado, "main")
+        self.assertIn("precondición INCUMPLIDA · 1 de 2 ramas atrasadas", texto)
+        self.assertIn("atrasada(-1)", texto)
+
+        # El acto: el par declarado seguro no sobrevive a un merge de verdad.
+        choque = subprocess.run(
+            ["git", "-C", self.raiz, "merge-tree", "--write-tree", "atrasada", "aldia"],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(choque.returncode, 0, "sin choque real el test no prueba nada")
+
+    def test_sin_ramas_atrasadas_la_precondicion_se_publica_cumplida(self) -> None:
+        resultado = L.lotes(self.raiz, "main", ["aldia"])
+        self.assertTrue(resultado.precondicion)
+        self.assertEqual(resultado.rebasadas, 1)
+        self.assertIn("precondición CUMPLIDA · 1 de 1 ramas rebasadas al tronco", L.texto(resultado, "main"))
+
+
 if __name__ == "__main__":
     unittest.main()
