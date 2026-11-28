@@ -42,15 +42,66 @@ def corre_sello(*args: str) -> tuple[int, str]:
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+ENTORNO_GIT = {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/tmp",
+    "GIT_AUTHOR_NAME": "prueba",
+    "GIT_AUTHOR_EMAIL": "prueba@example.invalid",
+    "GIT_COMMITTER_NAME": "prueba",
+    "GIT_COMMITTER_EMAIL": "prueba@example.invalid",
+}
+
+
+def git(raiz: pathlib.Path, *args: str) -> str:
+    r = subprocess.run(
+        ["git", "-C", str(raiz), *args],
+        capture_output=True, text=True, env=ENTORNO_GIT, check=True,
+    )
+    return r.stdout.strip()
+
+
 class GuardaDeEtiqueta(unittest.TestCase):
-    def test_la_etiqueta_que_cuadra_pasa(self) -> None:
-        rc, salida = corre(f"v{__version__}")
+    """El nombre y el objeto: la guarda muerde en los dos sentidos."""
+
+    def setUp(self) -> None:
+        self._caja = tempfile.TemporaryDirectory()
+        self.raiz = pathlib.Path(self._caja.name)
+        git(self.raiz, "init", "-q")
+        (self.raiz / "a.txt").write_text("uno\n")
+        git(self.raiz, "add", "a.txt")
+        git(self.raiz, "commit", "-q", "-m", "primero")
+
+    def tearDown(self) -> None:
+        self._caja.cleanup()
+
+    def test_la_etiqueta_que_cuadra_y_es_anotada_pasa(self) -> None:
+        git(self.raiz, "tag", "-a", f"v{__version__}", "-m", "corte")
+        rc, salida = corre(f"v{__version__}", "--raiz", str(self.raiz))
         self.assertEqual(0, rc, salida)
 
+    def test_la_que_cuadra_por_nombre_pero_es_ligera_para(self) -> None:
+        git(self.raiz, "tag", f"v{__version__}")
+        rc, salida = corre(f"v{__version__}", "--raiz", str(self.raiz))
+        self.assertEqual(1, rc, salida)
+        self.assertIn("'commit'", salida)
+
+    def test_sin_la_ref_en_el_arbol_es_no_medido(self) -> None:
+        rc, salida = corre(f"v{__version__}", "--raiz", str(self.raiz))
+        self.assertEqual(2, rc, salida)
+        self.assertIn("NO_MEDIDO", salida)
+
+    def test_sin_arbol_git_es_no_medido(self) -> None:
+        sin_git = pathlib.Path(self._caja.name) / "sin-git"
+        sin_git.mkdir()
+        rc, salida = corre(f"v{__version__}", "--raiz", str(sin_git))
+        self.assertEqual(2, rc, salida)
+        self.assertIn("NO_MEDIDO", salida)
+
     def test_la_etiqueta_que_no_cuadra_para(self) -> None:
+        git(self.raiz, "tag", "-a", f"v{__version__}", "-m", "corte")
         for mala in ("v9.9.9", __version__, f"v{__version__}-rc1"):
             with self.subTest(etiqueta=mala):
-                rc, salida = corre(mala)
+                rc, salida = corre(mala, "--raiz", str(self.raiz))
                 self.assertEqual(1, rc, salida)
 
     def test_sin_etiqueta_no_hay_publicacion(self) -> None:
