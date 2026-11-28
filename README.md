@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —176 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —190 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.1
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.2
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,13 +22,13 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.1/merge_lattice_governor-0.10.1-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.1/merge_lattice_governor-0.10.1-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.2/merge_lattice_governor-0.10.2-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.2/merge_lattice_governor-0.10.2-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.1` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.2` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
@@ -40,7 +40,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.1
+    rev: v0.10.2
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -80,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.1`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.2`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -96,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -758,7 +758,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.1
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.2
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -945,7 +945,7 @@ aparte para que un escáner caído no se confunda con un test rojo:
 - run: uvx --from platino-scan==1.5.3 platino-scan .
 ```
 
-Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 20 archivos de producto, 11 de pruebas,
+Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 20 archivos de producto, 12 de pruebas,
 cero barriles.
 
 Y una corrección honesta sobre el umbral: **ninguna de las tres puertas declaradas lo supera**.
@@ -961,6 +961,53 @@ grafo. `scripts/verificar_etiqueta.py` llevó la puerta de 52,9 % a 50,0 %, y
 9 y 8. Excluir esos dos árboles devolvería la cifra alta y borraría diez nodos del grafo, así
 que no se excluyen: se publican. El pedido de poder declarar el universo de importación está
 abierto en `platino-scan`.
+
+## La guarda de publicación, sobre un portafolio
+
+`scripts/verificar_etiqueta.py` no sólo custodia el tag que este repositorio está publicando: el
+mismo clasificador censa etiquetas y releases en tres alcances, y se ofrece como acción
+reutilizable de tres líneas.
+
+| alcance | qué mide |
+|---|---|
+| `--censo` | el árbol local: el tipo de objeto de cada ref bajo `refs/tags/` |
+| `--slug dueño/repo` | un repositorio por API: tipo **y** paridad release ↔ `tag^{commit}` |
+| `--owner dueño` | todos los repositorios públicos propios del dueño, por API |
+
+El invariante es el de la publicación: una versión exacta (`v1.2.3`) se publica **anotada**,
+porque sólo el objeto `tag` guarda la fecha y el autor del corte; un puntero flotante (`v0`,
+`v`, `latest`) se publica **ligero**, porque una referencia que se mueve no puede llevar fecha
+propia. Y un release publicado tiene que apuntar al commit que su etiqueta resuelve: si
+`target_commitish` fija otro sha, instalar por etiqueta y descargar por release dan dos commits.
+
+```console
+RC 0  · cada etiqueta cumple su tipo y cada release publicado apunta a su commit
+RC 1  · al menos una ref o un release incumple; el defecto viaja con su motivo
+RC 2  · algo no se pudo medir (sin árbol git, sin gh, sin token): NO_MEDIDO, jamás verde
+RC 20 · se declararon dos alcances a la vez, o el argumento no cuadra
+```
+
+Como compuerta de otro repositorio, en tres líneas:
+
+```yaml
+jobs:
+  etiquetas:
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.2
+```
+
+El flujo mide el árbol del repositorio que lo llama con `fetch-depth: 0` **y**
+`fetch-tags: true` —con `fetch-depth: 0` a secas, `actions/checkout` pide las ramas con
+`--no-tags` y el censo leería un árbol sin etiquetas: un cero del índice, no del objeto— y se
+hereda una sola vez por corrida. Con `with: {alcance: owner, sujeto: <dueño>}` audita el
+portafolio público entero en vez de un solo árbol. El prefijo se compara **por segmento**: una
+ref en `refs/tags-retirados/` no es una etiqueta viva, aunque el endpoint de GitHub la devuelva
+como si lo fuera —así apareció en el censo del 28-Nov-2026—, y un release en borrador no
+promete nada mientras no se publique.
+
+Medido el 28-Nov-2026 antes de este corte: 40 repositorios propios, 24 con etiquetas, **70
+releases publicados y 0 con deriva** release ↔ tag; 28 refs con el tipo incumplido en 11
+repositorios, cinco de ellas en este árbol (`v0.2.2`, `v0.4.1`, `v0.5.0`, `v0.5.1`, `v0.5.2`),
+re-anotadas con la fecha del commit original y el `^{commit}` intacto —nadie pineado se mueve—.
 
 ## La nota técnica — la ley, medida y con DOI
 

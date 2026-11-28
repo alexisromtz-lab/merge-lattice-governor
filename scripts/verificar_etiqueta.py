@@ -16,13 +16,29 @@ RC 0 · la etiqueta es ``v<__version__>`` y es un objeto ``tag`` (anotada)
 RC 1 · no cuadra el nombre, o cuadra y el objeto es ligero: no se publica nada
 RC 2 · no hay etiqueta que verificar, o no hay árbol git que la mida
        (NO_MEDIDO, fail-closed): una corrida sin tag nunca publica
+
+El mismo invariante sirve para juzgar un portafolio entero, y ahí el censo
+existe porque la guarda de un solo tag no ve lo que no está publicando. Los
+tres lectores son excluyentes y comparten clasificador —dos lectores distintos
+del mismo sujeto divergen—:
+
+    --censo   el árbol local (``--raiz``): tipo de objeto de cada ref
+    --slug    un repositorio por API: tipo **y** paridad release ↔ tag
+    --owner   todos los repositorios públicos propios de un propietario
+
+RC 0 · cada etiqueta cumple su tipo y cada release publicado apunta a su commit
+RC 1 · al menos una ref o un release incumple (el defecto viaja con su motivo)
+RC 2 · algo no se pudo medir: no se declara limpio lo que no se miró
+RC 20 · se declararon dos lectores a la vez, o un argumento no cuadra
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -52,41 +68,388 @@ def tipo_de_etiqueta(raiz: pathlib.Path, etiqueta: str) -> str | None:
     return r.stdout.strip() or None
 
 
+# --------------------------------------------------------------------- censo
+#
+# El tipo del objeto dice qué promete una ref; la paridad release ↔ tag dice
+# si lo publicado apunta al commit que la etiqueta resuelve. Las dos cosas se
+# miden con el mismo clasificador, en el árbol (`--censo`) o por API
+# (`--slug`, `--owner`): el sujeto es el mismo, el alcance no.
+
+ETIQUETA = "refs/tags/"
+EXACTA = re.compile(r"^v\d+\.\d+\.\d+$")
+FLOTANTE = re.compile(r"^(v\d*|latest)$")
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+CLASES = {"exacta": "exactas", "flotante": "flotantes", "otra": "otras"}
+
+
+def clase(ref: str) -> str | None:
+    """``exacta``, ``flotante`` u ``otra``; ``None`` si no cuelga de ``refs/tags/``.
+
+    El prefijo se compara por **segmento**, no por texto: ``refs/tags-retirados/v0.1.1``
+    no es una etiqueta viva. El endpoint de GitHub sí casa por texto y la
+    devuelve como si lo fuera —así apareció en el censo del 28-Nov-2026—.
+    """
+    if not ref.startswith(ETIQUETA):
+        return None
+    nombre = ref[len(ETIQUETA):]
+    if EXACTA.match(nombre):
+        return "exacta"
+    if FLOTANTE.match(nombre):
+        return "flotante"
+    return "otra"
+
+
+def defecto_de_tipo(etiqueta: str, tipo: str) -> str | None:
+    """Por qué la ref incumple su promesa, o ``None`` si la cumple.
+
+    Una exacta se anota: sólo el objeto ``tag`` guarda fecha y autor del corte.
+    Un flotante es ligero: si llevara fecha propia, al moverse mentiría. Una
+    marca con fecha en el nombre (``arch-index-20261028-v1``) no promete un
+    release: el identificador ya lleva la fecha, y no se le exige otra.
+    """
+    c = clase(ETIQUETA + etiqueta)
+    if c == "exacta" and tipo != "tag":
+        return (
+            f"exacta {tipo!r}: una versión exacta se publica anotada, "
+            "que es lo único que sella la fecha del corte"
+        )
+    if c == "flotante" and tipo != "commit":
+        return f"flotante {tipo!r}: un puntero que se mueve no puede llevar fecha propia"
+    return None
+
+
+def defecto_de_release(objetivo: str, commit_de_la_etiqueta: str) -> str | None:
+    """Cuando el release fija un sha, tiene que ser el que la etiqueta resuelve."""
+    if not HEX40.match(objetivo) or objetivo == commit_de_la_etiqueta:
+        return None
+    return (
+        f"release apunta a {objetivo[:7]} y refs/tags resuelve {commit_de_la_etiqueta[:7]}: "
+        "instalar por etiqueta y descargar por release dan dos commits distintos"
+    )
+
+
+def veredicto_de_rama(estado: str) -> str | None:
+    """Un ``target_commitish`` de rama contiene el commit de la etiqueta, o no."""
+    if estado in ("identical", "ahead"):
+        return None
+    return f"la rama no contiene el commit de la etiqueta (compare: {estado})"
+
+
+def _gh(*args: str) -> tuple[int, str]:
+    """``gh`` sin red de seguridad: quien no puede mirar devuelve RC 127."""
+    try:
+        r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    except OSError:
+        return 127, "gh no ejecutable en este entorno"
+    if r.returncode == 0:
+        return 0, r.stdout.strip()
+    return r.returncode, (r.stderr.strip() or r.stdout.strip())
+
+
+def _json_de_api(slug: str, ruta: str, vacio: tuple[str, ...] = ()) -> tuple[list[dict] | None, str]:
+    """Lista paginada de la API; ``None`` cuando la respuesta no se puede leer."""
+    rc, salida = _gh("api", "--paginate", f"repos/{slug}/{ruta}")
+    if rc != 0:
+        if any(pista in salida for pista in vacio):
+            return [], ""
+        return None, salida.splitlines()[0][:160] if salida else f"rc {rc}"
+    try:
+        datos = json.loads(salida) if salida else []
+    except ValueError:
+        return None, "respuesta ilegible"
+    if isinstance(datos, dict):
+        datos = [datos]
+    return datos, ""
+
+
+def commit_que_resuelve(slug: str, tipo: str, sha: str) -> str | None:
+    """``^{commit}`` de la ref: el objeto ``tag`` se abre, el ligero ya es commit."""
+    if tipo == "commit":
+        return sha or None
+    if tipo != "tag":
+        return None
+    rc, salida = _gh("api", f"repos/{slug}/git/tags/{sha}", "--jq", ".object.sha")
+    return salida if rc == 0 and HEX40.match(salida) else None
+
+
+def estado_de_rama(slug: str, commit: str, rama: str) -> str:
+    rc, salida = _gh("api", f"repos/{slug}/compare/{commit}...{rama}", "--jq", ".status")
+    return salida if rc == 0 and salida else "SIN_MEDIR"
+
+
+def _informe(repo: str) -> dict:
+    return {
+        "repo": repo, "refs": 0, "exactas": 0, "flotantes": 0, "otras": 0,
+        "releases": 0, "releases_ok": 0, "borradores": 0,
+        "anomalias": [], "sin_medir": [],
+    }
+
+
+def auditar_slug(slug: str) -> dict:
+    """Censo de un repositorio: tipo de cada ref y paridad de cada release publicado."""
+    informe = _informe(slug)
+
+    refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
+    if refs is None:
+        informe["sin_medir"].append(f"etiquetas: {error}")
+        return informe
+
+    tipos: dict[str, tuple[str, str]] = {}
+    for item in refs:
+        ref = str(item.get("ref", ""))
+        c = clase(ref)
+        if c is None:
+            continue
+        etiqueta = ref[len(ETIQUETA):]
+        objeto = item.get("object") or {}
+        tipo, sha = str(objeto.get("type", "?")), str(objeto.get("sha", ""))
+        informe["refs"] += 1
+        informe[CLASES[c]] += 1
+        tipos[etiqueta] = (tipo, sha)
+        if tipo not in ("tag", "commit"):
+            informe["sin_medir"].append(f"{etiqueta}: tipo {tipo!r} no medible")
+            continue
+        defecto = defecto_de_tipo(etiqueta, tipo)
+        if defecto:
+            informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+
+    publicados, error = _json_de_api(slug, "releases")
+    if publicados is None:
+        informe["sin_medir"].append(f"releases: {error}")
+        return informe
+
+    for rel in publicados:
+        etiqueta = str(rel.get("tag_name", ""))
+        if rel.get("draft"):
+            # Un borrador no está publicado: no promete una instalación.
+            informe["borradores"] += 1
+            continue
+        informe["releases"] += 1
+        if etiqueta not in tipos:
+            informe["anomalias"].append({
+                "etiqueta": etiqueta, "clase": "release",
+                "detalle": "release publicado sin refs/tags: instalar por etiqueta no resuelve",
+            })
+            continue
+        tipo, sha = tipos[etiqueta]
+        commit = commit_que_resuelve(slug, tipo, sha)
+        if commit is None:
+            informe["sin_medir"].append(f"{etiqueta}: sin commit que comparar")
+            continue
+        objetivo = str(rel.get("target_commitish", ""))
+        if not objetivo:
+            defecto = "release sin target_commitish"
+        else:
+            defecto = defecto_de_release(objetivo, commit)
+            if defecto is None and not HEX40.match(objetivo):
+                defecto = veredicto_de_rama(estado_de_rama(slug, commit, objetivo))
+                if defecto:
+                    defecto = f"rama {objetivo}: {defecto}"
+        if defecto:
+            informe["anomalias"].append({"etiqueta": etiqueta, "clase": "release", "detalle": defecto})
+        else:
+            informe["releases_ok"] += 1
+    return informe
+
+
+def raiz_del_arbol(raiz: pathlib.Path) -> pathlib.Path | None:
+    """El toplevel git que contiene ``raiz``; ``None`` si no hay árbol git."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(raiz), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None
+    tope = r.stdout.strip()
+    return pathlib.Path(tope).resolve() if r.returncode == 0 and tope else None
+
+
+def refs_de_arbol(raiz: pathlib.Path) -> list[tuple[str, str]] | None:
+    """``(ref, tipo)`` de las refs bajo ``refs/tags``; ``None`` si no hay árbol git."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(raiz), "for-each-ref",
+             "--format=%(objecttype) %(refname)", "refs/tags"],
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    encontradas = []
+    for linea in r.stdout.splitlines():
+        tipo, _, ref = linea.partition(" ")
+        if ref:
+            encontradas.append((ref, tipo))
+    return encontradas
+
+
+def censo_local(raiz: pathlib.Path) -> dict:
+    """Censo del árbol: mide el tipo. Las releases viven en GitHub: fuera de alcance."""
+    informe = _informe(str(raiz))
+    tope = raiz_del_arbol(raiz)
+    if tope is None:
+        informe["sin_medir"].append(f"sin árbol git en {raiz}")
+        return informe
+    # El árbol abierto no es el sujeto: `git -C sub/` mide el repo que lo contiene,
+    # y un censo que se declara cerrado sobre otro árbol es un verde prestado.
+    if tope != raiz.resolve():
+        informe["sin_medir"].append(
+            f"{raiz} no es la raíz de {tope}: mediría otro sujeto"
+        )
+        return informe
+    refs = refs_de_arbol(raiz)
+    if refs is None:
+        informe["sin_medir"].append(f"sin árbol git en {raiz}")
+        return informe
+    informe["alcance"] = "tipos; las releases viven en GitHub y este lector no las ve"
+    for ref, tipo in refs:
+        c = clase(ref)
+        if c is None:
+            continue
+        etiqueta = ref[len(ETIQUETA):]
+        informe["refs"] += 1
+        informe[CLASES[c]] += 1
+        defecto = defecto_de_tipo(etiqueta, tipo)
+        if defecto:
+            informe["anomalias"].append({"etiqueta": etiqueta, "clase": c, "detalle": defecto})
+    return informe
+
+
+def resumir(informes: list[dict], como_json: bool) -> int:
+    """Publica el censo y devuelve su RC: el defecto nunca se degrada a verde."""
+    anomalias = [(i["repo"], a) for i in informes for a in i["anomalias"]]
+    sin_medir = [(i["repo"], s) for i in informes for s in i["sin_medir"]]
+    # Una anomalía vista manda sobre lo no medido: 1 tampoco es 0.
+    rc = 1 if anomalias else (2 if sin_medir else 0)
+    totales = {c: sum(i[c] for i in informes) for c in
+               ("refs", "exactas", "flotantes", "otras", "releases", "releases_ok", "borradores")}
+
+    if como_json:
+        print(json.dumps({
+            "rc": rc,
+            "repos": len(informes),
+            "con_etiquetas": sum(1 for i in informes if i["refs"]),
+            **totales,
+            "anomalias": [{"repo": r, **a} for r, a in anomalias],
+            "sin_medir": [{"repo": r, "detalle": s} for r, s in sin_medir],
+        }, ensure_ascii=False, indent=2))
+        return rc
+
+    print(
+        f"REPOS={len(informes)} | CON_ETIQUETAS={sum(1 for i in informes if i['refs'])} | "
+        f"REFS={totales['refs']} | EXACTAS={totales['exactas']} | "
+        f"FLOTANTES={totales['flotantes']} | OTRAS={totales['otras']}"
+    )
+    print(
+        f"RELEASES={totales['releases']} | OK={totales['releases_ok']} | "
+        f"BORRADORES={totales['borradores']} | ANOMALIAS={len(anomalias)} | "
+        f"SIN_MEDIR={len(sin_medir)}"
+    )
+    for repo, a in anomalias:
+        print(f"  {repo} · {a['etiqueta']} · {a['clase']}: {a['detalle']}")
+    for repo, detalle in sin_medir:
+        print(f"  {repo} · NO_MEDIDO: {detalle}")
+    if rc == 0:
+        print("RC 0 · censo cerrado: cada etiqueta cumple su tipo y cada release publicado "
+              "apunta al commit de su etiqueta")
+    elif rc == 1:
+        repos = len({r for r, _ in anomalias})
+        print(f"RC 1 · {len(anomalias)} anomalías en {repos} repositorio(s)")
+    else:
+        print(f"RC 2 · NO_MEDIDO en {len(sin_medir)} punto(s): no se declara limpio lo que no se miró")
+    return rc
+
+
+def censo_de_api(a) -> int:
+    informes: list[dict] = []
+    if a.owner:
+        rc, salida = _gh(
+            "repo", "list", a.owner, "--visibility", "public", "--source",
+            "--limit", "100", "--json", "name",
+        )
+        if rc != 0:
+            print(f"RC 2 · NO_MEDIDO · no se pudo listar {a.owner!r}: "
+                  f"{salida.splitlines()[0][:160] if salida else rc}")
+            return 2
+        nombres = sorted(str(r.get("name", "")) for r in json.loads(salida or "[]"))
+        if not nombres:
+            print(f"RC 2 · NO_MEDIDO · {a.owner!r} no expone repositorios públicos propios")
+            return 2
+        for i, nombre in enumerate(nombres, 1):
+            print(f"  · [{i}/{len(nombres)}] {nombre}", file=sys.stderr)
+            informes.append(auditar_slug(f"{a.owner}/{nombre}"))
+    else:
+        informes.append(auditar_slug(a.slug))
+    for informe in informes:
+        if "alcance" in informe:
+            print(f"  alcance declarado · {informe['repo']}: {informe['alcance']}")
+    return resumir(informes, a.json)
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="verificar-etiqueta", description=__doc__.splitlines()[0])
-    p.add_argument("etiqueta", nargs="?", default=os.environ.get("GITHUB_REF_NAME", ""))
+    p.add_argument("etiqueta", nargs="?", default=None)
     p.add_argument(
         "--raiz",
         type=pathlib.Path,
         default=RAIZ,
         help="árbol git donde se resuelve el objeto de la etiqueta (por defecto, este repositorio)",
     )
+    p.add_argument("--censo", action="store_true",
+                   help="censo del árbol local (--raiz): tipo de objeto de cada ref")
+    p.add_argument("--slug", default="",
+                   help="censo de un repositorio por API: tipo y paridad release ↔ tag")
+    p.add_argument("--owner", default="",
+                   help="censo de los repositorios públicos propios de un propietario")
+    p.add_argument("--json", action="store_true", help="informe máquina-legible en stdout")
     a = p.parse_args(argv)
 
-    if not a.etiqueta:
+    lectores = [nombre for nombre, activo in
+                (("--censo", a.censo), ("--slug", bool(a.slug)), ("--owner", bool(a.owner))) if activo]
+    if len(lectores) > 1:
+        print(f"RC 20 · {', '.join(lectores)} son lectores distintos: declara uno")
+        return 20
+    if a.slug and a.slug.count("/") != 1:
+        print(f"RC 20 · --slug pide owner/repo, no {a.slug!r}")
+        return 20
+
+    if a.censo or a.slug or a.owner:
+        if a.etiqueta:
+            print("RC 20 · el censo no toma una etiqueta: mide las que haya")
+            return 20
+        if a.censo:
+            return resumir([censo_local(a.raiz)], a.json)
+        return censo_de_api(a)
+
+    etiqueta = a.etiqueta or os.environ.get("GITHUB_REF_NAME", "")
+    if not etiqueta:
         print("RC 2 · sin etiqueta: nada que verificar, nada que publicar")
         return 2
 
     esperada = f"v{__version__}"
-    if a.etiqueta != esperada:
-        print(f"RC 1 · la etiqueta {a.etiqueta!r} no es {esperada!r}: no se publica")
+    if etiqueta != esperada:
+        print(f"RC 1 · la etiqueta {etiqueta!r} no es {esperada!r}: no se publica")
         return 1
 
-    tipo = tipo_de_etiqueta(a.raiz, a.etiqueta)
+    tipo = tipo_de_etiqueta(a.raiz, etiqueta)
     if tipo is None:
         print(
-            f"RC 2 · NO_MEDIDO · sin objeto para refs/tags/{a.etiqueta} en {a.raiz}: "
+            f"RC 2 · NO_MEDIDO · sin objeto para refs/tags/{etiqueta} en {a.raiz}: "
             "no se publica lo que no se puede medir"
         )
         return 2
     if tipo != "tag":
         print(
-            f"RC 1 · {a.etiqueta} es {tipo!r}, no 'tag': una versión exacta se publica "
+            f"RC 1 · {etiqueta} es {tipo!r}, no 'tag': una versión exacta se publica "
             "anotada, que es lo único que guarda la fecha y el autor del corte"
         )
         return 1
 
-    print(f"RC 0 · etiqueta {a.etiqueta} == __version__ {__version__} y es un objeto tag")
+    print(f"RC 0 · etiqueta {etiqueta} == __version__ {__version__} y es un objeto tag")
     return 0
 
 

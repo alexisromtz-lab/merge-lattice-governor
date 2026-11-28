@@ -1,0 +1,221 @@
+"""El censo de etiquetas: un clasificador, tres lectores, ningún verde prestado.
+
+La guarda de publicación medía un tag; un portafolio no se publica, se audita.
+El censo añade lo que esa guarda no podía ver —el tipo de cada ref viva y la
+paridad entre el release publicado y el commit que la etiqueta resuelve— y lo
+hace sin abrir un segundo lector: las mismas funciones deciden en el árbol
+(`--censo`) y por API (`--slug`, `--owner`).
+
+Lo que este banco fija, y que un cambio futuro no puede ablandar:
+
+* el prefijo se compara por **segmento**: `refs/tags-retirados/v0.1.1` no es una
+  etiqueta viva, aunque el endpoint de GitHub la devuelva como si lo fuera;
+* una exacta ligera y un flotante anotado son defecto; una marca con fecha en
+  el nombre no promete release y no se le exige tipo;
+* no medir es RC 2, nunca RC 0 —el defecto y la ignorancia no comparten verde—;
+* el flujo reutilizable arrastra `fetch-tags: true`, porque con
+  `fetch-depth: 0` a secas el checkout pide ramas con `--no-tags` y el censo
+  leería un árbol sin etiquetas.
+
+La API no se ejercita con red: se mide el clasificador y el lector local. El
+camino por API comparte esas funciones y su frontera —sin `gh`, sin token— se
+declara NO_MEDIDO en vez de fingir un cero.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from merge_lattice_governor import __version__
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+GUARDA = RAIZ / "scripts" / "verificar_etiqueta.py"
+FLUJO = RAIZ / ".github" / "workflows" / "verificar-etiquetas.yml"
+CI = RAIZ / ".github" / "workflows" / "ci.yml"
+
+
+def _modulo():
+    spec = importlib.util.spec_from_file_location("verificar_etiqueta_bajo_prueba", GUARDA)
+    modulo = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+CENSO = _modulo()
+
+ENTORNO_GIT = {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/tmp",
+    "GIT_AUTHOR_NAME": "prueba",
+    "GIT_AUTHOR_EMAIL": "prueba@example.invalid",
+    "GIT_COMMITTER_NAME": "prueba",
+    "GIT_COMMITTER_EMAIL": "prueba@example.invalid",
+}
+
+
+def git(raiz: pathlib.Path, *args: str) -> str:
+    r = subprocess.run(
+        ["git", "-C", str(raiz), *args],
+        capture_output=True, text=True, env=ENTORNO_GIT, check=True,
+    )
+    return r.stdout.strip()
+
+
+def corre(*args: str, path: str = "/usr/bin:/bin") -> tuple[int, str]:
+    r = subprocess.run(
+        [sys.executable, str(GUARDA), *args],
+        capture_output=True, text=True, cwd=str(RAIZ),
+        env={"PATH": path, "HOME": "/tmp"},
+    )
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+class Clasificador(unittest.TestCase):
+    """Qué promete cada ref, leída por segmento y no por texto."""
+
+    def test_el_prefijo_se_compara_por_segmento(self) -> None:
+        for ref, esperado in (
+            ("refs/tags/v0.1.1", "exacta"),
+            ("refs/tags/v0", "flotante"),
+            ("refs/tags/v", "flotante"),
+            ("refs/tags/latest", "flotante"),
+            ("refs/tags/arch-index-20261028-v1", "otra"),
+            ("refs/tags-retirados/v0.1.1", None),
+            ("refs/heads/v0.1.1", None),
+        ):
+            with self.subTest(ref=ref):
+                self.assertEqual(esperado, CENSO.clase(ref))
+
+    def test_la_exacta_ligera_es_defecto(self) -> None:
+        defecto = CENSO.defecto_de_tipo("v0.5.2", "commit")
+        self.assertIsNotNone(defecto)
+        self.assertIn("anotada", defecto or "")
+        self.assertIsNone(CENSO.defecto_de_tipo("v0.5.2", "tag"))
+
+    def test_la_flotante_anotada_es_defecto(self) -> None:
+        self.assertIsNotNone(CENSO.defecto_de_tipo("v0", "tag"))
+        self.assertIsNotNone(CENSO.defecto_de_tipo("v", "tag"))
+        self.assertIsNone(CENSO.defecto_de_tipo("v0", "commit"))
+
+    def test_una_marca_fechada_no_promete_release(self) -> None:
+        self.assertEqual("otra", CENSO.clase("refs/tags/arch-index-20261028-v1"))
+        self.assertIsNone(CENSO.defecto_de_tipo("arch-index-20261028-v1", "commit"))
+
+
+class ParidadDeRelease(unittest.TestCase):
+    """El release publicado y la etiqueta tienen que nombrar el mismo commit."""
+
+    def test_el_release_solo_decide_cuando_fija_un_sha(self) -> None:
+        sha = "a" * 40
+        self.assertIsNone(CENSO.defecto_de_release(sha, sha))
+        self.assertIsNone(CENSO.defecto_de_release("main", sha))
+        self.assertIsNone(CENSO.defecto_de_release("", sha))
+        defecto = CENSO.defecto_de_release("b" * 40, sha)
+        self.assertIsNotNone(defecto)
+        self.assertIn("aaaaaaa", defecto or "")
+
+    def test_la_rama_tiene_que_contener_el_commit(self) -> None:
+        self.assertIsNone(CENSO.veredicto_de_rama("identical"))
+        self.assertIsNone(CENSO.veredicto_de_rama("ahead"))
+        for estado in ("behind", "diverged", "SIN_MEDIR"):
+            with self.subTest(estado=estado):
+                self.assertIsNotNone(CENSO.veredicto_de_rama(estado))
+
+
+class CensoDelArbol(unittest.TestCase):
+    """Un árbol git efímero: el lector muerde, y cuando no puede mirar lo dice."""
+
+    def setUp(self) -> None:
+        self._caja = tempfile.TemporaryDirectory()
+        self.raiz = pathlib.Path(self._caja.name)
+        git(self.raiz, "init", "-q")
+        (self.raiz / "a.txt").write_text("uno\n")
+        git(self.raiz, "add", "a.txt")
+        git(self.raiz, "commit", "-q", "-m", "primero")
+
+    def tearDown(self) -> None:
+        self._caja.cleanup()
+
+    def test_anotada_exacta_y_flotante_ligera_cierran_en_verde(self) -> None:
+        git(self.raiz, "tag", "-a", "v1.0.0", "-m", "corte")
+        git(self.raiz, "tag", "v0")
+        informe = CENSO.censo_local(self.raiz)
+        self.assertEqual([], informe["anomalias"])
+        self.assertEqual(1, informe["exactas"])
+        self.assertEqual(1, informe["flotantes"])
+        self.assertIn("releases", informe["alcance"])
+
+    def test_la_exacta_ligera_para_el_censo_y_el_json_publica_su_rc(self) -> None:
+        git(self.raiz, "tag", "-a", "v1.0.0", "-m", "corte")
+        git(self.raiz, "tag", "v1.1.0")
+        self.assertEqual(
+            ["v1.1.0"], [a["etiqueta"] for a in CENSO.censo_local(self.raiz)["anomalias"]]
+        )
+        rc, salida = corre("--censo", "--raiz", str(self.raiz), "--json")
+        self.assertEqual(1, rc, salida)
+        self.assertEqual("v1.1.0", json.loads(salida)["anomalias"][0]["etiqueta"])
+
+    def test_sin_arbol_git_es_no_medido_y_no_cero(self) -> None:
+        with tempfile.TemporaryDirectory() as fuera:
+            sin_git = pathlib.Path(fuera)
+            self.assertIsNone(CENSO.raiz_del_arbol(sin_git))
+            self.assertIsNone(CENSO.refs_de_arbol(sin_git))
+            rc, salida = corre("--censo", "--raiz", str(sin_git))
+        self.assertEqual(2, rc, salida)
+        self.assertIn("NO_MEDIDO", salida)
+
+    def test_un_subdirectorio_no_es_el_sujeto(self) -> None:
+        """`git -C sub/` resuelve el repositorio que lo contiene: ese es otro árbol."""
+        sub = pathlib.Path(self._caja.name) / "sub"
+        sub.mkdir()
+        self.assertEqual(self.raiz.resolve(), CENSO.raiz_del_arbol(sub))
+        rc, salida = corre("--censo", "--raiz", str(sub))
+        self.assertEqual(2, rc, salida)
+        self.assertIn("otro sujeto", salida)
+
+    def test_el_censo_admite_un_lector_y_no_dos(self) -> None:
+        rc, salida = corre("--censo", "--slug", "alexisromtz-lab/x")
+        self.assertEqual(20, rc, salida)
+        self.assertIn("lectores distintos", salida)
+        rc, salida = corre("--slug", "sin-forma", path="/usr/bin:/bin")
+        self.assertEqual(20, rc, salida)
+
+    def test_sin_gh_el_censo_por_api_es_no_medido(self) -> None:
+        rc, salida = corre("--slug", "alexisromtz-lab/merge-lattice-governor")
+        self.assertEqual(2, rc, salida)
+        self.assertIn("NO_MEDIDO", salida)
+
+
+class FlujoReutilizable(unittest.TestCase):
+    """La Action de tres líneas tiene que arrastrar las etiquetas y el lector."""
+
+    def test_el_flujo_declara_su_contrato_con_tags(self) -> None:
+        texto = FLUJO.read_text(encoding="utf-8")
+        for pieza in (
+            "workflow_call",
+            f"@v{__version__}",
+            f"default: v{__version__}",
+            "fetch-depth: 0",
+            "fetch-tags: true",
+            "--censo",
+            "--slug",
+            "--owner",
+        ):
+            with self.subTest(pieza=pieza):
+                self.assertIn(pieza, texto)
+
+    def test_el_ci_de_este_repositorio_corre_el_censo(self) -> None:
+        texto = CI.read_text(encoding="utf-8")
+        self.assertIn("--censo", texto)
+        self.assertIn("fetch-tags: true", texto)
+
+
+if __name__ == "__main__":
+    unittest.main()

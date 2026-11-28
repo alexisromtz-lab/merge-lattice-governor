@@ -10,11 +10,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          fetch-tags: true   # sin esto, `fetch-depth: 0` pide ramas con `--no-tags`
       - uses: actions/setup-python@v5
         with:
           python-version: "${{ matrix.python }}"
       - run: python -m unittest discover -s tests -t . -v
       - run: python -m merge_lattice_governor --self-test
+      # El censo mide el árbol de este repositorio con el mismo clasificador que la
+      # guarda de publicación: una exacta ligera o un flotante anotado tumban el job.
+      # Una sola vez: mide el árbol, no el intérprete.
+      - if: matrix.python == '3.11'
+        run: python scripts/verificar_etiqueta.py --censo
 
   # Job aparte a propósito: la frontera arquitectónica es un sujeto distinto del binario.
   # Si el escáner cae, el job se pone rojo y el de tests no miente sobre lo que mide.

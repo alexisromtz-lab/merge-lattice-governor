@@ -1,0 +1,81 @@
+# Compuerta reutilizable del censo de etiquetas y releases.
+#
+# Tres líneas en cualquier repositorio para medir el árbol propio:
+#
+#   jobs:
+#     etiquetas:
+#       uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.2
+#
+# El lector es el mismo que usa `publicar.yml` antes de construir: un solo
+# clasificador para el árbol y para la API (dos lectores divergen). Este flujo
+# sólo lo invoca y propaga su RC; no reimplementa la regla en YAML.
+#
+# El checkout del sujeto lleva `fetch-tags: true` explícito: con
+# `fetch-depth: 0` a secas, actions/checkout pide las ramas con `--no-tags` y el
+# censo vería un árbol sin etiquetas —un cero de índice, no un cero del objeto—.
+name: etiquetas
+
+on:
+  workflow_call:
+    inputs:
+      alcance:
+        description: "arbol (tipos del árbol del llamante) · slug (un repo por API) · owner (portafolio propio)"
+        type: string
+        default: arbol
+      sujeto:
+        description: "owner/repo para alcance=slug; owner para alcance=owner. Ignorado en alcance=arbol"
+        type: string
+        default: ""
+      instrumento:
+        description: "Ref del repositorio del lector: la versión publicada del instrumento"
+        type: string
+        default: v0.10.2
+  workflow_dispatch:
+    inputs:
+      alcance:
+        description: "arbol · slug · owner"
+        type: choice
+        options: [arbol, slug, owner]
+        default: arbol
+      sujeto:
+        description: "owner/repo (slug) u owner (owner)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  etiquetas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lector
+        uses: actions/checkout@v4
+        with:
+          repository: alexisromtz-lab/merge-lattice-governor
+          ref: ${{ inputs.instrumento || 'v0.10.2' }}
+          path: instrumento
+          fetch-depth: 1
+          fetch-tags: false
+
+      - name: Sujeto
+        if: inputs.alcance == 'arbol'
+        uses: actions/checkout@v4
+        with:
+          path: sujeto
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Censo
+        env:
+          ALCANCE: ${{ inputs.alcance }}
+          SUJETO: ${{ inputs.sujeto }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$ALCANCE" in
+            arbol) python3 instrumento/scripts/verificar_etiqueta.py --censo --raiz sujeto ;;
+            slug)  python3 instrumento/scripts/verificar_etiqueta.py --slug "$SUJETO" ;;
+            owner) python3 instrumento/scripts/verificar_etiqueta.py --owner "$SUJETO" ;;
+            *)     echo "RC 20 · alcance desconocido: $ALCANCE"; exit 20 ;;
+          esac
