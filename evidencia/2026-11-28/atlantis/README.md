@@ -14,10 +14,10 @@ proyecto: sólo pide a `git merge-tree --write-tree` el veredicto de cada punta 
 
 | clase | PRs |
 |---|---|
-| `REBASAR_LIBRE` — rebasa sin conflicto contra `main` | 37 |
-| `REBASAR_CON_RIESGO` — rebasa limpio pero toca un archivo que otro PR también toca | 68 |
-| `REBASAR_CON_MERGE_INTERNO` — su historia interna tiene merges | 7 |
-| `AL_DIA` — ya contiene el tronco | 2 |
+| `REBASAR_LIBRE` — sin merge interno y sin clase de identidad compartida con el tronco | 37 |
+| `REBASAR_CON_RIESGO` — rebasa por tres vías, pero la rama y el tronco tocan la misma clase de identidad (el par de rename incluido) | 68 |
+| `REBASAR_CON_MERGE_INTERNO` — sin clases comunes, pero su historia interna tiene merges | 7 |
+| `AL_DIA` — 0 commits atrás | 2 |
 | **`BLOQUEADO_POR_TRONCO`** — ya choca con `main` **antes** de correr CI | **95** |
 | `NO_MEDIDO` · `SIN_TRABAJO` | 0 · 0 |
 
