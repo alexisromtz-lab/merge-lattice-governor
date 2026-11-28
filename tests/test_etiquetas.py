@@ -463,6 +463,70 @@ class ConvencionNoEsIntegridad(unittest.TestCase):
         self.assertEqual(0, cuerpo["rc"])
 
 
+class SoloIntegridadNoPreguntaPorLaRama(unittest.TestCase):
+    """El eje que cuesta es el que se puede no preguntar —siempre que se declare.
+
+    Medido el 28-Nov-2026: `tenstorrent/tt-metal` tardó 7m51s con 189 releases, y el
+    coste es `O(#releases)` porque cada uno pide un `compare`. Un censo externo que
+    quiera cubrir muchos sujetos no puede pagar eso por convención: el eje de
+    integridad —release que no resuelve, release que fija otro commit— se cierra sin
+    preguntar una sola rama. Lo que no se pregunta se cuenta y se publica.
+    """
+
+    SHA = "a" * 40
+    COMMIT = "b" * 40
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+        self.preguntas: list[str] = []
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _api(self, releases: list[dict]) -> dict:
+        respuestas = {
+            "repos/o/sujeto/git/refs/tags": (0, json.dumps([{
+                "ref": "refs/tags/v1.0.0",
+                "object": {"type": "tag", "sha": self.SHA},
+            }])),
+            "repos/o/sujeto/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "v1.0.0", "sello": "2026-11-28T12:00:00Z",
+            })),
+            "repos/o/sujeto/releases": (0, json.dumps(releases)),
+        }
+
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            self.preguntas.append(ruta)
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+        return CENSO.auditar_slug("o/sujeto", solo_integridad=True)
+
+    def test_no_se_pregunta_por_la_rama_y_se_declara(self) -> None:
+        informe = self._api([{
+            "tag_name": "v1.0.0", "target_commitish": "main", "draft": False,
+        }])
+        self.assertFalse([q for q in self.preguntas if q.startswith("repos/o/sujeto/compare")],
+                         "el compare es justo lo que este modo no paga")
+        self.assertEqual(1, informe["convencion_no_medida"])
+        self.assertEqual([], informe["anomalias"])
+        self.assertEqual(0, CENSO.resumir([informe], False))
+
+    def test_el_release_que_fija_otro_commit_sigue_reprobando(self) -> None:
+        informe = self._api([{
+            "tag_name": "v1.0.0", "target_commitish": "c" * 40, "draft": False,
+        }])
+        self.assertEqual(["release"], [a["clase"] for a in informe["anomalias"]])
+        self.assertEqual(0, informe["convencion_no_medida"])
+        self.assertEqual(1, CENSO.resumir([informe], False))
+
+    def test_sin_lector_de_api_el_recorte_no_tiene_sujeto(self) -> None:
+        rc, salida = corre("--censo", "--solo-integridad")
+        self.assertEqual(20, rc, salida)
+        self.assertIn("no tiene releases que recortar", salida)
+
+
 class LsRemoteLeeElTipoEnUnViaje(unittest.TestCase):
     """El tipo de una etiqueta se lee del protocolo, no de una llamada por ref.
 

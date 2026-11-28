@@ -32,6 +32,13 @@ una petición por repositorio en vez de una por ref, sin bajar el árbol. Cuenta
 coste es que no abre el contenido de cada anotación, y eso lo publica en la
 línea ``ANOTACIONES_NO_ABIERTAS``: un modo que reduce el control lo dice.
 
+``--solo-integridad`` recorta el otro eje caro: el ``compare`` de la rama que el
+formulario del release dejó escrita (~2 s por release, y lo que hacía que
+``tt-metal`` tardara 7m51s). Medido el 28-Nov-2026 con los dos recortes juntos:
+``tt-metal`` cierra en **11,9 s** —189 releases, 1 478 refs— con el eje de
+integridad medido entero y ``CONVENCION_NO_MEDIDA=189``. Es el modo con el que
+se puede censar hacia afuera; el que se queda en casa no recorta nada.
+
 El censo separa dos cosas que no son la misma y que se confundieron al salir a
 la calle: el objeto que **miente** (un release publicado cuyo nombre no resuelve,
 o que apunta a un commit distinto del que su etiqueta fija) y el objeto que no
@@ -304,15 +311,22 @@ def _informe(repo: str) -> dict:
         "repo": repo, "refs": 0, "exactas": 0, "flotantes": 0, "otras": 0,
         "releases": 0, "releases_ok": 0, "borradores": 0, "anotaciones_no_abiertas": 0,
         "anomalias": [], "convencion": [], "sin_medir": [],
+        "convencion_no_medida": 0,
     }
 
 
-def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
+def auditar_slug(
+    slug: str, por_ls_remote: bool = False, solo_integridad: bool = False
+) -> dict:
     """Censo de un repositorio: tipo de cada ref y paridad de cada release publicado.
 
     ``por_ls_remote`` cambia el lector del eje de etiquetas —una petición en vez de una
     por ref— y **declara lo que deja de abrir**: el contenido de cada anotación. Los
     releases se siguen midiendo por API, que es lo único que los publica.
+
+    ``solo_integridad`` deja fuera el eje de convención —tipo de la ref y rama que el
+    release nombra— para que un censo de N repositorios ajenos cueste lo que cuesta
+    leer refs y releases, no un ``compare`` por release.
     """
     informe = _informe(slug)
     tipos: dict[str, dict[str, str | None]] = {}
@@ -334,7 +348,7 @@ def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
             defecto = defecto_de_tipo(etiqueta, tipo)
             if defecto:
                 _juzgar(informe, etiqueta, c, defecto, integridad=False)
-        return _paridad_de_releases(slug, informe, tipos)
+        return _paridad_de_releases(slug, informe, tipos, not solo_integridad)
 
     refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
     if refs is None:
@@ -381,11 +395,19 @@ def auditar_slug(slug: str, por_ls_remote: bool = False) -> dict:
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
             _juzgar(informe, etiqueta, c, defecto, integridad=False)
-    return _paridad_de_releases(slug, informe, tipos)
+    return _paridad_de_releases(slug, informe, tipos, not solo_integridad)
 
 
-def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
-    """Cada release publicado tiene que apuntar al commit que su etiqueta resuelve."""
+def _paridad_de_releases(
+    slug: str, informe: dict, tipos: dict, medir_rama: bool = True
+) -> dict:
+    """Cada release publicado tiene que apuntar al commit que su etiqueta resuelve.
+
+    ``medir_rama=False`` se salta la pregunta que más cuesta —el ``compare`` de la rama
+    que el formulario dejó escrita, ~2 s por release y lento en repos gigantes— y
+    **cuenta lo que no preguntó**: el eje de integridad se cierra entero, el de
+    convención queda declarado como no medido, no como cumplido.
+    """
     publicados, error = _json_de_api(slug, "releases")
     if publicados is None:
         informe["sin_medir"].append(f"releases: {error}")
@@ -415,7 +437,9 @@ def _paridad_de_releases(slug: str, informe: dict, tipos: dict) -> dict:
         else:
             defecto = defecto_de_release(objetivo, commit)
             integridad = True
-            if defecto is None and not HEX40.match(objetivo):
+            if defecto is None and not HEX40.match(objetivo) and not medir_rama:
+                informe["convencion_no_medida"] += 1
+            elif defecto is None and not HEX40.match(objetivo):
                 estado = estado_de_rama(slug, commit, objetivo)
                 if estado == "SIN_MEDIR":
                     # Lo que no se pudo preguntar no se publica como defecto: la
@@ -534,6 +558,7 @@ def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> in
                ("refs", "exactas", "flotantes", "otras", "releases", "releases_ok",
                 "borradores", "anotaciones_no_abiertas")}
     totales["convencion"] = len(convencion)
+    totales["convencion_no_medida"] = sum(i.get("convencion_no_medida", 0) for i in informes)
 
     if como_json:
         print(json.dumps({
@@ -567,6 +592,12 @@ def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> in
     )
     for repo, a in convencion:
         print(f"  {repo} · {a['etiqueta']} · {a['clase']}: {a['detalle']}")
+    if totales["convencion_no_medida"]:
+        # `--solo-integridad` no pregunta por la rama del release: se dice, no se calla.
+        print(
+            f"CONVENCION_NO_MEDIDA={totales['convencion_no_medida']} · el eje de integridad "
+            "está medido entero; la rama que cada release nombra no se preguntó"
+        )
     if totales["anotaciones_no_abiertas"]:
         # Un modo que reduce el control lo publica: sin esta línea, `--ls-remote`
         # apagaría la regla de la anotación vacía sin decirlo.
@@ -606,9 +637,10 @@ def censo_de_api(a) -> int:
             return 2
         for i, nombre in enumerate(nombres, 1):
             print(f"  · [{i}/{len(nombres)}] {nombre}", file=sys.stderr)
-            informes.append(auditar_slug(f"{a.owner}/{nombre}", a.ls_remote))
+            informes.append(auditar_slug(
+                f"{a.owner}/{nombre}", a.ls_remote, a.solo_integridad))
     else:
-        informes.append(auditar_slug(a.slug, a.ls_remote))
+        informes.append(auditar_slug(a.slug, a.ls_remote, a.solo_integridad))
     for informe in informes:
         if "alcance" in informe:
             print(f"  alcance declarado · {informe['repo']}: {informe['alcance']}")
@@ -635,6 +667,11 @@ def main(argv: list[str]) -> int:
         help="lee el eje de etiquetas con `git ls-remote` (una petición) en vez de una por ref",
     )
     p.add_argument(
+        "--solo-integridad", action="store_true",
+        help="no preguntar por la rama que cada release nombra (el compare cuesta ~2 s "
+             "por release): el censo cabe en repositorios ajenos grandes y lo declara",
+    )
+    p.add_argument(
         "--estricto", action="store_true",
         help="la convención de la casa (exacta anotada, anotación con motivo, rama del "
              "release) también reprueba: es el modo del CI de este repositorio",
@@ -652,6 +689,10 @@ def main(argv: list[str]) -> int:
         return 20
     if a.ls_remote and not (a.slug or a.owner):
         print("RC 20 · --ls-remote cambia el lector de --slug/--owner, no el del árbol")
+        return 20
+    if a.solo_integridad and not (a.slug or a.owner):
+        print("RC 20 · --solo-integridad recorta el censo de --slug/--owner: el árbol no "
+              "tiene releases que recortar")
         return 20
 
     if a.censo or a.slug or a.owner:
