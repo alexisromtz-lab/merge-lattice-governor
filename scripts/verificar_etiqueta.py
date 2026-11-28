@@ -39,6 +39,14 @@ formulario del release dejó escrita (~2 s por release, y lo que hacía que
 integridad medido entero y ``CONVENCION_NO_MEDIDA=189``. Es el modo con el que
 se puede censar hacia afuera; el que se queda en casa no recorta nada.
 
+``--direccion`` responde la pregunta que sigue a un defecto de integridad: **cuánto** se
+separó el release de su etiqueta, y hacia dónde. Sólo se pregunta donde el censo barato ya
+encontró una deriva —un ``compare`` por *anomalía*, no por release—, así que en un sujeto
+limpio cuesta cero. Medido el 28-Nov-2026 sobre ``BerriAI/litellm``: 620 derivas, y una
+muestra declarada de 45 da 30 con el archivo del release por detrás de la etiqueta (hasta
+536 commits), 14 divergidas y 1 sin resolver. Sin este eje el veredicto dice «dos commits
+distintos»; con él dice cuál de los dos es el viejo.
+
 El censo separa dos cosas que no son la misma y que se confundieron al salir a
 la calle: el objeto que **miente** (un release publicado cuyo nombre no resuelve,
 o que apunta a un commit distinto del que su etiqueta fija) y el objeto que no
@@ -263,6 +271,38 @@ def estado_de_rama(slug: str, commit: str, rama: str) -> str:
     return "SIN_MEDIR"
 
 
+def direccion_de_la_deriva(slug: str, del_release: str, de_la_etiqueta: str) -> tuple[str, str] | None:
+    """Cuánto y hacia dónde se separó el release del commit que su etiqueta resuelve.
+
+    ``compare/<release>...<etiqueta>`` describe la posición del primero respecto del
+    segundo: ``behind`` significa que el release es ancestro y su archivo no lleva lo que
+    la etiqueta sí —el artefacto publicado es el viejo—; ``diverged``, que son dos linajes
+    y ninguno contiene al otro. Devuelve ``None`` cuando no se pudo preguntar: un 404 aquí
+    no dictamina. Medido el 28-Nov-2026 en ``BerriAI/litellm``: la etiqueta ``v1.61.13.rc``
+    resuelve al commit ``4c9517f``, que ``git/commits`` devuelve con su árbol y
+    ``commits`` responde «No commit found»; un observador apresurado lo lee como
+    divergencia y es ceguera del endpoint.
+    """
+    rc, salida = _gh(
+        "api", f"repos/{slug}/compare/{del_release}...{de_la_etiqueta}",
+        "--jq", '.status+" "+(.ahead_by|tostring)+" "+(.behind_by|tostring)',
+    )
+    partes = salida.split() if rc == 0 else []
+    if len(partes) != 3:
+        return None
+    estado, delante, detras = partes[0], partes[1], partes[2]
+    if estado == "behind":
+        return "obsoleto", f"el release va {delante} commit(s) por detrás de su etiqueta"
+    if estado == "diverged":
+        return "divergido", (
+            f"linajes divergidos: la etiqueta tiene {delante} commit(s) que el release no "
+            f"tiene, y el release {detras} que la etiqueta no tiene"
+        )
+    if estado == "identical":
+        return "identico", "compare los declara idénticos pese a shas distintos"
+    return "adelantado", f"el release va {detras} commit(s) por delante de su etiqueta"
+
+
 def refs_por_ls_remote(slug: str) -> tuple[dict[str, tuple[str, str]] | None, str]:
     """Tipo y commit de todas las etiquetas, en una sola petición y sin bajar el árbol.
 
@@ -311,12 +351,13 @@ def _informe(repo: str) -> dict:
         "repo": repo, "refs": 0, "exactas": 0, "flotantes": 0, "otras": 0,
         "releases": 0, "releases_ok": 0, "borradores": 0, "anotaciones_no_abiertas": 0,
         "anomalias": [], "convencion": [], "sin_medir": [],
-        "convencion_no_medida": 0,
+        "convencion_no_medida": 0, "direcciones": {},
     }
 
 
 def auditar_slug(
-    slug: str, por_ls_remote: bool = False, solo_integridad: bool = False
+    slug: str, por_ls_remote: bool = False, solo_integridad: bool = False,
+    direccion: bool = False,
 ) -> dict:
     """Censo de un repositorio: tipo de cada ref y paridad de cada release publicado.
 
@@ -327,6 +368,9 @@ def auditar_slug(
     ``solo_integridad`` deja fuera el eje de convención —tipo de la ref y rama que el
     release nombra— para que un censo de N repositorios ajenos cueste lo que cuesta
     leer refs y releases, no un ``compare`` por release.
+
+    ``direccion`` pide el ``compare`` de cada deriva de integridad, y de nadie más: el
+    sujeto limpio no paga una pregunta que no tiene respuesta que dar.
     """
     informe = _informe(slug)
     tipos: dict[str, dict[str, str | None]] = {}
@@ -348,7 +392,7 @@ def auditar_slug(
             defecto = defecto_de_tipo(etiqueta, tipo)
             if defecto:
                 _juzgar(informe, etiqueta, c, defecto, integridad=False)
-        return _paridad_de_releases(slug, informe, tipos, not solo_integridad)
+        return _paridad_de_releases(slug, informe, tipos, not solo_integridad, direccion)
 
     refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
     if refs is None:
@@ -395,11 +439,12 @@ def auditar_slug(
         defecto = defecto_de_tipo(etiqueta, tipo)
         if defecto:
             _juzgar(informe, etiqueta, c, defecto, integridad=False)
-    return _paridad_de_releases(slug, informe, tipos, not solo_integridad)
+    return _paridad_de_releases(slug, informe, tipos, not solo_integridad, direccion)
 
 
 def _paridad_de_releases(
-    slug: str, informe: dict, tipos: dict, medir_rama: bool = True
+    slug: str, informe: dict, tipos: dict, medir_rama: bool = True,
+    direccion: bool = False,
 ) -> dict:
     """Cada release publicado tiene que apuntar al commit que su etiqueta resuelve.
 
@@ -407,6 +452,9 @@ def _paridad_de_releases(
     que el formulario dejó escrita, ~2 s por release y lento en repos gigantes— y
     **cuenta lo que no preguntó**: el eje de integridad se cierra entero, el de
     convención queda declarado como no medido, no como cumplido.
+
+    ``direccion=True`` pregunta el ``compare`` de cada deriva de integridad ya encontrada,
+    una por release roto y ninguna por release sano: el sujeto limpio paga cero.
     """
     publicados, error = _json_de_api(slug, "releases")
     if publicados is None:
@@ -459,6 +507,18 @@ def _paridad_de_releases(
                     if defecto:
                         defecto = f"rama {objetivo}: {defecto}"
         if defecto:
+            if direccion and integridad and HEX40.match(objetivo):
+                medida = direccion_de_la_deriva(slug, objetivo, commit)
+                if medida is None:
+                    # No se pudo preguntar: la deriva está medida, su dirección no.
+                    informe["sin_medir"].append(
+                        f"{etiqueta}: la dirección de la deriva no se pudo medir"
+                    )
+                else:
+                    clase_dir, texto = medida
+                    informe["direcciones"][clase_dir] = (
+                        informe["direcciones"].get(clase_dir, 0) + 1)
+                    defecto = f"{defecto} · {texto}"
             _juzgar(informe, etiqueta, "release", defecto, integridad=integridad)
         else:
             informe["releases_ok"] += 1
@@ -559,6 +619,10 @@ def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> in
                 "borradores", "anotaciones_no_abiertas")}
     totales["convencion"] = len(convencion)
     totales["convencion_no_medida"] = sum(i.get("convencion_no_medida", 0) for i in informes)
+    direcciones: dict[str, int] = {}
+    for i in informes:
+        for clave, n in i.get("direcciones", {}).items():
+            direcciones[clave] = direcciones.get(clave, 0) + n
 
     if como_json:
         print(json.dumps({
@@ -567,6 +631,7 @@ def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> in
             "con_etiquetas": sum(1 for i in informes if i["refs"]),
             **totales,
             "estricto": estricto,
+            "direcciones": direcciones,
             # `anomalias` es lo que reprueba; con --estricto incluye la convención,
             # que vuelve a listarse entera en su propio campo.
             "anomalias": [{"repo": r, **a} for r, a in defectos],
@@ -597,6 +662,12 @@ def resumir(informes: list[dict], como_json: bool, estricto: bool = False) -> in
         print(
             f"CONVENCION_NO_MEDIDA={totales['convencion_no_medida']} · el eje de integridad "
             "está medido entero; la rama que cada release nombra no se preguntó"
+        )
+    if direcciones:
+        # La dirección se mide sólo sobre las derivas: sin deriva no hay línea que publicar.
+        print(
+            "DIRECCION=" + " · ".join(f"{k}:{v}" for k, v in sorted(direcciones.items()))
+            + " · de las derivas medidas, hacia dónde se separó el release de su etiqueta"
         )
     if totales["anotaciones_no_abiertas"]:
         # Un modo que reduce el control lo publica: sin esta línea, `--ls-remote`
@@ -638,9 +709,9 @@ def censo_de_api(a) -> int:
         for i, nombre in enumerate(nombres, 1):
             print(f"  · [{i}/{len(nombres)}] {nombre}", file=sys.stderr)
             informes.append(auditar_slug(
-                f"{a.owner}/{nombre}", a.ls_remote, a.solo_integridad))
+                f"{a.owner}/{nombre}", a.ls_remote, a.solo_integridad, a.direccion))
     else:
-        informes.append(auditar_slug(a.slug, a.ls_remote, a.solo_integridad))
+        informes.append(auditar_slug(a.slug, a.ls_remote, a.solo_integridad, a.direccion))
     for informe in informes:
         if "alcance" in informe:
             print(f"  alcance declarado · {informe['repo']}: {informe['alcance']}")
@@ -672,6 +743,11 @@ def main(argv: list[str]) -> int:
              "por release): el censo cabe en repositorios ajenos grandes y lo declara",
     )
     p.add_argument(
+        "--direccion", action="store_true",
+        help="medir con compare, por cada deriva de integridad, cuánto y hacia dónde se "
+             "separó el release de su etiqueta: ninguna pregunta en un sujeto limpio",
+    )
+    p.add_argument(
         "--estricto", action="store_true",
         help="la convención de la casa (exacta anotada, anotación con motivo, rama del "
              "release) también reprueba: es el modo del CI de este repositorio",
@@ -689,6 +765,10 @@ def main(argv: list[str]) -> int:
         return 20
     if a.ls_remote and not (a.slug or a.owner):
         print("RC 20 · --ls-remote cambia el lector de --slug/--owner, no el del árbol")
+        return 20
+    if a.direccion and not (a.slug or a.owner):
+        print("RC 20 · --direccion explica una deriva de release: el árbol local no tiene "
+              "releases que explicar")
         return 20
     if a.solo_integridad and not (a.slug or a.owner):
         print("RC 20 · --solo-integridad recorta el censo de --slug/--owner: el árbol no "

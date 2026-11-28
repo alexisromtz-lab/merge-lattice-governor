@@ -589,6 +589,89 @@ class LsRemoteLeeElTipoEnUnViaje(unittest.TestCase):
         self.assertIn("ANOTACIONES_NO_ABIERTAS=1", salida.getvalue())
 
 
+class DireccionDeLaDeriva(unittest.TestCase):
+    """Saber que hay dos commits no dice cuál de los dos es el viejo.
+
+    Medido el 28-Nov-2026 sobre `BerriAI/litellm`: 620 de 1 604 releases publican un
+    `target_commitish` distinto del commit que su etiqueta resuelve. Una muestra
+    declarada de 45 da 30 con el release por detrás (hasta 536 commits), 14 divergidas y
+    1 que no se pudo resolver. El `compare` se paga **por deriva**, no por release: el
+    sujeto limpio no pregunta nada, y lo que no se puede preguntar se declara.
+    """
+
+    SHA = "a" * 40
+    COMMIT = "b" * 40
+    OTRO = "c" * 40
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+        self.preguntas: list[str] = []
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _api(self, releases: list[dict], compare: tuple[int, str]) -> dict:
+        respuestas = {
+            "repos/o/sujeto/git/refs/tags": (0, json.dumps([{
+                "ref": "refs/tags/v1.0.0",
+                "object": {"type": "tag", "sha": self.SHA},
+            }])),
+            "repos/o/sujeto/git/tags/" + self.SHA: (0, json.dumps({
+                "sha": self.COMMIT, "mensaje": "v1.0.0", "sello": "2026-11-28T12:00:00Z",
+            })),
+            "repos/o/sujeto/releases": (0, json.dumps(releases)),
+            f"repos/o/sujeto/compare/{self.OTRO}...{self.COMMIT}": compare,
+        }
+
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            self.preguntas.append(ruta)
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+        return CENSO.auditar_slug("o/sujeto", solo_integridad=True, direccion=True)
+
+    def _deriva(self) -> list[dict]:
+        return [{"tag_name": "v1.0.0", "target_commitish": self.OTRO, "draft": False}]
+
+    def test_el_sujeto_limpio_no_paga_la_pregunta(self) -> None:
+        informe = self._api(
+            [{"tag_name": "v1.0.0", "target_commitish": self.COMMIT, "draft": False}],
+            compare=(0, "identical 0 0"),
+        )
+        self.assertFalse([q for q in self.preguntas if "/compare/" in q])
+        self.assertEqual({}, informe["direcciones"])
+        self.assertEqual(0, CENSO.resumir([informe], False))
+
+    def test_el_release_por_detras_es_el_archivo_viejo(self) -> None:
+        informe = self._api(self._deriva(), compare=(0, "behind 58 0"))
+        self.assertEqual({"obsoleto": 1}, informe["direcciones"])
+        self.assertIn("58 commit(s) por detrás", informe["anomalias"][0]["detalle"])
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            self.assertEqual(1, CENSO.resumir([informe], False))
+        self.assertIn("DIRECCION=obsoleto:1", salida.getvalue())
+
+    def test_divergida_no_se_lee_como_obsoleta(self) -> None:
+        informe = self._api(self._deriva(), compare=(0, "diverged 4 205"))
+        self.assertEqual({"divergido": 1}, informe["direcciones"])
+        self.assertIn("linajes divergidos", informe["anomalias"][0]["detalle"])
+
+    def test_sin_compare_la_deriva_sigue_pero_la_direccion_se_declara(self) -> None:
+        informe = self._api(self._deriva(), compare=(1, "gh: Not Found (HTTP 404)"))
+        self.assertEqual({}, informe["direcciones"])
+        self.assertEqual(["release"], [a["clase"] for a in informe["anomalias"]])
+        self.assertTrue(
+            [s for s in informe["sin_medir"] if "dirección de la deriva" in s],
+            "un 404 no dictamina: se declara lo que no se pudo medir",
+        )
+        self.assertEqual(1, CENSO.resumir([informe], False))
+
+    def test_sin_lector_de_api_la_direccion_no_tiene_sujeto(self) -> None:
+        rc, salida = corre("--censo", "--direccion")
+        self.assertEqual(20, rc, salida)
+
+
 class FlujoReutilizable(unittest.TestCase):
     """La Action de tres líneas tiene que arrastrar las etiquetas y el lector."""
 
