@@ -23,6 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import gate_salida_externa as G  # noqa: E402
 import publicar_comentario as P  # noqa: E402
 
+EVIDENCIA = Path(__file__).resolve().parent.parent / "evidencia" / "2026-11-28"
+RECIBO_GH_STACK = str(EVIDENCIA / "gh-stack" / "recibo.json")
+
 # Lo que se publicó en ``github/gh-stack#395`` el 2026-11-28 (issuecomment-7245419970).
 GH395 = """Six PRs are open in this repo. Two can't merge into `main` without a rebase first and one is already up to date, so only three carry real work — but those three don't have to be tested one after another.
 
@@ -107,6 +110,40 @@ class Precondicion(unittest.TestCase):
 
     def test_40_borrador_que_es_una_ruta_no_llega_a_la_red(self):
         self.assertEqual(self._correr("@/tmp/gh395-v2.md\n"), P.RC_ARGUMENTOS)
+
+
+class Procedencia(unittest.TestCase):
+    """El publicador no manda a la red una cifra que no salga del recibo."""
+
+    def _correr(self, contenido: str, recibo: str | None = None) -> int:
+        with tempfile.TemporaryDirectory() as caja:
+            borrador = Path(caja) / "mensaje.md"
+            borrador.write_text(contenido, encoding="utf-8")
+            orden = [
+                "--repo", "github/gh-stack",
+                "--issue", "395",
+                "--archivo", str(borrador),
+            ]
+            if recibo:
+                orden += ["--recibo", recibo]
+            return P.main(orden)
+
+    def test_45_el_texto_publicado_en_gh_stack_sale_entero_de_su_recibo(self):
+        recibo = G.cargar_recibo(RECIBO_GH_STACK)
+        veredicto = G.medir(
+            GH395,
+            "github/gh-stack",
+            rutas=["cmd/utils.go"],
+            recibo=recibo,
+        )
+        self.assertEqual(veredicto["clases"]["FUERA_PROCEDENCIA"], [], msg=veredicto["clases"])
+        self.assertEqual(veredicto["rc"], 0)
+
+    def test_46_con_cifras_y_sin_recibo_no_se_publica(self):
+        self.assertEqual(self._correr(GH395), P.RC_NO_MEDIDO)
+
+    def test_47_con_el_recibo_que_las_sostiene_el_pre_vuelo_pasa(self):
+        self.assertEqual(self._correr(GH395, RECIBO_GH_STACK), P.RC_OK)
 
 
 if __name__ == "__main__":

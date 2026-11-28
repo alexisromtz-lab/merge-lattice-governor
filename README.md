@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —259 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —266 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -963,7 +963,7 @@ no en la 2.
 ### La regla no basta: tiene lector
 
 Una regla de estilo que nadie mide es una intención. `scripts/gate_salida_externa.py` la mide
-sobre el borrador **antes** de que llegue a un hilo ajeno, y devuelve un veredicto con cinco
+sobre el borrador **antes** de que llegue a un hilo ajeno, y devuelve un veredicto con seis
 clases y un solo RC:
 
 | clase | qué bloquea |
@@ -973,13 +973,15 @@ clases y un solo RC:
 | `FUERA_SUJETO` | una apertura que no trae ninguna cifra ni ningún `código` del destinatario |
 | `FUERA_ANALOGIA` | hablar de Terraform en un repositorio sin `.tf`: la analogía se validó contra el árbol real del destinatario, y una analogía **negada** no cuenta |
 | `FUERA_LONGITUD` | primer párrafo de más de 70 palabras, o más de 200 en total |
+| `FUERA_PROCEDENCIA` | una cifra que no sale del recibo que se pasa con `--recibo`: la clase sólo existe cuando hay recibo (siguiente apartado) |
 
 ```
 python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
 ```
 
 `RC 0` publica · `RC 1` no publica y nombra la clase · `RC 2` `NO_MEDIDO` (no hubo árbol del
-destinatario para validar la analogía, y un `NO_MEDIDO` no degrada a 0).
+destinatario para validar la analogía, y un `NO_MEDIDO` no degrada a 0) · `RC 5`
+`FUERA_PROCEDENCIA`, sólo con `--recibo`.
 
 El banco guarda una regresión que no es inventada: `tests/test_gate_salida_externa.py` corre
 sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
@@ -1016,6 +1018,40 @@ de tocar la red: ese es el defecto de hoy visto del otro lado.
 `tests/test_publicar_comentario.py` fija el byte histórico —el `@/tmp/…md` de diecisiete
 caracteres contra un borrador de 613— como caso de transporte, y exige que un borrador que
 empieza por `@` se publique entero.
+
+### La forma se mide; la procedencia también
+
+Las clases anteriores miran cómo está escrito el borrador. Ninguna mira si la cifra es **de
+este hilo**. El 28-Nov-2026 ese hueco se abrió con el mismo texto: el comentario de
+`gh-stack#395` citaba `76,4 %` y `75,6 %` —medidas en la cola de *Atlantis*— dentro de un
+mensaje sobre otro repositorio. La forma era impecable; el número era de otro sujeto.
+
+`--recibo` acopla el recibo que sostiene el borrador y **recalcula** cada cifra desde los datos
+crudos de ese recibo antes de tocar la red:
+
+```
+python scripts/publicar_comentario.py --repo owner/nombre --issue 395 --archivo m.md \
+    --recibo evidencia/2026-11-28/gh-stack/recibo.json
+```
+
+Las reglas del cierre son cerradas y viven en `scripts/gate_salida_externa.py`: los escalares
+del recibo; la longitud de una lista o de un diccionario, **nunca de una cadena**; cuántos
+registros de una lista traen un campo dado, y cuántos lo traen con un valor exacto; cuántas
+listas de un diccionario contienen cada elemento; y una parte sobre su suma, sólo dentro de un
+mismo diccionario de enteros.
+
+Con el recibo de `gh-stack` el cierre son **21** cifras y con el de `atlantis` **167**; los dos
+textos publicados pasan con cero literales fuera. El comentario roto que motivó todo esto
+devuelve `RC 5 FUERA_PROCEDENCIA` y nombra las cifras huérfanas. Sin `--recibo`, un borrador
+con cifras no se publica: `RC 2 NO_MEDIDO`.
+
+Tres límites, declarados y no silenciosos:
+
+1. **una cifra en palabras es invisible** —«two PRs»—, y por eso la regla es escribir en
+   dígitos toda cifra que vaya a publicarse;
+2. **un rango** (`95-100`) muestra sólo el primer extremo;
+3. **el cierre es un conjunto, no un mapa**: una cifra correcta pegada a la afirmación
+   equivocada pasa. Cierra la invención, no la mala atribución.
 
 ## Réplica: otra muestra, mismo veredicto
 

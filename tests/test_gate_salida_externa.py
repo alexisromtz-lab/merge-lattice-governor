@@ -1,14 +1,17 @@
-"""La compuerta de salida: cinco clases, ningún juicio sobre la medición.
+"""La compuerta de salida: seis clases, ningún juicio sobre la medición.
 
 Lo que este banco fija:
 
-* el texto que sí se publicó en un hilo ajeno pasa las cinco clases — es la
+* el texto que sí se publicó en un hilo ajeno pasa las clases de forma — es la
   regresión de la forma correcta, no una muestra inventada;
 * la tabla que llegó concatenada se bloquea por formato, aunque sus cifras sean
   ciertas: el defecto está en el canal, no en el número;
 * una analogía **negada** no se cuenta (decir «esto no va de Terraform aquí» es
   lo que evita el error) y una afirmada contra un árbol sin el sufijo se bloquea;
-* sin árbol del destinatario el veredicto es ``NO_MEDIDO`` (RC 2), nunca 0.
+* sin árbol del destinatario el veredicto es ``NO_MEDIDO`` (RC 2), nunca 0;
+* con recibo, una cifra que no se puede recalcular desde los datos crudos de ese
+  recibo es ``FUERA_PROCEDENCIA`` (RC 5): la forma puede ser impecable y el
+  número ser de otro sujeto.
 """
 
 from __future__ import annotations
@@ -20,6 +23,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import gate_salida_externa as G  # noqa: E402
+
+EVIDENCIA = Path(__file__).resolve().parent.parent / "evidencia" / "2026-11-28"
+RECIBO_ATLANTIS = str(EVIDENCIA / "atlantis" / "recibo.json")
 
 # Lo que se publicó en ``runatlantis/atlantis#260`` el 2026-11-28 (issuecomment-7246606509).
 PUBLICADO = """One file is holding up a third of your blocked queue.
@@ -101,6 +107,48 @@ class Bloqueos(unittest.TestCase):
         )
         self.assertTrue(medido)
         self.assertTrue(any("no tiene ninguna ruta .tf" in d for d in defectos), msg=defectos)
+
+
+class Procedencia(unittest.TestCase):
+    """Cada cifra del borrador sale del recibo, recalculada desde sus datos crudos."""
+
+    def test_41_el_texto_publicado_en_atlantis_sale_entero_de_su_recibo(self):
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        veredicto = G.medir(
+            PUBLICADO, "runatlantis/atlantis", rutas=["main.go", "server/server.go"], recibo=recibo
+        )
+        self.assertEqual(veredicto["clases"]["FUERA_PROCEDENCIA"], [], msg=veredicto["clases"])
+        self.assertEqual(veredicto["rc"], 0)
+
+    def test_42_las_cifras_de_locks_de_terraform_no_salen_de_otro_recibo(self):
+        # El defecto real del 28-Nov-2026: 76.4 % y 75.6 % medidos sobre Atlantis, publicados
+        # con el recibo de gh-stack. Ninguna de las dos se recalcula aquí.
+        recibo = G.cargar_recibo(str(EVIDENCIA / "gh-stack" / "recibo.json"))
+        pozo = (
+            "Two lock granularities: 76.4 % of pairs stay free with file-level locks and "
+            "75.6 % collide at directory level, out of `cmd/utils.go`.\n"
+        )
+        veredicto = G.medir(pozo, "github/gh-stack", rutas=["cmd/utils.go"], recibo=recibo)
+        self.assertEqual(veredicto["rc"], 5)
+        self.assertIn("FUERA_PROCEDENCIA", veredicto["bloqueantes"])
+        sin_respaldo = " ".join(veredicto["clases"]["FUERA_PROCEDENCIA"])
+        self.assertIn("«76.4»", sin_respaldo)
+        self.assertIn("«75.6»", sin_respaldo)
+
+    def test_43_un_identificador_no_es_una_cifra(self):
+        texto = "see #395, pr-82, v1.5.8 on python3.11 from 2026-11-28"
+        self.assertEqual(G.literales(texto), [])
+        self.assertEqual(
+            [token for _, token, _ in G.literales("1,289 of 1,300 adapters")], ["1,289", "1,300"]
+        )
+
+    def test_44_una_cifra_en_palabras_no_se_ve_y_por_eso_el_recibo_va_en_digitos(self):
+        # Límite declarado, no silencioso: el detector lee dígitos. La consecuencia es una
+        # regla operativa — una cifra del recibo se escribe en dígitos o no se puede medir.
+        self.assertEqual(G.literales("Two PRs are blocked, none mergeable."), [])
+        self.assertEqual(
+            [token for _, token, _ in G.literales("2 PRs are blocked, none mergeable.")], ["2"]
+        )
 
 
 if __name__ == "__main__":

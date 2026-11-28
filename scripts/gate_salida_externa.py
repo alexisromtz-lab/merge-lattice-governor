@@ -9,8 +9,15 @@ Cinco clases, un veredicto. ``RC 0`` publica, ``RC 1`` no publica y nombra la cl
 ``RC 2`` no midió (falta el árbol del destinatario para el control de analogía): un
 ``NO_MEDIDO`` nunca degrada a 0.
 
+Con ``--recibo`` se añade una sexta clase, ``FUERA_PROCEDENCIA`` (``RC 5``): cada cifra
+del borrador tiene que salir del recibo por **recálculo desde sus datos crudos**, no por
+pertenencia a una lista de agregados. Es la clase que habría bloqueado el comentario de
+``gh-stack#395`` que citaba ``76.4 %`` de locks de Terraform con un recibo que no los
+contiene.
+
 Uso:
     python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
+    python scripts/gate_salida_externa.py --archivo borrador.md --recibo evidencia/x.json
     python scripts/gate_salida_externa.py --archivo borrador.md --json
 """
 
@@ -83,6 +90,12 @@ MAX_LINEA = 400
 MAX_PRIMER_PARRAFO = 70
 MAX_TOTAL = 200
 MAX_LINEAS_AJENAS = 0
+
+RC_OK = 0
+RC_BLOQUEADO = 1
+RC_NO_MEDIDO = 2
+RC_PROCEDENCIA = 5
+RC_ARGUMENTOS = 20
 
 
 def _palabras(texto: str) -> int:
@@ -180,6 +193,161 @@ def arbol(repo: str) -> list[str] | None:
 NEGADORES = ("no ", "not ", "none", "nunca", "ni ", "isn't", "is not", "has no", "sin ")
 
 
+# ─── Procedencia: la cifra sale del recibo o no se publica ────────────────────
+#
+# Un identificador no es una medición. ``#395``, ``pr-82``, ``v1.5.8``,
+# ``python3.11`` y una fecha ISO se quedan fuera del recuento; el resto de literales
+# numéricos del borrador tiene que aparecer en el recibo **recalculado**, no en una
+# lista de agregados copiados. La diferencia importa: copiar agregados deja pasar una
+# cifra que el recibo ya no sostiene; recalcular desde ``soportes``/``chocan`` la ve.
+IDENTIFICADOR = re.compile(
+    r"\d{4}-\d{2}-\d{2}"                       # una fecha ISO es un identificador, no una cifra
+    r"|(?<![\w.#/-])(?P<cifra>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<decimal>\d+))?(?![\w.])"
+)
+
+
+def literales(texto: str) -> list[tuple[int, str, float]]:
+    """Cifras del borrador como ``(línea, token, valor)``. Una fecha no es una cifra."""
+    hallados: list[tuple[int, str, float]] = []
+    for numero, linea in enumerate(texto.splitlines(), start=1):
+        for coincidencia in IDENTIFICADOR.finditer(linea):
+            entero = coincidencia.group("cifra")
+            if entero is None:
+                continue
+            decimal = coincidencia.group("decimal")
+            valor = float(entero.replace(",", "") + (f".{decimal}" if decimal else ""))
+            hallados.append((numero, coincidencia.group(0), valor))
+    return hallados
+
+
+def _anotar(valor: object, destino: set[int]) -> None:
+    if isinstance(valor, bool):
+        return
+    if isinstance(valor, int):
+        destino.add(valor)
+    elif isinstance(valor, float):
+        destino.add(int(valor))
+        destino.add(int(round(valor)))
+
+
+def _recorrer(nodo: object, destino: set[int]) -> None:
+    """Escalares y longitudes. Las longitudes de cadenas **no** entran: `len("pr-651")`
+    metía `0..19` contiguo en el cierre y lo convertía en un sello de goma."""
+    if isinstance(nodo, dict):
+        for valor in nodo.values():
+            _recorrer(valor, destino)
+        destino.add(len(nodo))
+    elif isinstance(nodo, list):
+        for valor in nodo:
+            _recorrer(valor, destino)
+        destino.add(len(nodo))
+    else:
+        _anotar(nodo, destino)
+
+
+def _conteos_de_campo(registros: list, destino: set[int]) -> None:
+    """Cuántas ramas comparten un archivo, cuántas chocan en él, cuántas sólo en él.
+
+    Sale de los datos crudos del recibo, así que el ``33`` del mensaje de Atlantis y el
+    ``9`` de «ese archivo es el único bloqueo» se recalculan en vez de creerse.
+    """
+    if not registros or not all(isinstance(fila, dict) for fila in registros):
+        return
+    campos: set[str] = set()
+    for fila in registros:
+        campos.update(fila.keys())
+    for campo in campos:
+        escalares: dict[object, int] = {}
+        presentes: set[str] = set()
+        for fila in registros:
+            valor = fila.get(campo)
+            if isinstance(valor, list):
+                presentes.update(str(x) for x in valor)
+            elif not isinstance(valor, dict):
+                escalares[valor] = escalares.get(valor, 0) + 1
+        for cuenta in escalares.values():
+            destino.add(cuenta)
+        for elemento in presentes:
+            destino.add(
+                sum(1 for fila in registros
+                    if isinstance(fila.get(campo), list) and elemento in fila[campo])
+            )
+            destino.add(sum(1 for fila in registros if fila.get(campo) == [elemento]))
+
+
+def _conteos_en_diccionario(diccionario: dict, destino: set[int]) -> None:
+    """Cuántos soportes incluyen una misma ruta (``soportes`` es ``ruta -> [archivos]``)."""
+    if not diccionario or not all(isinstance(v, list) for v in diccionario.values()):
+        return
+    elementos: set[str] = set()
+    for lista in diccionario.values():
+        elementos.update(str(x) for x in lista)
+    for elemento in elementos:
+        destino.add(sum(1 for lista in diccionario.values() if elemento in lista))
+
+
+def _porcentajes(nodo: object, destino: set[int]) -> None:
+    """Proporciones de un reparto ya medido: cada parte sobre la suma de sus partes.
+
+    ``BLOQUEADO_POR_TRONCO`` 95 sobre un reparto que suma 209 da el ``45 %`` de la
+    apertura. No se cruzan cifras de diccionarios distintos: eso llenaría el cierre de
+    enteros del 0 al 100 y cualquier porcentaje pasaría.
+    """
+    if isinstance(nodo, dict):
+        valores = [v for v in nodo.values() if isinstance(v, int) and not isinstance(v, bool)]
+        if valores and len(valores) == len(nodo):
+            total = sum(valores)
+            if total:
+                for valor in valores:
+                    destino.add(int(100 * valor / total))
+                    destino.add(int(round(100 * valor / total)))
+        for valor in nodo.values():
+            _porcentajes(valor, destino)
+    elif isinstance(nodo, list):
+        for valor in nodo:
+            _porcentajes(valor, destino)
+
+
+def cierre(recibo: dict) -> set[int]:
+    """Cifras que el recibo sostiene, recalculadas desde sus datos crudos."""
+    valores: set[int] = set()
+    _recorrer(recibo, valores)
+    _porcentajes(recibo, valores)
+
+    def _colecciones(nodo: object) -> None:
+        if isinstance(nodo, dict):
+            _conteos_en_diccionario(nodo, valores)
+            for valor in nodo.values():
+                _colecciones(valor)
+        elif isinstance(nodo, list):
+            _conteos_de_campo(nodo, valores)
+            for valor in nodo:
+                _colecciones(valor)
+
+    _colecciones(recibo)
+    return valores
+
+
+def cargar_recibo(ruta: str) -> dict:
+    with open(ruta, encoding="utf-8") as mano:
+        return json.load(mano)
+
+
+def procedencia(texto: str, recibo: dict) -> list[str]:
+    """Defectos por cifra que el recibo no sostiene. Vacío si todas salen de él."""
+    respaldadas = cierre(recibo)
+    defectos = []
+    for linea, token, valor in literales(texto):
+        if int(valor) in respaldadas or int(round(valor)) in respaldadas:
+            continue
+        defectos.append(
+            f"línea {linea}: «{token}» no sale del recibo "
+            f"(sus {len(respaldadas)} cifras recalculables no lo contienen)"
+        )
+    return defectos
+
+
+
 def analogias(texto: str, repo: str | None, rutas: list[str] | None = None) -> tuple[list[str], bool]:
     """Analogías afirmadas y si el árbol del destinatario las sostiene.
 
@@ -219,9 +387,9 @@ def analogias(texto: str, repo: str | None, rutas: list[str] | None = None) -> t
 
 
 def medir(
-    texto: str, repo: str | None = None, rutas: list[str] | None = None
+    texto: str, repo: str | None = None, rutas: list[str] | None = None, recibo: dict | None = None
 ) -> dict[str, object]:
-    """Las cinco clases, con su veredicto y el RC que le toca."""
+    """Las cinco clases —seis con recibo—, con su veredicto y el RC que le toca."""
     analogia, medido = analogias(texto, repo, rutas)
     clases = {
         "FUERA_FORMATO": formato(texto),
@@ -230,12 +398,15 @@ def medir(
         "FUERA_ANALOGIA": analogia,
         "FUERA_LONGITUD": longitud(texto),
     }
+    if recibo is not None:
+        clases["FUERA_PROCEDENCIA"] = procedencia(texto, recibo)
     # Una analogía que no se pudo medir no es un defecto: es un NO_MEDIDO, y no se
     # convierte en RC 1. Sólo un defecto medido bloquea.
     no_medido = [] if medido else clases.pop("FUERA_ANALOGIA")
     bloqueantes = {clase: fallos for clase, fallos in clases.items() if fallos}
     if bloqueantes:
-        rc = 1
+        # Una cifra sin respaldo tiene su propio código: no es forma, es procedencia.
+        rc = RC_PROCEDENCIA if "FUERA_PROCEDENCIA" in bloqueantes else 1
     elif not medido:
         rc = 2
     else:
@@ -255,6 +426,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Compuerta de salida hacia un hilo ajeno.")
     parser.add_argument("--archivo", help="borrador a medir; sin él, lee stdin")
     parser.add_argument("--repo", help="destinatario owner/nombre, para el control de analogía")
+    parser.add_argument("--recibo", help="recibo que debe sostener cada cifra del borrador")
     parser.add_argument("--json", action="store_true", help="veredicto crudo")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
@@ -264,7 +436,14 @@ def main(argv: Iterable[str] | None = None) -> int:
     else:
         texto = sys.stdin.read()
 
-    veredicto = medir(texto, args.repo)
+    recibo = None
+    if args.recibo:
+        try:
+            recibo = cargar_recibo(args.recibo)
+        except (OSError, json.JSONDecodeError) as fallo:
+            print(f"RECIBO_ILEGIBLE: {args.recibo}: {fallo}")
+            return RC_ARGUMENTOS
+    veredicto = medir(texto, args.repo, recibo=recibo)
     if args.json:
         print(json.dumps(veredicto, ensure_ascii=False, indent=2))
     else:
@@ -277,7 +456,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         elif veredicto["rc"] == 2:
             print("NO_MEDIDO: sin árbol del destinatario no se puede validar la analogía")
         else:
-            print("PUBLICABLE: las cinco clases en verde")
+            contra = " · recibo aplicado" if recibo is not None else ""
+            print(f"PUBLICABLE: {len(veredicto['clases'])} clases en verde{contra}")
     return int(veredicto["rc"])  # type: ignore[arg-type]
 
 
