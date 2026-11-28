@@ -27,9 +27,22 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # `actions/checkout` resuelve la ref del evento a un commit y deja en
+      # `refs/tags/<t>` una etiqueta **ligera** local: medido el 28-Nov-2026, la
+      # `v0.10.2` anotada del remoto aparecía como `commit` en el runner y la guarda
+      # mordía una reconstrucción del observador en vez del objeto publicado. Este
+      # fetch `--force` repone el objeto `tag` real antes de juzgarlo.
+      - name: Traer el objeto de la etiqueta, no su reconstrucción
+        run: |
+          git fetch --force --no-tags origin \
+            "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git cat-file -t "refs/tags/${GITHUB_REF_NAME}"
       - name: La etiqueta y el manifiesto son el mismo objeto
         run: python scripts/verificar_etiqueta.py "${GITHUB_REF_NAME}"
       - name: Construir

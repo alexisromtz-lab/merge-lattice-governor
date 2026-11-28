@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —190 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —192 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -995,11 +995,19 @@ jobs:
     uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.2
 ```
 
-El flujo mide el árbol del repositorio que lo llama con `fetch-depth: 0` **y**
-`fetch-tags: true` —con `fetch-depth: 0` a secas, `actions/checkout` pide las ramas con
-`--no-tags` y el censo leería un árbol sin etiquetas: un cero del índice, no del objeto— y se
-hereda una sola vez por corrida. Con `with: {alcance: owner, sujeto: <dueño>}` audita el
-portafolio público entero en vez de un solo árbol. El prefijo se compara **por segmento**: una
+El default mide **los objetos publicados** del repositorio que lo llama, por API (`alcance: slug`,
+y `sujeto` vacío significa `github.repository`), y se hereda una sola vez por corrida. La razón
+está medida: un workspace de `actions/checkout` no contiene el objeto publicado —el checkout
+repone `refs/tags/<t>` como etiqueta **ligera** sobre el commit resuelto, así que el 28-Nov-2026
+la `v0.10.2` anotada del remoto aparecía como `commit` en el runner y la guarda mordía una
+reconstrucción del observador—. `with: {alcance: arbol}` sigue disponible para un clon real: pide
+`fetch-depth: 0` **y** `fetch-tags: true` —con `fetch-depth: 0` a secas, `actions/checkout` pide
+las ramas con `--no-tags` y el censo leería un árbol sin etiquetas: un cero del índice, no del
+objeto— y además trae los objetos de etiqueta con `+refs/tags/*:refs/tags/*` antes de medir. Con
+`with: {alcance: owner, sujeto: <dueño>}` audita el portafolio público entero en vez de un solo
+repositorio. En este árbol, `publicar.yml` trae el objeto de la etiqueta con un `git fetch
+--force` antes de juzgarlo y `ci.yml` censa por API con `--slug`: ninguno de los dos mide el
+árbol del runner. El prefijo se compara **por segmento**: una
 ref en `refs/tags-retirados/` no es una etiqueta viva, aunque el endpoint de GitHub la devuelva
 como si lo fuera —así apareció en el censo del 28-Nov-2026—, y un release en borrador no
 promete nada mientras no se publique.

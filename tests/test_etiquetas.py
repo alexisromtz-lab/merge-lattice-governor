@@ -15,7 +15,10 @@ Lo que este banco fija, y que un cambio futuro no puede ablandar:
 * no medir es RC 2, nunca RC 0 —el defecto y la ignorancia no comparten verde—;
 * el flujo reutilizable arrastra `fetch-tags: true`, porque con
   `fetch-depth: 0` a secas el checkout pide ramas con `--no-tags` y el censo
-  leería un árbol sin etiquetas.
+  leería un árbol sin etiquetas;
+* el workspace del runner no es el objeto publicado: `actions/checkout` repone
+  la etiqueta como ligera, así que el CI mide por API y la publicación trae el
+  objeto con un `fetch --force` **antes** de juzgarlo.
 
 La API no se ejercita con red: se mide el clasificador y el lector local. El
 camino por API comparte esas funciones y su frontera —sin `gh`, sin token— se
@@ -38,6 +41,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 GUARDA = RAIZ / "scripts" / "verificar_etiqueta.py"
 FLUJO = RAIZ / ".github" / "workflows" / "verificar-etiquetas.yml"
 CI = RAIZ / ".github" / "workflows" / "ci.yml"
+PUBLICAR = RAIZ / ".github" / "workflows" / "publicar.yml"
 
 
 def _modulo():
@@ -204,6 +208,7 @@ class FlujoReutilizable(unittest.TestCase):
             f"default: v{__version__}",
             "fetch-depth: 0",
             "fetch-tags: true",
+            "+refs/tags/*:refs/tags/*",
             "--censo",
             "--slug",
             "--owner",
@@ -211,10 +216,27 @@ class FlujoReutilizable(unittest.TestCase):
             with self.subTest(pieza=pieza):
                 self.assertIn(pieza, texto)
 
+    def test_el_default_mide_el_objeto_publicado(self) -> None:
+        """Un workspace de checkout no contiene el objeto publicado: el default es `slug`."""
+        texto = FLUJO.read_text(encoding="utf-8")
+        self.assertIn("default: slug", texto)
+        self.assertIn("${{ inputs.sujeto || github.repository }}", texto)
+        self.assertNotIn("default: arbol", texto)
+
     def test_el_ci_de_este_repositorio_corre_el_censo(self) -> None:
         texto = CI.read_text(encoding="utf-8")
-        self.assertIn("--censo", texto)
+        self.assertIn('--slug "${GITHUB_REPOSITORY}"', texto)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", texto)
+        # El árbol del runner no es el archivo publicado: medirlo mide al observador.
+        self.assertNotIn("verificar_etiqueta.py --censo", texto)
+
+    def test_publicar_trae_el_objeto_antes_de_juzgarlo(self) -> None:
+        """`actions/checkout` repone la etiqueta ligera; el fetch --force previo la real."""
+        texto = PUBLICAR.read_text(encoding="utf-8")
         self.assertIn("fetch-tags: true", texto)
+        traer = texto.index("+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}")
+        juzgar = texto.index('verificar_etiqueta.py "${GITHUB_REF_NAME}"')
+        self.assertLess(traer, juzgar, "la guarda mide antes de que el objeto llegue")
 
 
 if __name__ == "__main__":

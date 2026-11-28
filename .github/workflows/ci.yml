@@ -16,11 +16,16 @@ jobs:
           python-version: "${{ matrix.python }}"
       - run: python -m unittest discover -s tests -t . -v
       - run: python -m merge_lattice_governor --self-test
-      # El censo mide el árbol de este repositorio con el mismo clasificador que la
-      # guarda de publicación: una exacta ligera o un flotante anotado tumban el job.
-      # Una sola vez: mide el árbol, no el intérprete.
+      # El censo mide con el mismo clasificador que la guarda de publicación: una
+      # exacta ligera o un flotante anotado tumban el job. Una sola vez: mide el
+      # sujeto, no el intérprete. Se mide por API y no sobre el workspace a
+      # propósito: `actions/checkout` repone `refs/tags/<t>` como etiqueta ligera
+      # sobre el commit resuelto (medido 28-Nov-2026: la `v0.10.2` anotada aparecía
+      # como `commit`), así que leer el árbol leería al observador.
       - if: matrix.python == '3.11'
-        run: python scripts/verificar_etiqueta.py --censo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/verificar_etiqueta.py --slug "${GITHUB_REPOSITORY}"
 
   # Job aparte a propósito: la frontera arquitectónica es un sujeto distinto del binario.
   # Si el escáner cae, el job se pone rojo y el de tests no miente sobre lo que mide.

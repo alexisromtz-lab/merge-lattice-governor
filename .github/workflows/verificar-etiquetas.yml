@@ -1,6 +1,7 @@
 # Compuerta reutilizable del censo de etiquetas y releases.
 #
-# Tres líneas en cualquier repositorio para medir el árbol propio:
+# Tres líneas en cualquier repositorio para medir los objetos **publicados** de ese
+# repositorio (tipo de etiqueta + paridad release ↔ tag^{commit}):
 #
 #   jobs:
 #     etiquetas:
@@ -9,6 +10,13 @@
 # El lector es el mismo que usa `publicar.yml` antes de construir: un solo
 # clasificador para el árbol y para la API (dos lectores divergen). Este flujo
 # sólo lo invoca y propaga su RC; no reimplementa la regla en YAML.
+#
+# El default es `slug` por una razón medida: un workspace de `actions/checkout`
+# no contiene el objeto publicado. El checkout repone `refs/tags/<t>` como
+# etiqueta **ligera** sobre el commit resuelto (28-Nov-2026: la `v0.10.2` anotada
+# del remoto aparecía como `commit` en el runner), de modo que censar el árbol
+# mide al observador. `alcance: arbol` sigue disponible para un clon real y, para
+# no heredar el mismo defecto, trae los objetos de etiqueta antes de medir.
 #
 # El checkout del sujeto lleva `fetch-tags: true` explícito: con
 # `fetch-depth: 0` a secas, actions/checkout pide las ramas con `--no-tags` y el
@@ -19,11 +27,11 @@ on:
   workflow_call:
     inputs:
       alcance:
-        description: "arbol (tipos del árbol del llamante) · slug (un repo por API) · owner (portafolio propio)"
+        description: "slug (un repo por API, default) · arbol (tipos del árbol del llamante) · owner (portafolio propio)"
         type: string
-        default: arbol
+        default: slug
       sujeto:
-        description: "owner/repo para alcance=slug; owner para alcance=owner. Ignorado en alcance=arbol"
+        description: "owner/repo para alcance=slug (vacío = este repositorio); owner para alcance=owner. Ignorado en alcance=arbol"
         type: string
         default: ""
       instrumento:
@@ -33,12 +41,12 @@ on:
   workflow_dispatch:
     inputs:
       alcance:
-        description: "arbol · slug · owner"
+        description: "slug · arbol · owner"
         type: choice
-        options: [arbol, slug, owner]
-        default: arbol
+        options: [slug, arbol, owner]
+        default: slug
       sujeto:
-        description: "owner/repo (slug) u owner (owner)"
+        description: "owner/repo (slug) u owner (owner); vacío = este repositorio"
         type: string
         default: ""
 
@@ -66,10 +74,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Objetos de etiqueta del sujeto
+        if: inputs.alcance == 'arbol'
+        run: git -C sujeto fetch --force --no-tags origin '+refs/tags/*:refs/tags/*'
+
       - name: Censo
         env:
           ALCANCE: ${{ inputs.alcance }}
-          SUJETO: ${{ inputs.sujeto }}
+          SUJETO: ${{ inputs.sujeto || github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail

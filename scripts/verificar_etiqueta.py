@@ -288,7 +288,16 @@ def refs_de_arbol(raiz: pathlib.Path) -> list[tuple[str, str]] | None:
 
 
 def censo_local(raiz: pathlib.Path) -> dict:
-    """Censo del árbol: mide el tipo. Las releases viven en GitHub: fuera de alcance."""
+    """Censo del árbol: mide el tipo. Las releases viven en GitHub: fuera de alcance.
+
+    El árbol que se mide tiene que ser el que se publicó. Un workspace de
+    ``actions/checkout`` no lo es: repone ``refs/tags/<t>`` como etiqueta
+    **ligera** sobre el commit resuelto —medido el 28-Nov-2026: la ``v0.10.2``
+    anotada del remoto aparecía como ``commit`` en el runner—, así que dentro de
+    un flujo se mide el sujeto publicado con ``--slug`` (o se trae el objeto con
+    ``git fetch --force --no-tags origin +refs/tags/<t>:refs/tags/<t>``) y no
+    este lector sobre el checkout.
+    """
     informe = _informe(str(raiz))
     tope = raiz_del_arbol(raiz)
     if tope is None:
