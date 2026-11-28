@@ -1,0 +1,1222 @@
+{
+  "schema": "merge-lattice-governor/1",
+  "version": "0.10.3",
+  "repo": "/var/folders/4b/mh0dlws55t3b9q0s4qtn10q40000gq/T//mlg-rec.MvLJ5m/repo",
+  "base": "origin/master",
+  "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
+  "marco": "post-rebase: se promete sobre las ramas ya rebasadas al tronco; pre-rebase da 40 falsos seguros de 105",
+  "precondicion": {
+    "cumplida": false,
+    "ramas_rebasadas": 2,
+    "ramas": 46,
+    "atrasadas": {
+      "pr-398": 378,
+      "pr-459": 463,
+      "pr-745": 438,
+      "pr-828": 235,
+      "pr-869": 420,
+      "pr-985": 438,
+      "pr-1063": 988,
+      "pr-1096": 68,
+      "pr-1134": 641,
+      "pr-1190": 213,
+      "pr-1267": 565,
+      "pr-1275": 813,
+      "pr-1421": 654,
+      "pr-1473": 570,
+      "pr-1487": 565,
+      "pr-1490": 561,
+      "pr-1494": 561,
+      "pr-1498": 68,
+      "pr-1521": 78,
+      "pr-1553": 463,
+      "pr-1554": 394,
+      "pr-1563": 180,
+      "pr-1610": 436,
+      "pr-1631": 366,
+      "pr-1643": 68,
+      "pr-1673": 180,
+      "pr-1683": 352,
+      "pr-1719": 120,
+      "pr-1726": 289,
+      "pr-1827": 10,
+      "pr-1844": 170,
+      "pr-1847": 168,
+      "pr-1881": 137,
+      "pr-1901": 120,
+      "pr-1918": 110,
+      "pr-1934": 83,
+      "pr-1941": 83,
+      "pr-1952": 70,
+      "pr-1977": 47,
+      "pr-1981": 47,
+      "pr-1983": 47,
+      "pr-1989": 47,
+      "pr-1992": 47,
+      "pr-2028": 2
+    }
+  },
+  "ramas": [
+    "pr-398",
+    "pr-459",
+    "pr-745",
+    "pr-828",
+    "pr-869",
+    "pr-985",
+    "pr-1063",
+    "pr-1096",
+    "pr-1115",
+    "pr-1134",
+    "pr-1190",
+    "pr-1267",
+    "pr-1275",
+    "pr-1421",
+    "pr-1473",
+    "pr-1487",
+    "pr-1490",
+    "pr-1494",
+    "pr-1498",
+    "pr-1521",
+    "pr-1553",
+    "pr-1554",
+    "pr-1563",
+    "pr-1610",
+    "pr-1631",
+    "pr-1643",
+    "pr-1673",
+    "pr-1683",
+    "pr-1719",
+    "pr-1726",
+    "pr-1827",
+    "pr-1844",
+    "pr-1847",
+    "pr-1881",
+    "pr-1901",
+    "pr-1918",
+    "pr-1934",
+    "pr-1941",
+    "pr-1952",
+    "pr-1977",
+    "pr-1981",
+    "pr-1983",
+    "pr-1988",
+    "pr-1989",
+    "pr-1992",
+    "pr-2028"
+  ],
+  "pares": {
+    "total": 1035,
+    "seguros": 823,
+    "no_seguros": 212
+  },
+  "lotes": [
+    [
+      "pr-1521",
+      "pr-1726",
+      "pr-1827",
+      "pr-1981",
+      "pr-2028",
+      "pr-398"
+    ],
+    [
+      "pr-1096",
+      "pr-1275",
+      "pr-1473",
+      "pr-1487",
+      "pr-1553",
+      "pr-1643",
+      "pr-1918",
+      "pr-1992",
+      "pr-745"
+    ],
+    [
+      "pr-1490",
+      "pr-1494",
+      "pr-1498",
+      "pr-1673",
+      "pr-1977"
+    ],
+    [
+      "pr-1063",
+      "pr-1983",
+      "pr-828"
+    ],
+    [
+      "pr-1115",
+      "pr-1610",
+      "pr-1881",
+      "pr-1988"
+    ],
+    [
+      "pr-1134",
+      "pr-1421",
+      "pr-1847",
+      "pr-1952"
+    ],
+    [
+      "pr-1267",
+      "pr-1844",
+      "pr-1901",
+      "pr-1989"
+    ],
+    [
+      "pr-1941",
+      "pr-869",
+      "pr-985"
+    ],
+    [
+      "pr-1190"
+    ],
+    [
+      "pr-1554"
+    ],
+    [
+      "pr-1563"
+    ],
+    [
+      "pr-1631"
+    ],
+    [
+      "pr-1683"
+    ],
+    [
+      "pr-1719"
+    ],
+    [
+      "pr-1934"
+    ],
+    [
+      "pr-459"
+    ]
+  ],
+  "numero_de_lotes": 16,
+  "cota_inferior": 16,
+  "minimo_probado": true,
+  "soportes": {
+    "pr-398": [
+      "docs/tutorial/parameter-types/enum.md",
+      "docs_src/parameter_types/enum/tutorial005.py",
+      "docs_src/parameter_types/enum/tutorial005_an.py",
+      "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial005.py",
+      "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial005_an.py"
+    ],
+    "pr-459": [
+      "docs/tutorial/multiple-values/multiple-options-with-multiple-values.md",
+      "docs_src/multiple_values/multiple_options_with_multiple_values/tutorial001_an_py310.py",
+      "docs_src/multiple_values/multiple_options_with_multiple_values/tutorial001_py310.py",
+      "mkdocs.yml",
+      "pyproject.toml",
+      "tests/test_tutorial/test_multiple_values/test_multiple_options_with_multiple_values/__init__.py",
+      "tests/test_tutorial/test_multiple_values/test_multiple_options_with_multiple_values/test_tutorial001.py",
+      "typer/main.py"
+    ],
+    "pr-745": [
+      "docs/tutorial/parameter-types/enum.md",
+      "docs_src/parameter_types/enum/tutorial001_py311.py",
+      "docs_src/parameter_types/enum/tutorial002_an_py311.py",
+      "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial001.py",
+      "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial002.py",
+      "tests/utils.py"
+    ],
+    "pr-828": [
+      "tests/assets/cli/multi_app.py",
+      "tests/assets/cli/multiapp-docs-norich.md",
+      "tests/assets/cli/multiapp-docs-title.md",
+      "tests/assets/cli/multiapp-docs.md",
+      "tests/test_cli/test_doc.py",
+      "typer/cli.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-869": [
+      "tests/assets/cli/import_other.py",
+      "tests/assets/cli/imported_by_other.py",
+      "tests/assets/cli/subdir/imported_nested.py",
+      "tests/test_cli/test_import_other.py",
+      "typer/cli.py"
+    ],
+    "pr-985": [
+      "docs/tutorial/parameter-types/dict.md",
+      "docs_src/parameter_types/dict/__init__.py",
+      "docs_src/parameter_types/dict/tutorial001.py",
+      "docs_src/parameter_types/dict/tutorial001_an.py",
+      "mkdocs.yml",
+      "tests/test_others.py",
+      "tests/test_tutorial/test_parameter_types/test_dict/__init__.py",
+      "tests/test_tutorial/test_parameter_types/test_dict/test_tutorial001.py",
+      "tests/test_tutorial/test_parameter_types/test_dict/test_tutorial001_an.py",
+      "typer/main.py",
+      "typer/models.py"
+    ],
+    "pr-1063": [
+      "docs/tutorial/options/optional_value.md",
+      "docs_src/options/optional_value/tutorial001.py",
+      "docs_src/options/optional_value/tutorial001_an.py",
+      "mkdocs.yml",
+      "tests/test_type_conversion.py",
+      "typer/core.py",
+      "typer/main.py"
+    ],
+    "pr-1096": [
+      "docs/tutorial/commands/help.md",
+      "docs_src/commands/help/tutorial009_py310.py",
+      "tests/test_tutorial/test_commands/test_help/test_tutorial009.py",
+      "typer/core.py",
+      "typer/main.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-1115": [
+      "tests/assets/subcommand_tree.py",
+      "tests/test_command_tree.py",
+      "typer/command_tree.py",
+      "typer/main.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-1134": [
+      "tests/test_others.py",
+      "tests/test_tutorial/test_options_autocompletion/test_tutorial008.py",
+      "tests/test_tutorial/test_options_autocompletion/test_tutorial008_an.py",
+      "tests/test_tutorial/test_options_autocompletion/test_tutorial009.py",
+      "tests/test_tutorial/test_options_autocompletion/test_tutorial009_an.py",
+      "typer/_completion_classes.py",
+      "typer/main.py"
+    ],
+    "pr-1190": [
+      "docs/tutorial/parameter-types/bytes.md",
+      "docs_src/parameter_types/bytes/__init__.py",
+      "docs_src/parameter_types/bytes/tutorial001.py",
+      "docs_src/parameter_types/bytes/tutorial002.py",
+      "docs_src/parameter_types/bytes/tutorial003.py",
+      "examples/bytes_encoding_example.py",
+      "examples/bytes_type_example.py",
+      "mkdocs.yml",
+      "tests/test_bytes_encoding.py",
+      "tests/test_bytes_type.py",
+      "tests/test_tutorial/test_parameter_types/test_bytes/__init__.py",
+      "tests/test_tutorial/test_parameter_types/test_bytes/test_tutorial001.py",
+      "tests/test_tutorial/test_parameter_types/test_bytes/test_tutorial002.py",
+      "tests/test_tutorial/test_parameter_types/test_bytes/test_tutorial003.py",
+      "typer/main.py"
+    ],
+    "pr-1267": [
+      "tests/test_ambiguous_params.py",
+      "typer/main.py",
+      "typer/models.py",
+      "typer/utils.py"
+    ],
+    "pr-1275": [
+      "docs/tutorial/typer-command.md",
+      "tests/test_cli/test_multi_func.py",
+      "typer/cli.py"
+    ],
+    "pr-1421": [
+      "typer/rich_utils.py"
+    ],
+    "pr-1473": [
+      "typer/testing.py"
+    ],
+    "pr-1487": [
+      "tests/test_shell_completion_abort_exit.py",
+      "typer/completion.py"
+    ],
+    "pr-1490": [
+      "typer/core.py"
+    ],
+    "pr-1494": [
+      "typer/cli.py"
+    ],
+    "pr-1498": [
+      "docs/tutorial/exceptions.md",
+      "docs_src/exceptions/tutorial005_py310.py",
+      "tests/test_tutorial/test_exceptions/test_tutorial005.py",
+      "typer/main.py",
+      "typer/models.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-1521": [
+      "docs/tutorial/testing.md"
+    ],
+    "pr-1553": [
+      "tests/test_completion/test_completion_install.py",
+      "typer/_completion_shared.py"
+    ],
+    "pr-1554": [
+      "tests/test_type_conversion.py",
+      "typer/main.py"
+    ],
+    "pr-1563": [
+      "tests/test_type_conversion.py",
+      "typer/main.py"
+    ],
+    "pr-1610": [
+      "typer/core.py",
+      "typer/models.py",
+      "typer/params.py"
+    ],
+    "pr-1631": [
+      "tests/test_single_command_callback.py",
+      "typer/main.py"
+    ],
+    "pr-1643": [
+      "tests/test_completion/test_sanitization.py",
+      "typer/_completion_classes.py"
+    ],
+    "pr-1673": [
+      "tests/test_completion/path_typergroup_example.py",
+      "tests/test_completion/test_completion_path.py",
+      "typer/_completion_classes.py"
+    ],
+    "pr-1683": [
+      "tests/test_type_conversion.py",
+      "typer/main.py"
+    ],
+    "pr-1719": [
+      "tests/test_type_conversion.py",
+      "typer/main.py"
+    ],
+    "pr-1726": [
+      "docs/tutorial/parameter-types/bool.md"
+    ],
+    "pr-1827": [
+      "tests/test_tutorial/test_subcommands/test_tutorial001.py",
+      "tests/test_tutorial/test_subcommands/test_tutorial003.py",
+      "tests/test_types_file.py"
+    ],
+    "pr-1844": [
+      "tests/test_rich_markup_mode.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-1847": [
+      "typer/core.py"
+    ],
+    "pr-1881": [
+      "tests/test_cli/test_doc.py",
+      "typer/cli.py"
+    ],
+    "pr-1901": [
+      "tests/test_suggest_commands.py",
+      "typer/core.py"
+    ],
+    "pr-1918": [
+      "tests/test_atomic_file.py",
+      "typer/_click/_compat.py",
+      "typer/_click/types.py",
+      "typer/_click/utils.py"
+    ],
+    "pr-1934": [
+      "tests/test_deprecation.py",
+      "typer/main.py"
+    ],
+    "pr-1941": [
+      "tests/test_rich_utils.py",
+      "typer/rich_utils.py"
+    ],
+    "pr-1952": [
+      "tests/assets/cli/func_other_name_with_import.py",
+      "tests/assets/cli/multi_app_any_name.py",
+      "tests/test_cli/test_app_order.py",
+      "typer/cli.py"
+    ],
+    "pr-1977": [
+      "tests/test_termui.py",
+      "typer/testing.py"
+    ],
+    "pr-1981": [
+      "docs/contributing.md",
+      "scripts/docker/Dockerfile"
+    ],
+    "pr-1983": [
+      "tests/test_completion/test_completion_bash_version.py",
+      "typer/_completion_classes.py"
+    ],
+    "pr-1988": [
+      "tests/test_completion/test_sanitization.py",
+      "typer/_completion_classes.py"
+    ],
+    "pr-1989": [
+      "tests/assets/cli/hidden_app.py",
+      "tests/test_cli/test_doc.py",
+      "typer/cli.py"
+    ],
+    "pr-1992": [
+      "tests/test_types_file.py"
+    ],
+    "pr-2028": [
+      "tests/test_lazy_imports.py",
+      "typer/__init__.py",
+      "typer/_adapters.py",
+      "typer/_click/__init__.py",
+      "typer/_click/_compat.py",
+      "typer/_click/_termui_impl.py",
+      "typer/_click/_textwrap.py",
+      "typer/_click/_winconsole.py",
+      "typer/_click/core.py",
+      "typer/_click/decorators.py",
+      "typer/_click/exceptions.py",
+      "typer/_click/formatting.py",
+      "typer/_click/parser.py",
+      "typer/_click/shell_completion.py",
+      "typer/_click/termui.py",
+      "typer/_click/utils.py",
+      "typer/_coercion.py",
+      "typer/_completion_classes.py",
+      "typer/_completion_shared.py",
+      "typer/_display.py",
+      "typer/_param_types.py",
+      "typer/_typing.py",
+      "typer/cli.py",
+      "typer/completion.py",
+      "typer/core.py",
+      "typer/main.py",
+      "typer/models.py",
+      "typer/params.py",
+      "typer/rich_utils.py",
+      "typer/testing.py",
+      "typer/utils.py"
+    ]
+  },
+  "prescripcion": [
+    {
+      "ref": "pr-398",
+      "atras": 378,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/tutorial/parameter-types/enum.md"
+      ],
+      "riesgos": [
+        "docs/tutorial/parameter-types/enum.md"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-459",
+      "atras": 463,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "pyproject.toml",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "mkdocs.yml",
+        "pyproject.toml",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "mkdocs.yml",
+        "pyproject.toml",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-745",
+      "atras": 438,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "docs/tutorial/parameter-types/enum.md",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial001.py",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial002.py"
+      ],
+      "clases_comunes": [
+        "docs/tutorial/parameter-types/enum.md",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial001.py",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial002.py",
+        "tests/utils.py"
+      ],
+      "riesgos": [
+        "docs/tutorial/parameter-types/enum.md",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial001.py",
+        "tests/test_tutorial/test_parameter_types/test_enum/test_tutorial002.py",
+        "tests/utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-828",
+      "atras": 235,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/rich_utils.py"
+      ],
+      "clases_comunes": [
+        "tests/assets/cli/multiapp-docs-title.md",
+        "tests/assets/cli/multiapp-docs.md",
+        "typer/cli.py",
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "tests/assets/cli/multiapp-docs-title.md",
+        "tests/assets/cli/multiapp-docs.md",
+        "typer/cli.py",
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-869",
+      "atras": 420,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/cli.py"
+      ],
+      "riesgos": [
+        "typer/cli.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-985",
+      "atras": 438,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_others.py",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "mkdocs.yml",
+        "tests/test_others.py",
+        "typer/main.py",
+        "typer/models.py"
+      ],
+      "riesgos": [
+        "mkdocs.yml",
+        "tests/test_others.py",
+        "typer/main.py",
+        "typer/models.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1063",
+      "atras": 988,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_type_conversion.py",
+        "typer/core.py",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "mkdocs.yml",
+        "tests/test_type_conversion.py",
+        "typer/core.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "mkdocs.yml",
+        "tests/test_type_conversion.py",
+        "typer/core.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1096",
+      "atras": 68,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/tutorial/commands/help.md",
+        "typer/core.py",
+        "typer/main.py",
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "docs/tutorial/commands/help.md",
+        "typer/core.py",
+        "typer/main.py",
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1115",
+      "atras": 0,
+      "estado": "AL_DIA",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1134",
+      "atras": 641,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial008_an.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial009_an.py"
+      ],
+      "clases_comunes": [
+        "tests/test_others.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial008.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial008_an.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial009.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial009_an.py",
+        "typer/_completion_classes.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "tests/test_others.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial008.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial008_an.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial009.py",
+        "tests/test_tutorial/test_options_autocompletion/test_tutorial009_an.py",
+        "typer/_completion_classes.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1190",
+      "atras": 213,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "mkdocs.yml",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "mkdocs.yml",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1267",
+      "atras": 565,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/main.py",
+        "typer/models.py",
+        "typer/utils.py"
+      ],
+      "riesgos": [
+        "typer/main.py",
+        "typer/models.py",
+        "typer/utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1275",
+      "atras": 813,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/tutorial/typer-command.md",
+        "typer/cli.py"
+      ],
+      "riesgos": [
+        "docs/tutorial/typer-command.md",
+        "typer/cli.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1421",
+      "atras": 654,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/rich_utils.py"
+      ],
+      "clases_comunes": [
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1473",
+      "atras": 570,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/testing.py"
+      ],
+      "clases_comunes": [
+        "typer/testing.py"
+      ],
+      "riesgos": [
+        "typer/testing.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1487",
+      "atras": 565,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/completion.py"
+      ],
+      "clases_comunes": [
+        "typer/completion.py"
+      ],
+      "riesgos": [
+        "typer/completion.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1490",
+      "atras": 561,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/core.py"
+      ],
+      "riesgos": [
+        "typer/core.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1494",
+      "atras": 561,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/cli.py"
+      ],
+      "riesgos": [
+        "typer/cli.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1498",
+      "atras": 68,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/main.py",
+        "typer/models.py"
+      ],
+      "clases_comunes": [
+        "docs/tutorial/exceptions.md",
+        "typer/main.py",
+        "typer/models.py",
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "docs/tutorial/exceptions.md",
+        "typer/main.py",
+        "typer/models.py",
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1521",
+      "atras": 78,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/tutorial/testing.md"
+      ],
+      "riesgos": [
+        "docs/tutorial/testing.md"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1553",
+      "atras": 463,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "tests/test_completion/test_completion_install.py",
+        "typer/_completion_shared.py"
+      ],
+      "riesgos": [
+        "tests/test_completion/test_completion_install.py",
+        "typer/_completion_shared.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1554",
+      "atras": 394,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1563",
+      "atras": 180,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1610",
+      "atras": 436,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/params.py"
+      ],
+      "clases_comunes": [
+        "typer/core.py",
+        "typer/models.py",
+        "typer/params.py"
+      ],
+      "riesgos": [
+        "typer/core.py",
+        "typer/models.py",
+        "typer/params.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1631",
+      "atras": 366,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1643",
+      "atras": 68,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "tests/test_completion/test_sanitization.py",
+        "typer/_completion_classes.py"
+      ],
+      "merges": 2
+    },
+    {
+      "ref": "pr-1673",
+      "atras": 180,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "tests/test_completion/path_typergroup_example.py",
+        "tests/test_completion/test_completion_path.py",
+        "typer/_completion_classes.py"
+      ],
+      "merges": 2
+    },
+    {
+      "ref": "pr-1683",
+      "atras": 352,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1719",
+      "atras": 120,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "clases_comunes": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "tests/test_type_conversion.py",
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1726",
+      "atras": 289,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/tutorial/parameter-types/bool.md"
+      ],
+      "riesgos": [
+        "docs/tutorial/parameter-types/bool.md"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1827",
+      "atras": 10,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1844",
+      "atras": 170,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_rich_markup_mode.py"
+      ],
+      "clases_comunes": [
+        "tests/test_rich_markup_mode.py",
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "tests/test_rich_markup_mode.py",
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1847",
+      "atras": 168,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/core.py"
+      ],
+      "riesgos": [
+        "typer/core.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1881",
+      "atras": 137,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/cli.py"
+      ],
+      "riesgos": [
+        "typer/cli.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1901",
+      "atras": 120,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/core.py"
+      ],
+      "riesgos": [
+        "typer/core.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1918",
+      "atras": 110,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typer/_click/types.py"
+      ],
+      "clases_comunes": [
+        "typer/_click/_compat.py",
+        "typer/_click/types.py",
+        "typer/_click/utils.py"
+      ],
+      "riesgos": [
+        "typer/_click/_compat.py",
+        "typer/_click/types.py",
+        "typer/_click/utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1934",
+      "atras": 83,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/main.py"
+      ],
+      "riesgos": [
+        "typer/main.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1941",
+      "atras": 83,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "typer/rich_utils.py"
+      ],
+      "riesgos": [
+        "typer/rich_utils.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1952",
+      "atras": 70,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1977",
+      "atras": 47,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "tests/test_termui.py",
+        "typer/testing.py"
+      ],
+      "riesgos": [
+        "tests/test_termui.py",
+        "typer/testing.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1981",
+      "atras": 47,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1983",
+      "atras": 47,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1988",
+      "atras": 0,
+      "estado": "AL_DIA",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1989",
+      "atras": 47,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1992",
+      "atras": 47,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2028",
+      "atras": 2,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    }
+  ],
+  "particion": {
+    "REBASE_LIMPIO": 26,
+    "BLOQUEADO_POR_TRONCO": 18,
+    "NO_MEDIDO": 0,
+    "AL_DIA": 2,
+    "SIN_TRABAJO": 0
+  }
+}

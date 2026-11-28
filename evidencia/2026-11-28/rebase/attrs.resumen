@@ -1,0 +1,4 @@
+RESUMEN · python-attrs/attrs · ramas=42 · oraculo_limpio=37 · real_limpio=34 · acuerdo_oraculo=39/42 · acuerdo_instrumento=39/42
+particion del instrumento: {'REBASE_LIMPIO': 37, 'BLOQUEADO_POR_TRONCO': 5, 'NO_MEDIDO': 0, 'AL_DIA': 0, 'SIN_TRABAJO': 0}
+falsas_limpias (oráculo limpio, el rebase choca): ['pr-1429', 'pr-1488', 'pr-1652']
+falsos_rojos (oráculo choca, el rebase pasa): ninguno

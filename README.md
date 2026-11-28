@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —198 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —204 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.2
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.3
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,13 +22,13 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.2/merge_lattice_governor-0.10.2-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.2/merge_lattice_governor-0.10.2-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.3/merge_lattice_governor-0.10.3-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.3/merge_lattice_governor-0.10.3-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.2` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.3` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
@@ -40,7 +40,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.2
+    rev: v0.10.3
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.3
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -80,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.3
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.2`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.3`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -96,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.2
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.3
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -293,8 +293,10 @@ pareja: **0 rutas en 8 de las 15 ramas** y **1–6 en las otras 7**, con
 
 ## Prescripción: el acto, antes de ejecutarlo (`--prescribir`)
 
-La atribución dice *cuándo* el acto es rebasar. `--prescribir` lo publica rama a rama y sin
-leer un solo blob —dos `git diff` y un `rev-list` por rama—:
+La atribución dice *cuándo* el acto es rebasar. `--prescribir` lo publica rama a rama en dos
+capas que no dicen lo mismo: la **cota de clases** —dos `git diff` y un `rev-list` por rama,
+sin leer un solo blob— y la **partición medida** —una fusión de tres vías con el tronco por
+rama—. Los cinco estados de abajo son la cota:
 
 | estado | significado |
 |---|---|
@@ -340,6 +342,57 @@ Sobre la cola de 15 PRs del 27-Nov-2026 (tronco `34ee1d2c8`): **7 `AL_DIA` · 1
 (`orquestador-video` con 20 archivos en juego, el resto 1–2). No cambia el RC: es el acto,
 no el veredicto.
 
+### La partición medida: `REBASE_LIMPIO` no es `REBASAR_LIBRE`
+
+La cota tenía un techo que no era de implementación. Sobre **118 ramas abiertas de tres colas
+públicas** (28-Nov-2026) acertaba **73**; la partición medida —una `git merge-tree
+--write-tree` por rama contra el tronco, la misma que atribuye los conflictos de la matriz—
+acertó **107 (90,7 %)**, y su lado bloqueado no falló ni una vez:
+
+| cola | ramas | fusión limpia | `git rebase` limpio | acuerdo | falsas limpias | falsos rojos |
+|---|---|---|---|---|---|---|
+| `tiangolo/typer` | 46 | 28 | 25 | 43 | 3 | **0** |
+| `encode/starlette` | 30 | 17 | 12 | 25 | 5 | **0** |
+| `python-attrs/attrs` | 42 | 37 | 34 | 39 | 3 | **0** |
+| **total** | **118** | **82** | **71** | **107** | **11** | **0** |
+
+En la cola del corpus (13 PRs abiertos, tronco `e0c8f38c`) las 13 salieron bloqueadas y las
+13 chocaron al rebasar de verdad: **49 de 49 en el lado bloqueado**, sin un falso rojo.
+
+**Por qué la falsa limpia existe, y por qué no se cierra con este oráculo:** `git merge-tree`
+funde dos árboles; `git rebase` **reaplica commit a commit**. Una serie donde cada commit choca
+por separado puede fundirse limpia en conjunto — y dos de las once falsas limpias guardan un
+merge interno, donde el replay re-ejecuta una resolución que el árbol no guarda. Por eso el
+veredicto se publica en la dirección que sí es exacta: la lista de bloqueadas. `REBASE_LIMPIO`
+**filtra** —separa el 31 % bloqueado sin fallar una sola vez, y de las que declara libres falla
+13 de cada 100 al rebasarse de verdad—; **no promete**.
+
+```console
+$ merge-lattice-governor --repo /tmp/cola --base origin/main --prescribir --sin-plan --ref origin/pr/1858
+PRESCRIPCIÓN · el acto que pide cada rama (fusión de tres vías contra el tronco)
+  REBASE_LIMPIO 16 · BLOQUEADO_POR_TRONCO 13 · NO_MEDIDO 0 · AL_DIA 1 · SIN_TRABAJO 0
+  cota de clases: REBASAR_LIBRE 4 · REBASAR_CON_RIESGO 22 · REBASAR_CON_MERGE_INTERNO 3
+  · <ref>  atrás <n>  BLOQUEADO_POR_TRONCO: <k> archivo(s) chocan contra el tronco
+      <ruta que choca contra el tronco>
+  · <ref>  atrás <n>  REBASE_LIMPIO: la fusión con el tronco no choca, aunque <k> clase(s)
+      común(es) lo dejaban abierto
+```
+
+Coste medido sobre las 30 ramas de `encode/starlette`, un solo hilo: **35,0 s con la fusión y
+13,0 s con `--sin-friccion`** — 0,73 s por rama. Se paga una vez y se ahorra el rebase que iba
+a fallar. `--sin-friccion` la apaga: entonces **ninguna** rama se declara limpia y la partición
+publica `NO_MEDIDO` con su conteo, porque no medir no es cero.
+
+Límites declarados: la fusión no aplica `.gitattributes` merge drivers, así que el veredicto es
+el del merge genérico (una ruta que decide un driver viaja aparte en `drivers()`); y **necesita
+blobs**, así que el clon parcial `--filter=blob:none` de «Primer minuto» sirve para `--lotes`
+pero no para esto: ahí `merge-tree` no puede leer y el proceso para con `RC 2` y su remedio
+declarado —un clon sin `--filter`—, en vez de publicar una limpia que no midió.
+
+El kit que recalcula estas cifras —el instrumento, un TSV por cola con las 118 ramas y su doble
+veredicto, las once falsas limpias nombradas y los recibos `--json`— está en
+[`evidencia/2026-11-28/rebase/`](evidencia/2026-11-28/rebase/README.md), sin red y sin ZIP.
+
 ```console
 $ merge-lattice-governor --base origin/main --prescribir --sin-plan --ref origen/rama-a --json
 ```
@@ -349,7 +402,7 @@ cuerpo: una rama que ya está en el tronco no es una rama de la cola, y listarla
 era lo que hacía parecer que la cola tenía 275 miembros.
 
 ```console
-$ merge-lattice-governor --base origin/main --prescribir
+$ merge-lattice-governor --base origin/main --prescribir --sin-friccion
 PRESCRIPCIÓN · el acto que pide cada rama (clases de rename, lectura pura)
   AL_DIA 7 · REBASAR_LIBRE 2 · REBASAR_CON_RIESGO 53
   SIN_TRABAJO 213: sus commits ya están en el tronco, no piden aterrizaje ni rebase
@@ -364,6 +417,10 @@ PRESCRIPCIÓN · el acto que pide cada rama (clases de rename, lectura pura)
   cota superior: 0 clases comunes e historia lineal ⇒ rebase sin conflicto textual;
   con clases, la lista es lo que puede chocar, no lo que chocará
 ```
+
+Sin la fusión (`--sin-friccion`) la salida vuelve a la cota y el título lo dice; con ella, cada
+rama cae en `REBASE_LIMPIO` o `BLOQUEADO_POR_TRONCO` y el nombre viejo sigue a la vista como
+`cota de clases`, para que las dos capas se puedan contrastar en la misma pantalla.
 
 El agregado y la línea `SIN_TRABAJO` son los medidos sobre la cola del 28-Nov-2026; las filas
 por rama van con marcadores porque son 62.
@@ -739,7 +796,8 @@ necesita saber en cuál está para leerlo:
 | `soportes` | objeto | sólo en `--lotes`: `ref → archivos` del delta, `[]` es medida |
 | `cota_inferior` | entero | sólo en `--lotes`: `ω(G) ≥ max_archivo |{ramas}|`, exacta y gratis |
 | `minimo_probado` | booleano | sólo en `--lotes`: `true` = la voraz alcanzó la cota, el número de lotes es mínimo |
-| `prescripcion` | lista u `null` | el acto por rama `{ref, atras, estado, clases_comunes[], riesgos[], merges}`; en `REBASAR_CON_MERGE_INTERNO` las clases comunes son `[]` y `riesgos` publica lo que la rama toca, porque no hay prueba que dar; `null` = no pedido con `--prescribir`, `[]` no ocurre (siempre hay al menos una rama) |
+| `prescripcion` | lista u `null` | el acto por rama `{ref, atras, estado, clases_comunes[], riesgos[], merges, bloqueada, chocan[]}`; `chocan` son las rutas que la fusión de tres vías con el tronco encuentra en conflicto (`[]` medido y limpio, `null` no medido con `--sin-friccion`) y `bloqueada` es `true`/`false`/`null` con la misma regla, nunca `false` por no haber mirado; en `REBASAR_CON_MERGE_INTERNO` las clases comunes son `[]` y `riesgos` publica lo que la rama toca, porque no hay prueba que dar; `null` = no pedido con `--prescribir`, `[]` no ocurre (siempre hay al menos una rama) |
+| `particion` | objeto | los conteos de la partición medida —`REBASE_LIMPIO`, `BLOQUEADO_POR_TRONCO`, `NO_MEDIDO`, `AL_DIA`, `SIN_TRABAJO`— tal como los publica el texto: una cifra que el consumidor no tiene que recalcular sumando la lista |
 | `duplicados` | objeto | `duplicados_identicos` (pares de `def`) y `parejas_con_duplicados_identicos` (pares de ramas): dos unidades, dos claves |
 | `idempotentes` | objeto | `rutas_idempotentes` (rutas) y `parejas_idempotentes` (pares de ramas): dos unidades, dos claves |
 | `ilegibles` | lista de rutas | agregado por ruta; `[]` es medida, no ausencia |
@@ -758,7 +816,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.2
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.3
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -992,10 +1050,10 @@ Como compuerta de otro repositorio, en tres líneas:
 ```yaml
 jobs:
   etiquetas:
-    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.2
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.3
 ```
 
-Ese `@v0.10.2` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+Ese `@v0.10.3` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
 etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias

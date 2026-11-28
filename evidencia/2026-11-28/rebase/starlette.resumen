@@ -1,0 +1,4 @@
+RESUMEN · encode/starlette · ramas=30 · oraculo_limpio=17 · real_limpio=12 · acuerdo_oraculo=25/30 · acuerdo_instrumento=25/30
+particion del instrumento: {'REBASE_LIMPIO': 16, 'BLOQUEADO_POR_TRONCO': 13, 'NO_MEDIDO': 0, 'AL_DIA': 1, 'SIN_TRABAJO': 0}
+falsas_limpias (oráculo limpio, el rebase choca): ['pr-2176', 'pr-3341', 'pr-3451', 'pr-3511', 'pr-3698']
+falsos_rojos (oráculo choca, el rebase pasa): ninguno
