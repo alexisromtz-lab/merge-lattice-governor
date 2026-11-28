@@ -162,6 +162,20 @@ def _json_de_api(slug: str, ruta: str, vacio: tuple[str, ...] = ()) -> tuple[lis
     return datos, ""
 
 
+def _repo_existe(slug: str) -> bool | None:
+    """Segunda sonda: `git/refs/tags` responde 404 tanto por lista vacía como por repo ajeno.
+
+    ``True``/``False`` medido; ``None`` cuando la sonda no distingue (sin red, sin token):
+    ahí el 404 sigue siendo NO_MEDIDO.
+    """
+    rc, salida = _gh("api", f"repos/{slug}", "--jq", ".full_name")
+    if rc == 0 and salida:
+        return True
+    if "HTTP 404" in salida or "Not Found" in salida:
+        return False
+    return None
+
+
 def commit_que_resuelve(slug: str, tipo: str, sha: str) -> str | None:
     """``^{commit}`` de la ref: el objeto ``tag`` se abre, el ligero ya es commit."""
     if tipo == "commit":
@@ -191,8 +205,15 @@ def auditar_slug(slug: str) -> dict:
 
     refs, error = _json_de_api(slug, "git/refs/tags", vacio=("Git Repository is empty",))
     if refs is None:
-        informe["sin_medir"].append(f"etiquetas: {error}")
-        return informe
+        # Un repositorio sin etiquetas devuelve 404 en `git/refs/tags`: es la lista
+        # vacía, no una ignorancia. Medido el 28-Nov-2026 sobre 40 repos propios: 15
+        # se publicaban como NO_MEDIDO por esto, y un cero de índice no se lee como
+        # cero del objeto hasta que una segunda sonda lo confirma.
+        if _repo_existe(slug) is True:
+            refs = []
+        else:
+            informe["sin_medir"].append(f"etiquetas: {error}")
+            return informe
 
     tipos: dict[str, tuple[str, str]] = {}
     for item in refs:

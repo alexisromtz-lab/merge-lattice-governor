@@ -114,7 +114,10 @@ class FormaDelFlujo(unittest.TestCase):
         self.texto = FLUJO.read_text(encoding="utf-8")
 
     def test_solo_dispara_en_etiquetas(self) -> None:
-        self.assertIn('tags: ["v*"]', self.texto)
+        # Una versión exacta publica. `v` y `v0` son alias ligeros del canal: moverlos
+        # no puede disparar un release (medido el 28-Nov-2026: dos rojos por alias).
+        self.assertIn('tags: ["v[0-9]+.[0-9]+.[0-9]+"]', self.texto)
+        self.assertNotIn('tags: ["v*"]', self.texto)
         self.assertNotIn("branches:", self.texto)
 
     def test_la_guarda_corre_antes_de_construir_y_subir(self) -> None:

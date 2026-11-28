@@ -197,6 +197,52 @@ class CensoDelArbol(unittest.TestCase):
         self.assertIn("NO_MEDIDO", salida)
 
 
+class NamespaceVacioNoEsIgnorancia(unittest.TestCase):
+    """`git/refs/tags` da 404 por lista vacía: sin segunda sonda se pierden 15 repos.
+
+    El lector no se ejercita con red: se sustituye `_gh` y se mide la frontera.
+    """
+
+    def setUp(self) -> None:
+        self._gh_original = CENSO._gh
+
+    def tearDown(self) -> None:
+        CENSO._gh = self._gh_original
+
+    def _api(self, respuestas: dict[str, tuple[int, str]]) -> None:
+        def _gh(*args: str) -> tuple[int, str]:
+            ruta = next((a for a in args if a.startswith("repos/")), "")
+            return respuestas.get(ruta, (1, "gh: Not Found (HTTP 404)"))
+
+        CENSO._gh = _gh
+
+    def test_un_repositorio_sin_etiquetas_es_un_cero_medido(self) -> None:
+        self._api({
+            "repos/o/vacio/git/refs/tags": (1, "gh: Not Found (HTTP 404)"),
+            "repos/o/vacio/releases": (0, "[]"),
+            "repos/o/vacio": (0, "o/vacio"),
+        })
+        informe = CENSO.auditar_slug("o/vacio")
+        self.assertEqual([], informe["sin_medir"])
+        self.assertEqual(0, informe["refs"])
+        self.assertEqual(0, CENSO.resumir([informe], False))
+
+    def test_un_repositorio_ajeno_sigue_siendo_no_medido(self) -> None:
+        self._api({"repos/o/fantasma/releases": (0, "[]")})
+        informe = CENSO.auditar_slug("o/fantasma")
+        self.assertTrue(informe["sin_medir"])
+        self.assertEqual(2, CENSO.resumir([informe], False))
+
+    def test_sin_red_el_404_no_se_degrada_a_cero(self) -> None:
+        self._api({
+            "repos/o/sordo/git/refs/tags": (1, "gh: Not Found (HTTP 404)"),
+            "repos/o/sordo": (1, "dial tcp: lookup api.github.com: no such host"),
+        })
+        informe = CENSO.auditar_slug("o/sordo")
+        self.assertTrue(informe["sin_medir"])
+        self.assertEqual(2, CENSO.resumir([informe], False))
+
+
 class FlujoReutilizable(unittest.TestCase):
     """La Action de tres líneas tiene que arrastrar las etiquetas y el lector."""
 
@@ -229,12 +275,6 @@ class FlujoReutilizable(unittest.TestCase):
         self.assertIn("GH_TOKEN: ${{ github.token }}", texto)
         # El árbol del runner no es el archivo publicado: medirlo mide al observador.
         self.assertNotIn("verificar_etiqueta.py --censo", texto)
-
-    def test_solo_una_version_exacta_publica(self) -> None:
-        """`v` y `v0` son alias del canal: moverlos no puede disparar un release."""
-        texto = PUBLICAR.read_text(encoding="utf-8")
-        self.assertIn('tags: ["v[0-9]+.[0-9]+.[0-9]+"]', texto)
-        self.assertNotIn('tags: ["v*"]', texto)
 
     def test_publicar_trae_el_objeto_antes_de_juzgarlo(self) -> None:
         """`actions/checkout` repone la etiqueta ligera; el fetch --force previo la real."""
