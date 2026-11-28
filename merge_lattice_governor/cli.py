@@ -63,7 +63,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--prescribir",
         action="store_true",
-        help="publica el acto de cada rama (rebasar libre / con riesgo) por clases de rename",
+        help="publica el acto de cada rama: la partición medida con la fusión de tres vías "
+        "(REBASE_LIMPIO / BLOQUEADO_POR_TRONCO) junto a la cota de clases de rename",
     )
     p.add_argument(
         "--copias",
@@ -85,7 +86,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--sin-friccion",
         action="store_true",
-        help="no mide el choque de cada rama con el tronco (una menos por rama atrasada)",
+        help="no mide el choque de cada rama con el tronco (una menos por rama atrasada); "
+        "sin esa medición ninguna rama se declara REBASE_LIMPIO ni BLOQUEADO_POR_TRONCO",
     )
     p.add_argument(
         "--ignorar-driver",
@@ -102,6 +104,18 @@ def _hilos(jobs: int) -> int:
     if jobs and jobs > 0:
         return jobs
     return max(1, min(8, os.cpu_count() or 1))
+
+
+def _fric(args) -> dict[str, tuple[str, ...]] | None:
+    """La fusión de tres vías de cada rama con el tronco: el oráculo del rebase.
+
+    Es el mismo lector que atribuye los conflictos de la matriz (``P.fricciones``):
+    un sujeto, una medición. ``None`` es «no medido» (``--sin-friccion``), nunca un
+    diccionario vacío, que se leería como «todas limpias».
+    """
+    if args.sin_friccion:
+        return None
+    return P.fricciones(args.repo, args.base, args.ref)
 
 
 def _intocables(ramas: list, matriz: list) -> dict[int, int]:
@@ -271,7 +285,13 @@ def _rama_json(rama: Rama, ratio: float, banda: float, *, con_masa: bool,
 
 
 def _prescripcion_json(prescripciones) -> list[dict] | None:
-    """``null`` es «no pedido», no «ninguna rama necesita acto»."""
+    """``null`` es «no pedido», no «ninguna rama necesita acto».
+
+    ``chocan`` sigue la regla de ``friccion_con_tronco``: ``[]`` es «medido y sin
+    choque» —la fusión de tres vías con el tronco no abre conflicto—, ``null`` es
+    «no medido», y entonces ``bloqueada`` también es ``null``. Una lista de rutas
+    es el conflicto medido, con sus archivos.
+    """
     if prescripciones is None:
         return None
     return [
@@ -279,12 +299,21 @@ def _prescripcion_json(prescripciones) -> list[dict] | None:
             "ref": p.ref,
             "atras": p.atras,
             "estado": p.estado,
+            "bloqueada": p.bloqueada,
+            "chocan": None if p.chocan is None else list(p.chocan),
             "clases_comunes": list(p.clases),
             "riesgos": list(p.riesgos),
             "merges": p.merges,
         }
         for p in prescripciones
     ]
+
+
+def _particion_json(prescripciones) -> dict | None:
+    """El reparto medido, en una sola fila: es lo que un cliente compra."""
+    if prescripciones is None:
+        return None
+    return B.particion(prescripciones)
 
 
 def _h0_json(h0: float | None) -> float | None:
@@ -376,6 +405,7 @@ def _carga_json(repo, base, ramas, matriz, plan, h0, ratio, banda, criterio,
         "holgura_inicial": round(h0, 4),
         "ley": {"banda_techo": banda, "ratio_linea_base": ratio},
         "prescripcion": _prescripcion_json(prescripcion),
+        "particion": _particion_json(prescripcion),
         "ramas": [_rama_json(r, ratio, banda, con_masa=True, fric=fric) for r in ramas],
         "parejas": _parejas_json(matriz),
         "ilegibles": _ilegibles(*(p.ilegibles for p in matriz)),
@@ -504,7 +534,7 @@ def _texto_sola(repo: str, base: str, ref: str, hallazgos: tuple[str, ...],
     return "\n".join(lineas)
 
 
-def _lotes_json(l: L.Lotes, args) -> dict:
+def _lotes_json(l: L.Lotes, args, prescripcion=None) -> dict:
     return {
         "schema": ESQUEMA,
         "version": __version__,
@@ -525,9 +555,8 @@ def _lotes_json(l: L.Lotes, args) -> dict:
         "cota_inferior": l.cota_inferior,
         "minimo_probado": l.exacto,
         "soportes": {ref: list(rutas) for ref, rutas in l.soportes.items()},
-        "prescripcion": _prescripcion_json(
-            B.prescribir(args.repo, args.base, args.ref, copias=args.copias) if args.prescribir else None
-        ),
+        "prescripcion": _prescripcion_json(prescripcion),
+        "particion": _particion_json(prescripcion),
     }
 
 
@@ -535,16 +564,20 @@ def _modo_lotes(args) -> int:
     try:
         resultado = L.lotes(args.repo, args.base, args.ref)
         oid = R.resolver(args.repo, args.base)[:8]
+        prescripcion = (
+            B.prescribir(args.repo, args.base, args.ref, copias=args.copias, fric=_fric(args))
+            if args.prescribir else None
+        )
     except R.ErrorGit as error:
         print(f"RC 2 · {error}", file=sys.stderr)
         return RC_ENTRADA
     if args.json:
-        print(json.dumps(_lotes_json(resultado, args), ensure_ascii=False, indent=2))
+        print(json.dumps(_lotes_json(resultado, args, prescripcion), ensure_ascii=False, indent=2))
     else:
         print(L.texto(resultado, args.base, oid))
-        if args.prescribir:
+        if prescripcion is not None:
             print()
-            print(B.texto(B.prescribir(args.repo, args.base, args.ref, copias=args.copias)))
+            print(B.texto(prescripcion))
     return RC_OK
 
 
@@ -583,18 +616,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.lotes:
         return _modo_lotes(args)
 
+    fric: dict[str, tuple[str, ...]] | None = None
+    if not args.sin_friccion and (not args.sin_parejas or args.prescribir):
+        try:
+            fric = _fric(args)
+        except R.ErrorGit as error:
+            print(f"RC 2 · {error}", file=sys.stderr)
+            return RC_ENTRADA
+
     try:
         ramas = _ramas(args.repo, args.base, args.ref, args.ratio, args.banda, con_masa=not args.sin_plan)
         pesos = _pesos(args.prioridad, ramas)
         prescripcion = (
-            B.prescribir(args.repo, args.base, args.ref, copias=args.copias) if args.prescribir else None
+            B.prescribir(args.repo, args.base, args.ref, copias=args.copias, fric=fric)
+            if args.prescribir else None
         )
     except (R.ErrorGit, ValueError) as error:
         print(f"RC 2 · {error}", file=sys.stderr)
         return RC_ENTRADA
 
     matriz: list[P.Pareja] = []
-    fric: dict[str, tuple[str, ...]] | None = None
     if not args.sin_parejas:
         try:
             matriz = P.matriz(
@@ -603,8 +644,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 driver=not args.ignorar_driver,
                 jobs=_hilos(args.jobs),
             )
-            if not args.sin_friccion:
-                fric = P.fricciones(args.repo, args.base, args.ref)
+            if fric is not None:
                 matriz = P.anotar(matriz, fric)
         except R.ErrorGit as error:
             print(f"RC 2 · {error}", file=sys.stderr)
@@ -627,6 +667,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "holgura_inicial": _h0_json(args.holgura_inicial),
                     "ley": {"banda_techo": args.banda, "ratio_linea_base": args.ratio},
                     "prescripcion": _prescripcion_json(prescripcion),
+                    "particion": _particion_json(prescripcion),
                     "ramas": [
                         _rama_json(r, args.ratio, args.banda, con_masa=False, fric=fric)
                         for r in ramas
@@ -668,6 +709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "holgura_inicial": _h0_json(args.holgura_inicial),
                     "ley": {"banda_techo": args.banda, "ratio_linea_base": args.ratio},
                     "prescripcion": _prescripcion_json(prescripcion),
+                    "particion": _particion_json(prescripcion),
                     "ramas": [
                         _rama_json(r, args.ratio, args.banda, con_masa=False, fric=fric)
                         for r in ramas

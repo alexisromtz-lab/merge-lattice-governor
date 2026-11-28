@@ -1,0 +1,4 @@
+RESUMEN · tiangolo/typer · ramas=46 · oraculo_limpio=28 · real_limpio=25 · acuerdo_oraculo=43/46 · acuerdo_instrumento=43/46
+particion del instrumento: {'REBASE_LIMPIO': 26, 'BLOQUEADO_POR_TRONCO': 18, 'NO_MEDIDO': 0, 'AL_DIA': 2, 'SIN_TRABAJO': 0}
+falsas_limpias (oráculo limpio, el rebase choca): ['pr-398', 'pr-1096', 'pr-1673']
+falsos_rojos (oráculo choca, el rebase pasa): ninguno

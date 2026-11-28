@@ -159,3 +159,11 @@ comprobado en los tres sujetos. `--tope N` y `--muestra N` se excluyen entre sí
 por orden, el segundo muestrea.
 
 Sin dependencias: `git` y Python 3.9+ (`escalera.py` necesita el paquete en `PYTHONPATH`).
+
+## El otro sujeto del mismo día: el oráculo del rebase
+
+Este directorio mide **parejas** (¿estas dos PRs chocan entre sí?). El mismo día, y sobre tres
+colas ajenas, se midió el **acto individual**: si la fusión de tres vías con el tronco dice «no
+choca», ¿se rebasa de verdad? Está en [`rebase/`](rebase/README.md): **118 ramas, 0 falsos rojos,
+11 falsas limpias de 82**. Son dos preguntas distintas sobre poblaciones distintas y no comparten
+tabla: aquí se ordena la cola, allí se decide qué rama está bloqueada por el tronco.

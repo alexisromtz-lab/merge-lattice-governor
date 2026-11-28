@@ -1,0 +1,914 @@
+{
+  "schema": "merge-lattice-governor/1",
+  "version": "0.10.3",
+  "repo": "/var/folders/4b/mh0dlws55t3b9q0s4qtn10q40000gq/T//mlg-rec.GTWXWM/repo",
+  "base": "origin/main",
+  "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
+  "marco": "post-rebase: se promete sobre las ramas ya rebasadas al tronco; pre-rebase da 40 falsos seguros de 105",
+  "precondicion": {
+    "cumplida": false,
+    "ramas_rebasadas": 1,
+    "ramas": 30,
+    "atrasadas": {
+      "pr-1858": 767,
+      "pr-2176": 75,
+      "pr-2403": 359,
+      "pr-2925": 202,
+      "pr-2937": 326,
+      "pr-2955": 317,
+      "pr-2986": 115,
+      "pr-3068": 264,
+      "pr-3190": 216,
+      "pr-3219": 202,
+      "pr-3240": 154,
+      "pr-3248": 202,
+      "pr-3339": 100,
+      "pr-3340": 148,
+      "pr-3341": 13,
+      "pr-3396": 145,
+      "pr-3451": 112,
+      "pr-3475": 100,
+      "pr-3490": 89,
+      "pr-3511": 2,
+      "pr-3521": 72,
+      "pr-3629": 41,
+      "pr-3685": 1,
+      "pr-3698": 2,
+      "pr-3730": 27,
+      "pr-3744": 12,
+      "pr-3762": 11,
+      "pr-3774": 4,
+      "pr-3784": 2
+    }
+  },
+  "ramas": [
+    "pr-1858",
+    "pr-2176",
+    "pr-2403",
+    "pr-2925",
+    "pr-2937",
+    "pr-2955",
+    "pr-2986",
+    "pr-3068",
+    "pr-3190",
+    "pr-3219",
+    "pr-3240",
+    "pr-3248",
+    "pr-3339",
+    "pr-3340",
+    "pr-3341",
+    "pr-3396",
+    "pr-3451",
+    "pr-3475",
+    "pr-3490",
+    "pr-3511",
+    "pr-3521",
+    "pr-3629",
+    "pr-3685",
+    "pr-3698",
+    "pr-3730",
+    "pr-3744",
+    "pr-3762",
+    "pr-3774",
+    "pr-3784",
+    "pr-3792"
+  ],
+  "pares": {
+    "total": 435,
+    "seguros": 357,
+    "no_seguros": 78
+  },
+  "lotes": [
+    [
+      "pr-2176",
+      "pr-2937",
+      "pr-3240",
+      "pr-3248",
+      "pr-3339",
+      "pr-3340"
+    ],
+    [
+      "pr-1858",
+      "pr-2403",
+      "pr-2955",
+      "pr-3341",
+      "pr-3521",
+      "pr-3698"
+    ],
+    [
+      "pr-3190",
+      "pr-3219",
+      "pr-3475",
+      "pr-3511",
+      "pr-3629",
+      "pr-3744"
+    ],
+    [
+      "pr-2925",
+      "pr-3685",
+      "pr-3730",
+      "pr-3762",
+      "pr-3784"
+    ],
+    [
+      "pr-2986",
+      "pr-3396",
+      "pr-3451",
+      "pr-3792"
+    ],
+    [
+      "pr-3068",
+      "pr-3490"
+    ],
+    [
+      "pr-3774"
+    ]
+  ],
+  "numero_de_lotes": 7,
+  "cota_inferior": 7,
+  "minimo_probado": true,
+  "soportes": {
+    "pr-1858": [
+      "starlette/datastructures.py",
+      "starlette/exceptions.py",
+      "starlette/middleware/trustedhost.py",
+      "starlette/requests.py",
+      "starlette/testclient.py",
+      "tests/test_applications.py"
+    ],
+    "pr-2176": [
+      "docs/background.md",
+      "docs/middleware.md",
+      "starlette/applications.py",
+      "starlette/middleware/background.py",
+      "starlette/middleware/base.py",
+      "starlette/responses.py",
+      "tests/middleware/test_background.py",
+      "tests/middleware/test_background_lifecycle.py",
+      "tests/middleware/test_base.py"
+    ],
+    "pr-2403": [
+      "starlette/_exception_handler.py",
+      "starlette/applications.py",
+      "starlette/types.py"
+    ],
+    "pr-2925": [
+      "docs/requests.md",
+      "starlette/_fileio.py",
+      "starlette/datastructures.py",
+      "starlette/formparsers.py",
+      "tests/test__fileio.py",
+      "tests/test_datastructures.py",
+      "tests/test_formparsers.py"
+    ],
+    "pr-2937": [
+      ".github/workflows/test-suite.yml",
+      "requirements.txt",
+      "starlette/testclient.py",
+      "tests/conftest.py",
+      "tests/test_asynctestclient.py",
+      "tests/types.py"
+    ],
+    "pr-2955": [
+      "starlette/responses.py",
+      "starlette/staticfiles.py"
+    ],
+    "pr-2986": [
+      "docs/middleware.md",
+      "starlette/middleware/sessions.py",
+      "tests/middleware/test_session.py"
+    ],
+    "pr-3068": [
+      "README.md",
+      "docs/index.md",
+      "pyproject.toml",
+      "starlette/middleware/sessions.py",
+      "starlette/signing.py",
+      "tests/test_signing.py",
+      "uv.lock"
+    ],
+    "pr-3190": [
+      "docs/requests.md",
+      "starlette/formparsers.py",
+      "starlette/requests.py",
+      "tests/test_formparsers.py"
+    ],
+    "pr-3219": [
+      "starlette/applications.py",
+      "starlette/types.py",
+      "tests/test_applications.py"
+    ],
+    "pr-3240": [
+      "docs/release-notes.md",
+      "docs/requests.md",
+      "pyproject.toml",
+      "starlette/formparsers.py",
+      "starlette/requests.py",
+      "tests/test_formparsers.py",
+      "uv.lock"
+    ],
+    "pr-3248": [
+      "docs/staticfiles.md",
+      "starlette/staticfiles.py",
+      "tests/test_staticfiles.py"
+    ],
+    "pr-3339": [
+      "docs/routing.md",
+      "starlette/_trie.py",
+      "starlette/routing.py",
+      "tests/test_convertors.py",
+      "tests/test_routing.py",
+      "tests/test_trie.py"
+    ],
+    "pr-3340": [
+      "starlette/authentication.py"
+    ],
+    "pr-3341": [
+      "starlette/_utils.py",
+      "starlette/middleware/base.py",
+      "tests/middleware/test_base.py"
+    ],
+    "pr-3396": [
+      "starlette/requests.py",
+      "tests/test_requests.py"
+    ],
+    "pr-3451": [
+      "starlette/datastructures.py",
+      "starlette/formparsers.py",
+      "tests/test_formparsers.py"
+    ],
+    "pr-3475": [
+      "docs/routing.md",
+      "starlette/routing.py",
+      "tests/test_route_index.py",
+      "tests/test_routing.py"
+    ],
+    "pr-3490": [
+      "docs/middleware.md",
+      "starlette/middleware/opentelemetry.py",
+      "tests/middleware/test_opentelemetry.py"
+    ],
+    "pr-3511": [
+      "docs/middleware.md",
+      "pyproject.toml",
+      "starlette/middleware/_compression.py",
+      "starlette/middleware/_compression_headers.py",
+      "starlette/middleware/_compression_negotiation.py",
+      "starlette/middleware/_compression_response.py",
+      "starlette/middleware/compression.py",
+      "starlette/middleware/gzip.py",
+      "tests/middleware/test_compression.py",
+      "tests/middleware/test_compression_background.py",
+      "tests/middleware/test_compression_config.py",
+      "tests/middleware/test_compression_custom.py",
+      "tests/middleware/test_compression_extensions.py",
+      "tests/middleware/test_compression_metadata.py",
+      "tests/middleware/test_compression_negotiation.py",
+      "tests/middleware/test_compression_streaming.py",
+      "tests/middleware/test_compression_vary.py",
+      "tests/middleware/test_gzip.py",
+      "tests/middleware/test_middleware.py",
+      "tests/test_requests.py",
+      "tests/test_websockets.py",
+      "uv.lock"
+    ],
+    "pr-3521": [
+      "docs/middleware.md",
+      "pyproject.toml",
+      "starlette/middleware/opentelemetry.py",
+      "starlette/routing.py",
+      "tests/middleware/test_opentelemetry_metrics.py",
+      "uv.lock"
+    ],
+    "pr-3629": [
+      "starlette/middleware/errors.py",
+      "starlette/middleware/wsgi.py",
+      "starlette/responses.py",
+      "tests/middleware/test_errors.py",
+      "tests/middleware/test_wsgi.py",
+      "tests/test_responses.py"
+    ],
+    "pr-3685": [
+      "starlette/responses.py",
+      "tests/test_responses.py"
+    ],
+    "pr-3698": [
+      "starlette/formparsers.py",
+      "tests/test_formparsers.py"
+    ],
+    "pr-3730": [
+      "docs/middleware.md",
+      "pyproject.toml",
+      "starlette/middleware/_compression.py",
+      "starlette/middleware/_compression_headers.py",
+      "starlette/middleware/_compression_negotiation.py",
+      "starlette/middleware/_compression_response.py",
+      "starlette/middleware/compression.py",
+      "starlette/middleware/gzip.py",
+      "tests/middleware/test_compression.py",
+      "tests/middleware/test_compression_background.py",
+      "tests/middleware/test_compression_config.py",
+      "tests/middleware/test_compression_custom.py",
+      "tests/middleware/test_compression_extensions.py",
+      "tests/middleware/test_compression_metadata.py",
+      "tests/middleware/test_compression_negotiation.py",
+      "tests/middleware/test_compression_streaming.py",
+      "tests/middleware/test_compression_vary.py",
+      "tests/test_requests.py",
+      "tests/test_websockets.py",
+      "uv.lock"
+    ],
+    "pr-3744": [
+      "starlette/middleware/base.py",
+      "tests/middleware/test_base.py",
+      "tests/middleware/test_body_limit.py"
+    ],
+    "pr-3762": [
+      "starlette/_forwarded.py",
+      "starlette/requests.py",
+      "tests/test_forwarded.py"
+    ],
+    "pr-3774": [
+      "docs/middleware.md"
+    ],
+    "pr-3784": [
+      "docs/lifespan.md",
+      "starlette/routing.py",
+      "tests/test_routing.py"
+    ],
+    "pr-3792": [
+      "uv.lock"
+    ]
+  },
+  "prescripcion": [
+    {
+      "ref": "pr-1858",
+      "atras": 767,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/exceptions.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/requests.py",
+        "starlette/testclient.py",
+        "tests/test_applications.py"
+      ],
+      "clases_comunes": [
+        "starlette/datastructures.py",
+        "starlette/exceptions.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/requests.py",
+        "starlette/testclient.py",
+        "tests/test_applications.py"
+      ],
+      "riesgos": [
+        "starlette/datastructures.py",
+        "starlette/exceptions.py",
+        "starlette/middleware/trustedhost.py",
+        "starlette/requests.py",
+        "starlette/testclient.py",
+        "tests/test_applications.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2176",
+      "atras": 75,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/background.md",
+        "docs/middleware.md",
+        "starlette/middleware/base.py",
+        "starlette/responses.py",
+        "tests/middleware/test_base.py"
+      ],
+      "riesgos": [
+        "docs/background.md",
+        "docs/middleware.md",
+        "starlette/middleware/base.py",
+        "starlette/responses.py",
+        "tests/middleware/test_base.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2403",
+      "atras": 359,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/_exception_handler.py",
+        "starlette/applications.py",
+        "starlette/types.py"
+      ],
+      "clases_comunes": [
+        "starlette/_exception_handler.py",
+        "starlette/applications.py",
+        "starlette/types.py"
+      ],
+      "riesgos": [
+        "starlette/_exception_handler.py",
+        "starlette/applications.py",
+        "starlette/types.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2925",
+      "atras": 202,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "tests/test_datastructures.py",
+        "tests/test_formparsers.py"
+      ],
+      "clases_comunes": [
+        "docs/requests.md",
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "tests/test_datastructures.py",
+        "tests/test_formparsers.py"
+      ],
+      "riesgos": [
+        "docs/requests.md",
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "tests/test_datastructures.py",
+        "tests/test_formparsers.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2937",
+      "atras": 326,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        ".github/workflows/test-suite.yml",
+        "requirements.txt",
+        "tests/conftest.py"
+      ],
+      "clases_comunes": [
+        ".github/workflows/test-suite.yml",
+        "requirements.txt",
+        "starlette/testclient.py",
+        "tests/conftest.py",
+        "tests/types.py"
+      ],
+      "riesgos": [
+        ".github/workflows/test-suite.yml",
+        "requirements.txt",
+        "starlette/testclient.py",
+        "tests/conftest.py",
+        "tests/types.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2955",
+      "atras": 317,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/responses.py",
+        "starlette/staticfiles.py"
+      ],
+      "clases_comunes": [
+        "starlette/responses.py",
+        "starlette/staticfiles.py"
+      ],
+      "riesgos": [
+        "starlette/responses.py",
+        "starlette/staticfiles.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-2986",
+      "atras": 115,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "docs/middleware.md",
+        "starlette/middleware/sessions.py",
+        "tests/middleware/test_session.py"
+      ],
+      "clases_comunes": [
+        "docs/middleware.md",
+        "starlette/middleware/sessions.py",
+        "tests/middleware/test_session.py"
+      ],
+      "riesgos": [
+        "docs/middleware.md",
+        "starlette/middleware/sessions.py",
+        "tests/middleware/test_session.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3068",
+      "atras": 264,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/middleware/sessions.py",
+        "uv.lock"
+      ],
+      "clases_comunes": [
+        "README.md",
+        "docs/index.md",
+        "pyproject.toml",
+        "starlette/middleware/sessions.py",
+        "uv.lock"
+      ],
+      "riesgos": [
+        "README.md",
+        "docs/index.md",
+        "pyproject.toml",
+        "starlette/middleware/sessions.py",
+        "uv.lock"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3190",
+      "atras": 216,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "docs/requests.md",
+        "starlette/requests.py"
+      ],
+      "clases_comunes": [
+        "docs/requests.md",
+        "starlette/formparsers.py",
+        "starlette/requests.py",
+        "tests/test_formparsers.py"
+      ],
+      "riesgos": [
+        "docs/requests.md",
+        "starlette/formparsers.py",
+        "starlette/requests.py",
+        "tests/test_formparsers.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3219",
+      "atras": 202,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "starlette/applications.py",
+        "tests/test_applications.py"
+      ],
+      "riesgos": [
+        "starlette/applications.py",
+        "tests/test_applications.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3240",
+      "atras": 154,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "docs/requests.md",
+        "pyproject.toml",
+        "starlette/formparsers.py",
+        "starlette/requests.py",
+        "tests/test_formparsers.py",
+        "uv.lock"
+      ],
+      "clases_comunes": [
+        "CHANGELOG.md",
+        "docs/release-notes.md",
+        "docs/requests.md",
+        "pyproject.toml",
+        "starlette/formparsers.py",
+        "starlette/requests.py",
+        "tests/test_formparsers.py",
+        "uv.lock"
+      ],
+      "riesgos": [
+        "docs/release-notes.md",
+        "docs/requests.md",
+        "pyproject.toml",
+        "starlette/formparsers.py",
+        "starlette/requests.py",
+        "tests/test_formparsers.py",
+        "uv.lock"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3248",
+      "atras": 202,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/staticfiles.md",
+        "starlette/staticfiles.py",
+        "tests/test_staticfiles.py"
+      ],
+      "riesgos": [
+        "docs/staticfiles.md",
+        "starlette/staticfiles.py",
+        "tests/test_staticfiles.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3339",
+      "atras": 100,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/routing.py"
+      ],
+      "clases_comunes": [
+        "docs/routing.md",
+        "starlette/routing.py",
+        "tests/test_routing.py"
+      ],
+      "riesgos": [
+        "docs/routing.md",
+        "starlette/routing.py",
+        "tests/test_routing.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3340",
+      "atras": 148,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "starlette/authentication.py"
+      ],
+      "riesgos": [
+        "starlette/authentication.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3341",
+      "atras": 13,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "starlette/_utils.py",
+        "starlette/middleware/base.py",
+        "tests/middleware/test_base.py"
+      ],
+      "merges": 2
+    },
+    {
+      "ref": "pr-3396",
+      "atras": 145,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "starlette/requests.py",
+        "tests/test_requests.py"
+      ],
+      "riesgos": [
+        "starlette/requests.py",
+        "tests/test_requests.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3451",
+      "atras": 112,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "tests/test_formparsers.py"
+      ],
+      "riesgos": [
+        "starlette/datastructures.py",
+        "starlette/formparsers.py",
+        "tests/test_formparsers.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3475",
+      "atras": 100,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/routing.md",
+        "starlette/routing.py",
+        "tests/test_routing.py"
+      ],
+      "riesgos": [
+        "docs/routing.md",
+        "starlette/routing.py",
+        "tests/test_routing.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3490",
+      "atras": 89,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/middleware/opentelemetry.py"
+      ],
+      "clases_comunes": [
+        "docs/middleware.md",
+        "starlette/middleware/opentelemetry.py",
+        "tests/middleware/test_opentelemetry.py"
+      ],
+      "riesgos": [
+        "docs/middleware.md",
+        "starlette/middleware/opentelemetry.py",
+        "tests/middleware/test_opentelemetry.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3511",
+      "atras": 2,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "riesgos": [
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3521",
+      "atras": 72,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "docs/middleware.md"
+      ],
+      "clases_comunes": [
+        "docs/middleware.md",
+        "pyproject.toml",
+        "starlette/middleware/opentelemetry.py",
+        "starlette/routing.py",
+        "uv.lock"
+      ],
+      "riesgos": [
+        "docs/middleware.md",
+        "pyproject.toml",
+        "starlette/middleware/opentelemetry.py",
+        "starlette/routing.py",
+        "uv.lock"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3629",
+      "atras": 41,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "starlette/middleware/wsgi.py",
+        "starlette/responses.py",
+        "tests/middleware/test_wsgi.py",
+        "tests/test_responses.py"
+      ],
+      "riesgos": [
+        "starlette/middleware/wsgi.py",
+        "starlette/responses.py",
+        "tests/middleware/test_wsgi.py",
+        "tests/test_responses.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3685",
+      "atras": 1,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "starlette/responses.py",
+        "tests/test_responses.py"
+      ],
+      "merges": 1
+    },
+    {
+      "ref": "pr-3698",
+      "atras": 2,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "starlette/formparsers.py",
+        "tests/test_formparsers.py"
+      ],
+      "merges": 2
+    },
+    {
+      "ref": "pr-3730",
+      "atras": 27,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "starlette/middleware/gzip.py"
+      ],
+      "clases_comunes": [
+        "docs/middleware.md",
+        "pyproject.toml",
+        "starlette/middleware/gzip.py",
+        "uv.lock"
+      ],
+      "riesgos": [
+        "docs/middleware.md",
+        "pyproject.toml",
+        "starlette/middleware/gzip.py",
+        "uv.lock"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3744",
+      "atras": 12,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3762",
+      "atras": 11,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3774",
+      "atras": 4,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3784",
+      "atras": 2,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-3792",
+      "atras": 0,
+      "estado": "AL_DIA",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    }
+  ],
+  "particion": {
+    "REBASE_LIMPIO": 16,
+    "BLOQUEADO_POR_TRONCO": 13,
+    "NO_MEDIDO": 0,
+    "AL_DIA": 1,
+    "SIN_TRABAJO": 0
+  }
+}

@@ -1,0 +1,1008 @@
+{
+  "schema": "merge-lattice-governor/1",
+  "version": "0.10.3",
+  "repo": "/var/folders/4b/mh0dlws55t3b9q0s4qtn10q40000gq/T//mlg-rec.YXvQhl/repo",
+  "base": "origin/main",
+  "criterio": "lotes: coloración del grafo de choque por soporte de archivo (sin merges)",
+  "marco": "post-rebase: se promete sobre las ramas ya rebasadas al tronco; pre-rebase da 40 falsos seguros de 105",
+  "precondicion": {
+    "cumplida": false,
+    "ramas_rebasadas": 0,
+    "ramas": 42,
+    "atrasadas": {
+      "pr-1144": 244,
+      "pr-1357": 291,
+      "pr-1429": 101,
+      "pr-1488": 108,
+      "pr-1544": 91,
+      "pr-1561": 78,
+      "pr-1565": 83,
+      "pr-1567": 81,
+      "pr-1572": 78,
+      "pr-1574": 78,
+      "pr-1584": 75,
+      "pr-1587": 75,
+      "pr-1595": 71,
+      "pr-1598": 69,
+      "pr-1610": 32,
+      "pr-1621": 25,
+      "pr-1622": 25,
+      "pr-1623": 25,
+      "pr-1624": 25,
+      "pr-1626": 25,
+      "pr-1628": 25,
+      "pr-1629": 25,
+      "pr-1631": 17,
+      "pr-1638": 22,
+      "pr-1639": 22,
+      "pr-1641": 21,
+      "pr-1642": 18,
+      "pr-1643": 18,
+      "pr-1644": 18,
+      "pr-1648": 25,
+      "pr-1651": 17,
+      "pr-1652": 17,
+      "pr-1654": 16,
+      "pr-1655": 16,
+      "pr-1656": 16,
+      "pr-1657": 16,
+      "pr-1659": 14,
+      "pr-1660": 14,
+      "pr-1663": 14,
+      "pr-1666": 12,
+      "pr-1667": 12,
+      "pr-1673": 2
+    }
+  },
+  "ramas": [
+    "pr-1144",
+    "pr-1357",
+    "pr-1429",
+    "pr-1488",
+    "pr-1544",
+    "pr-1561",
+    "pr-1565",
+    "pr-1567",
+    "pr-1572",
+    "pr-1574",
+    "pr-1584",
+    "pr-1587",
+    "pr-1595",
+    "pr-1598",
+    "pr-1610",
+    "pr-1621",
+    "pr-1622",
+    "pr-1623",
+    "pr-1624",
+    "pr-1626",
+    "pr-1628",
+    "pr-1629",
+    "pr-1631",
+    "pr-1638",
+    "pr-1639",
+    "pr-1641",
+    "pr-1642",
+    "pr-1643",
+    "pr-1644",
+    "pr-1648",
+    "pr-1651",
+    "pr-1652",
+    "pr-1654",
+    "pr-1655",
+    "pr-1656",
+    "pr-1657",
+    "pr-1659",
+    "pr-1660",
+    "pr-1663",
+    "pr-1666",
+    "pr-1667",
+    "pr-1673"
+  ],
+  "pares": {
+    "total": 861,
+    "seguros": 585,
+    "no_seguros": 276
+  },
+  "lotes": [
+    [
+      "pr-1144",
+      "pr-1429",
+      "pr-1561",
+      "pr-1565",
+      "pr-1572",
+      "pr-1584",
+      "pr-1622",
+      "pr-1629",
+      "pr-1666"
+    ],
+    [
+      "pr-1610",
+      "pr-1623",
+      "pr-1624",
+      "pr-1641",
+      "pr-1654",
+      "pr-1655",
+      "pr-1663"
+    ],
+    [
+      "pr-1621",
+      "pr-1652",
+      "pr-1660"
+    ],
+    [
+      "pr-1587",
+      "pr-1651",
+      "pr-1667"
+    ],
+    [
+      "pr-1631",
+      "pr-1657"
+    ],
+    [
+      "pr-1628",
+      "pr-1659"
+    ],
+    [
+      "pr-1357"
+    ],
+    [
+      "pr-1488"
+    ],
+    [
+      "pr-1544"
+    ],
+    [
+      "pr-1567"
+    ],
+    [
+      "pr-1574"
+    ],
+    [
+      "pr-1595"
+    ],
+    [
+      "pr-1598"
+    ],
+    [
+      "pr-1626"
+    ],
+    [
+      "pr-1638"
+    ],
+    [
+      "pr-1639"
+    ],
+    [
+      "pr-1642"
+    ],
+    [
+      "pr-1643"
+    ],
+    [
+      "pr-1644"
+    ],
+    [
+      "pr-1648"
+    ],
+    [
+      "pr-1656"
+    ],
+    [
+      "pr-1673"
+    ]
+  ],
+  "numero_de_lotes": 22,
+  "cota_inferior": 22,
+  "minimo_probado": true,
+  "soportes": {
+    "pr-1144": [
+      "src/attrs/__init__.py",
+      "src/attrs/custom_fields.py",
+      "tests/test_custom_fields.py"
+    ],
+    "pr-1357": [
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1429": [
+      "changelog.d/1429.change.md",
+      "docs/api.rst",
+      "docs/examples.md",
+      "src/attr/__init__.pyi",
+      "src/attr/_make.py",
+      "src/attr/_next_gen.py",
+      "tests/test_make.py"
+    ],
+    "pr-1488": [
+      "docs/how-does-it-work.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1544": [
+      "src/attr/_make.py"
+    ],
+    "pr-1561": [
+      "src/attr/_compat.py",
+      "src/attr/validators.py",
+      "tests/test_validators.py"
+    ],
+    "pr-1565": [
+      "docs/init.md"
+    ],
+    "pr-1567": [
+      "src/attr/_make.py",
+      "tests/test_setattr.py"
+    ],
+    "pr-1572": [
+      "changelog.d/1180.change.md",
+      "src/attr/_funcs.py",
+      "tests/test_next_gen.py"
+    ],
+    "pr-1574": [
+      "changelog.d/1287.change.md",
+      "src/attr/_make.py",
+      "tests/test_functional.py"
+    ],
+    "pr-1584": [
+      "changelog.d/864.change.md",
+      "src/attr/filters.py",
+      "tests/test_filters.py"
+    ],
+    "pr-1587": [
+      "docs/api.rst"
+    ],
+    "pr-1595": [
+      "changelog.d/1595.change.md",
+      "src/attr/_make.py",
+      "tests/test_functional.py"
+    ],
+    "pr-1598": [
+      "changelog.d/1596.change.md",
+      "src/attr/_make.py",
+      "tests/test_annotations.py",
+      "tests/test_dunders.py",
+      "tests/test_forward_references.py"
+    ],
+    "pr-1610": [
+      "docs/api.rst",
+      "src/attr/_make.py",
+      "src/attr/_next_gen.py",
+      "src/attrs/__init__.pyi",
+      "tests/test_dataclass_compatible.py",
+      "tests/test_make.py",
+      "tests/test_next_gen.py"
+    ],
+    "pr-1621": [
+      "changelog.d/1621.change.md",
+      "docs/api.rst",
+      "src/attr/validators.py",
+      "tests/test_validators.py"
+    ],
+    "pr-1622": [
+      "docs/why.md"
+    ],
+    "pr-1623": [
+      "docs/examples.md"
+    ],
+    "pr-1624": [
+      "src/attr/filters.py",
+      "tests/test_filters.py"
+    ],
+    "pr-1626": [
+      "changelog.d/1549.change.md",
+      "src/attr/_make.py",
+      "tests/test_make.py"
+    ],
+    "pr-1628": [
+      "docs/api.rst"
+    ],
+    "pr-1629": [
+      "changelog.d/1629.change.md",
+      "src/attr/converters.py",
+      "tests/test_converters.py"
+    ],
+    "pr-1631": [
+      "changelog.d/1631.change.md",
+      "docs/init.md",
+      "src/attr/_make.py",
+      "tests/test_converters.py"
+    ],
+    "pr-1638": [
+      "changelog.d/1638.change.md",
+      "docs/glossary.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1639": [
+      "src/attr/_make.py",
+      "tests/test_hooks.py",
+      "tests/test_make.py"
+    ],
+    "pr-1641": [
+      "changelog.d/1641.change.md",
+      "src/attr/_funcs.py",
+      "tests/test_funcs.py"
+    ],
+    "pr-1642": [
+      "changelog.d/1642.change.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1643": [
+      "changelog.d/1020.change.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1644": [
+      "changelog.d/1644.change.md",
+      "docs/glossary.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1648": [
+      "changelog.d/1637.change.md",
+      "src/attr/_make.py",
+      "tests/test_slots.py"
+    ],
+    "pr-1651": [
+      "docs/examples.md"
+    ],
+    "pr-1652": [
+      "changelog.d/1294.change.md",
+      "docs/examples.md",
+      "src/attr/__init__.pyi",
+      "src/attr/_make.py",
+      "src/attr/_next_gen.py",
+      "src/attrs/__init__.pyi",
+      "tests/test_make.py",
+      "tests/test_slots.py",
+      "typing_tests/baseline.py"
+    ],
+    "pr-1654": [
+      "changelog.d/1654.breaking.md",
+      "src/attr/validators.py",
+      "tests/test_pr1654_member_validator_identity.py",
+      "tests/test_validators.py"
+    ],
+    "pr-1655": [
+      "changelog.d/518.change.md",
+      "src/attr/__init__.pyi",
+      "typing_tests/mypy.py"
+    ],
+    "pr-1656": [
+      "changelog.d/1424.change.md",
+      "src/attr/_make.py",
+      "tests/test_make.py"
+    ],
+    "pr-1657": [
+      "changelog.d/1500.change.md",
+      "docs/api.rst",
+      "src/attr/__init__.py",
+      "src/attr/__init__.pyi",
+      "src/attr/_funcs.py",
+      "src/attrs/__init__.py",
+      "src/attrs/__init__.pyi",
+      "tests/test_funcs.py",
+      "typing_tests/baseline.py"
+    ],
+    "pr-1659": [
+      "changelog.d/+initializer-metadata.change.md",
+      "docs/init.md",
+      "src/attr/_make.py",
+      "tests/test_initializer_annotations.py",
+      "tests/test_initializer_metadata.py"
+    ],
+    "pr-1660": [
+      "src/attr/_funcs.py",
+      "tests/test_funcs.py"
+    ],
+    "pr-1663": [
+      "docs/init.md"
+    ],
+    "pr-1666": [
+      "changelog.d/1666.change.md",
+      "docs/types.md"
+    ],
+    "pr-1667": [
+      "src/attr/_funcs.py",
+      "src/attr/_make.py",
+      "tests/test_funcs.py"
+    ],
+    "pr-1673": [
+      "changelog.d/621.change.md",
+      "src/attr/_make.py",
+      "src/attr/_next_gen.py",
+      "tests/test_make.py"
+    ]
+  },
+  "prescripcion": [
+    {
+      "ref": "pr-1144",
+      "atras": 244,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attrs/__init__.py"
+      ],
+      "riesgos": [
+        "src/attrs/__init__.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1357",
+      "atras": 291,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "src/attr/_make.py"
+      ],
+      "clases_comunes": [
+        "src/attr/_make.py",
+        "tests/test_slots.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py",
+        "tests/test_slots.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1429",
+      "atras": 101,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/api.rst",
+        "docs/examples.md",
+        "src/attr/__init__.pyi",
+        "src/attr/_make.py",
+        "src/attr/_next_gen.py",
+        "tests/test_make.py"
+      ],
+      "riesgos": [
+        "docs/api.rst",
+        "docs/examples.md",
+        "src/attr/__init__.pyi",
+        "src/attr/_make.py",
+        "src/attr/_next_gen.py",
+        "tests/test_make.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1488",
+      "atras": 108,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/how-does-it-work.md",
+        "src/attr/_make.py"
+      ],
+      "riesgos": [
+        "docs/how-does-it-work.md",
+        "src/attr/_make.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1544",
+      "atras": 91,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1561",
+      "atras": 78,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "src/attr/_compat.py"
+      ],
+      "clases_comunes": [
+        "src/attr/_compat.py",
+        "src/attr/validators.py",
+        "tests/test_validators.py"
+      ],
+      "riesgos": [
+        "src/attr/_compat.py",
+        "src/attr/validators.py",
+        "tests/test_validators.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1565",
+      "atras": 83,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/init.md"
+      ],
+      "riesgos": [
+        "docs/init.md"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1567",
+      "atras": 81,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py",
+        "tests/test_setattr.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py",
+        "tests/test_setattr.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1572",
+      "atras": 78,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_funcs.py",
+        "tests/test_next_gen.py"
+      ],
+      "riesgos": [
+        "src/attr/_funcs.py",
+        "tests/test_next_gen.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1574",
+      "atras": 78,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_functional.py"
+      ],
+      "clases_comunes": [
+        "src/attr/_make.py",
+        "tests/test_functional.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py",
+        "tests/test_functional.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1584",
+      "atras": 75,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1587",
+      "atras": 75,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/api.rst"
+      ],
+      "riesgos": [
+        "docs/api.rst"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1595",
+      "atras": 71,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py",
+        "tests/test_functional.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py",
+        "tests/test_functional.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1598",
+      "atras": 69,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py",
+        "tests/test_annotations.py",
+        "tests/test_dunders.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py",
+        "tests/test_annotations.py",
+        "tests/test_dunders.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1610",
+      "atras": 32,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/api.rst",
+        "src/attr/_make.py",
+        "src/attrs/__init__.pyi"
+      ],
+      "riesgos": [
+        "docs/api.rst",
+        "src/attr/_make.py",
+        "src/attrs/__init__.pyi"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1621",
+      "atras": 25,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/api.rst"
+      ],
+      "riesgos": [
+        "docs/api.rst"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1622",
+      "atras": 25,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1623",
+      "atras": 25,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1624",
+      "atras": 25,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1626",
+      "atras": 25,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1628",
+      "atras": 25,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "docs/api.rst"
+      ],
+      "riesgos": [
+        "docs/api.rst"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1629",
+      "atras": 25,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1631",
+      "atras": 17,
+      "estado": "REBASAR_CON_MERGE_INTERNO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [
+        "changelog.d/1631.change.md",
+        "docs/init.md",
+        "src/attr/_make.py",
+        "tests/test_converters.py"
+      ],
+      "merges": 1
+    },
+    {
+      "ref": "pr-1638",
+      "atras": 22,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1639",
+      "atras": 22,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1641",
+      "atras": 21,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "tests/test_funcs.py"
+      ],
+      "clases_comunes": [
+        "src/attr/_funcs.py",
+        "tests/test_funcs.py"
+      ],
+      "riesgos": [
+        "src/attr/_funcs.py",
+        "tests/test_funcs.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1642",
+      "atras": 18,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1643",
+      "atras": 18,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1644",
+      "atras": 18,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1648",
+      "atras": 25,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_make.py"
+      ],
+      "riesgos": [
+        "src/attr/_make.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1651",
+      "atras": 17,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1652",
+      "atras": 17,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/__init__.pyi",
+        "src/attrs/__init__.pyi",
+        "typing_tests/baseline.py"
+      ],
+      "riesgos": [
+        "src/attr/__init__.pyi",
+        "src/attrs/__init__.pyi",
+        "typing_tests/baseline.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1654",
+      "atras": 16,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1655",
+      "atras": 16,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": true,
+      "chocan": [
+        "typing_tests/mypy.py"
+      ],
+      "clases_comunes": [
+        "src/attr/__init__.pyi",
+        "typing_tests/mypy.py"
+      ],
+      "riesgos": [
+        "src/attr/__init__.pyi",
+        "typing_tests/mypy.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1656",
+      "atras": 16,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1657",
+      "atras": 16,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/__init__.pyi",
+        "src/attr/_funcs.py",
+        "src/attrs/__init__.py",
+        "src/attrs/__init__.pyi",
+        "tests/test_funcs.py",
+        "typing_tests/baseline.py"
+      ],
+      "riesgos": [
+        "src/attr/__init__.pyi",
+        "src/attr/_funcs.py",
+        "src/attrs/__init__.py",
+        "src/attrs/__init__.pyi",
+        "tests/test_funcs.py",
+        "typing_tests/baseline.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1659",
+      "atras": 14,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1660",
+      "atras": 14,
+      "estado": "REBASAR_CON_RIESGO",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [
+        "src/attr/_funcs.py",
+        "tests/test_funcs.py"
+      ],
+      "riesgos": [
+        "src/attr/_funcs.py",
+        "tests/test_funcs.py"
+      ],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1663",
+      "atras": 14,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1666",
+      "atras": 12,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1667",
+      "atras": 12,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    },
+    {
+      "ref": "pr-1673",
+      "atras": 2,
+      "estado": "REBASAR_LIBRE",
+      "bloqueada": false,
+      "chocan": [],
+      "clases_comunes": [],
+      "riesgos": [],
+      "merges": 0
+    }
+  ],
+  "particion": {
+    "REBASE_LIMPIO": 37,
+    "BLOQUEADO_POR_TRONCO": 5,
+    "NO_MEDIDO": 0,
+    "AL_DIA": 0,
+    "SIN_TRABAJO": 0
+  }
+}

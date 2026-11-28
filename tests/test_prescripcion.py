@@ -21,6 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from merge_lattice_governor import parejas as P  # noqa: E402
 from merge_lattice_governor import rebase as B  # noqa: E402
 from merge_lattice_governor import repo as R  # noqa: E402
 
@@ -288,6 +289,111 @@ class ResumenYTexto(unittest.TestCase):
     def test_sin_ramas_no_hay_seccion(self) -> None:
         self.assertEqual(B.texto([]), [])
 
+    def test_la_particion_separa_medido_de_cota_y_de_no_medido(self) -> None:
+        casos = [
+            B.Prescripcion("limpia", 2, B.REBASAR_CON_RIESGO, ("x.py",), ("x.py",), 0, ()),
+            B.Prescripcion("choca", 5, B.REBASAR_CON_RIESGO, ("y.py",), ("y.py",), 0, ("y.py",)),
+            B.Prescripcion("sin_medir", 3, B.REBASAR_LIBRE),
+            B.Prescripcion("al_dia", 0, B.AL_DIA),
+            B.Prescripcion("fundida", 0, B.SIN_TRABAJO),
+        ]
+        self.assertEqual(
+            B.particion(casos),
+            {
+                B.REBASE_LIMPIO: 1,
+                B.BLOQUEADO_POR_TRONCO: 1,
+                B.NO_MEDIDO: 1,
+                B.AL_DIA: 1,
+                B.SIN_TRABAJO: 1,
+            },
+        )
+        self.assertIs(casos[0].bloqueada, False)
+        self.assertIs(casos[1].bloqueada, True)
+        self.assertIsNone(casos[2].bloqueada, "sin medir no es ni limpia ni bloqueada")
+        texto = "\n".join(B.texto(casos))
+        self.assertIn(f"{B.REBASE_LIMPIO} 1", texto)
+        self.assertIn(f"{B.BLOQUEADO_POR_TRONCO} 1", texto)
+        self.assertIn("1 archivo(s) chocan contra el tronco", texto)
+        self.assertIn("y.py", texto)
+        self.assertIn("no se declara", texto)
+
+    def test_sin_medir_ninguna_rama_la_particion_no_declara_limpias(self) -> None:
+        casos = [B.Prescripcion("b", 3, B.REBASAR_LIBRE), B.Prescripcion("c", 4, B.AL_DIA)]
+        corte = B.particion(casos)
+        self.assertEqual(corte[B.REBASE_LIMPIO], 0, "sin fusión de tres vías no hay rama limpia")
+        self.assertEqual(corte[B.NO_MEDIDO], 1)
+        texto = "\n".join(B.texto(casos))
+        self.assertIn("cota superior de clases", texto)
+        self.assertNotIn("fusión de tres vías contra el tronco", texto)
+
+
+class LaParticionMedidaContraElRebaseReal(unittest.TestCase):
+    """El oráculo del rebase, calibrado en las **dos** clases.
+
+    Un censo que sólo mide el lado del conflicto no discrimina: cualquier oráculo que
+    responda siempre «choca» acertaría. Este fixture tiene una rama que se rebasa sola y
+    otra que no, y exige que la fusión de tres vías coincida con el `git rebase` real.
+    """
+
+    def setUp(self) -> None:
+        self.raiz = tempfile.mkdtemp(prefix="mlg-particion-")
+        g = lambda *a: _git(self.raiz, *a)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "sonda@ejemplo")
+        g("config", "user.name", "sonda")
+        for nombre in ("a.py", "b.py"):
+            with open(os.path.join(self.raiz, nombre), "w", encoding="utf-8") as f:
+                f.write(CUERPO)
+        g("add", "-A")
+        g("commit", "-qm", "base")
+        g("checkout", "-q", "-b", "choca")
+        with open(os.path.join(self.raiz, "a.py"), "w", encoding="utf-8") as f:
+            f.write(CUERPO.replace("linea_2 = 2", "linea_2 = 222"))
+        g("commit", "-qam", "rama que toca el archivo del tronco")
+        g("checkout", "-q", "-b", "limpia", "main")
+        with open(os.path.join(self.raiz, "b.py"), "w", encoding="utf-8") as f:
+            f.write(CUERPO.replace("linea_5 = 5", "linea_5 = 55"))
+        g("commit", "-qam", "rama que toca otro archivo")
+        g("checkout", "-q", "main")
+        with open(os.path.join(self.raiz, "a.py"), "w", encoding="utf-8") as f:
+            f.write(CUERPO.replace("linea_2 = 2", "linea_2 = 22"))
+        g("commit", "-qam", "tronco")
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.raiz, ignore_errors=True)
+
+    def _rebase(self, rama: str) -> bool:
+        _git(self.raiz, "checkout", "-q", rama)
+        proc = subprocess.run(
+            ["git", "-C", self.raiz, "rebase", "main"], capture_output=True, check=False
+        )
+        subprocess.run(["git", "-C", self.raiz, "rebase", "--abort"], capture_output=True, check=False)
+        _git(self.raiz, "checkout", "-q", "main")
+        return proc.returncode == 0
+
+    def test_el_oraculo_concuerda_con_el_rebase_real_en_las_dos_clases(self) -> None:
+        refs = ["limpia", "choca"]
+        fric = P.fricciones(self.raiz, "main", refs)
+        self.assertEqual(fric["limpia"], (), "medido y sin choque no es lo mismo que no medido")
+        self.assertEqual(fric["choca"], ("a.py",))
+        prescripciones = B.prescribir(self.raiz, "main", refs, fric=fric)
+        por_ref = {p.ref: p for p in prescripciones}
+        self.assertIs(por_ref["limpia"].bloqueada, False)
+        self.assertIs(por_ref["choca"].bloqueada, True)
+        self.assertEqual(
+            B.particion(prescripciones),
+            {B.REBASE_LIMPIO: 1, B.BLOQUEADO_POR_TRONCO: 1, B.NO_MEDIDO: 0,
+             B.AL_DIA: 0, B.SIN_TRABAJO: 0},
+        )
+        self.assertTrue(self._rebase("limpia"), "el oráculo declaró limpia: el rebase real debe pasar")
+        self.assertFalse(self._rebase("choca"), "el oráculo declaró bloqueada: el rebase real debe chocar")
+
+    def test_sin_la_medicion_la_rama_no_se_declara_limpia(self) -> None:
+        prescripciones = B.prescribir(self.raiz, "main", ["limpia", "choca"])
+        self.assertTrue(all(p.bloqueada is None for p in prescripciones))
+        self.assertEqual(B.particion(prescripciones)[B.REBASE_LIMPIO], 0)
+        self.assertEqual(B.particion(prescripciones)[B.NO_MEDIDO], 2)
+
 
 class LaCopiaNoSePagaPorDefecto(unittest.TestCase):
     """`--find-copies-harder` cuesta 32× y no compró ni una ruta.
@@ -453,16 +559,36 @@ class LaCLILoPublica(unittest.TestCase):
         sin = json.loads(self._corre("--base", "main", "--sin-plan",
                                      "--ref", "otra", "--ref", "fresca", "--json").stdout)
         self.assertIsNone(sin["prescripcion"], "null es «no pedido», no «sin acto»")
+        self.assertIsNone(sin["particion"], "null es «no pedido», no «cero ramas limpias»")
         con = json.loads(self._corre("--base", "main", "--sin-plan", "--sin-parejas",
                                      "--ref", "otra", "--prescribir", "--json").stdout)
         self.assertEqual(con["prescripcion"][0]["estado"], B.REBASAR_CON_RIESGO)
         self.assertEqual(con["prescripcion"][0]["riesgos"], ["a.py"])
+        self.assertEqual(con["prescripcion"][0]["chocan"], ["a.py"])
+        self.assertIs(con["prescripcion"][0]["bloqueada"], True)
+        self.assertEqual(con["particion"][B.BLOQUEADO_POR_TRONCO], 1)
+
+    def test_sin_friccion_la_rama_no_se_declara_limpia_ni_bloqueada(self) -> None:
+        con = json.loads(self._corre("--base", "main", "--sin-plan", "--sin-parejas", "--ref", "otra",
+                                     "--prescribir", "--sin-friccion", "--json").stdout)
+        self.assertIsNone(con["prescripcion"][0]["chocan"])
+        self.assertIsNone(con["prescripcion"][0]["bloqueada"])
+        self.assertEqual(con["particion"][B.REBASE_LIMPIO], 0, "no medido no es limpio")
+        self.assertEqual(con["particion"][B.NO_MEDIDO], 1)
 
     def test_la_seccion_sale_en_texto(self) -> None:
         out = self._corre("--base", "main", "--sin-plan", "--sin-parejas", "--ref", "otra",
                           "--prescribir").stdout
         self.assertIn("PRESCRIPCIÓN", out)
+        self.assertIn(f"{B.BLOQUEADO_POR_TRONCO}: 1 archivo(s) chocan contra el tronco", out)
+        self.assertIn("a.py", out)
+
+    def test_sin_friccion_el_texto_vuelve_a_la_cota_de_clases(self) -> None:
+        out = self._corre("--base", "main", "--sin-plan", "--sin-parejas", "--ref", "otra",
+                          "--prescribir", "--sin-friccion").stdout
         self.assertIn("rebase con 1 archivo(s) en juego", out)
+        self.assertNotIn("chocan contra el tronco", out)
+        self.assertIn(f"{B.NO_MEDIDO} 1", out)
 
     def test_prescribir_sin_cubeta_no_exige_cubeta(self) -> None:
         proc = self._corre("--base", "main", "--ref", "otra", "--ref", "fresca", "--prescribir")

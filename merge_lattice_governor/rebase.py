@@ -56,6 +56,33 @@ la única con un merge interno (`psf/requests` `pr/7065`, merge `fe0853c6`, base
 3 archivos chocan al fundir sus dos padres (`git merge-tree 5547eef 6f66281a`), y el
 replay los reproduce porque no conserva la resolución. Por eso `REBASAR_LIBRE` exige ahora
 historia lineal, y una rama con merge interno se publica como lo que es: no probada.
+
+La cota de clases tenía un techo que no era de implementación: acertaba **73 de 118** ramas
+abiertas de tres colas públicas (28-Nov-2026: `tiangolo/typer` 27/46, `encode/starlette`
+20/30, `python-attrs/attrs` 26/42). La partición **medida** —una fusión de tres vías por
+rama contra el tronco, `rutas_en_conflicto`, el mismo lector que ya atribuye los conflictos
+de la matriz— acertó **107 de 118 (90,7 %)**, y su lado bloqueado no falló una sola vez:
+
+| | n | `git rebase` limpio | choca |
+|---|---|---|---|
+| `REBASE_LIMPIO` | 82 | 71 | **11 falsas limpias (13,4 %)** |
+| `BLOQUEADO_POR_TRONCO` | 36 | **0** | 36 |
+
+En la cola del corpus (13 PRs abiertos, tronco `e0c8f38c`) las 13 salieron bloqueadas y las
+13 chocaron al rebasar de verdad: **49 de 49 en el lado bloqueado**, sin un falso rojo.
+
+**Por qué la falsa limpia existe y no se puede cerrar con este oráculo:** `git merge-tree`
+funde dos árboles; `git rebase` **reaplica commit a commit**. Una serie donde cada commit
+choca por separado puede fundirse limpia en conjunto, y dos de las once falsas limpias son
+ramas `REBASAR_CON_MERGE_INTERNO`, donde el replay re-ejecuta una resolución que el árbol no
+guarda. Por eso el veredicto útil se publica en la dirección que sí es exacta: la lista de
+bloqueadas. `REBASE_LIMPIO` es un filtro —separa el 31 % bloqueado sin fallar una sola vez, y
+de las que declara libres falla 13 de cada 100 al rebasarse de verdad—, no una promesa.
+
+Límite declarado: la fusión no aplica `.gitattributes` merge drivers, así que el veredicto es
+el del merge genérico; una ruta que decide un driver viaja aparte en `drivers()`. Y como toda
+medición por rama cuesta una llamada a git, `--sin-friccion` la apaga y entonces **ninguna**
+rama se declara limpia: `NO_MEDIDO` no es cero.
 """
 
 from __future__ import annotations
@@ -70,6 +97,11 @@ REBASAR_LIBRE = "REBASAR_LIBRE"
 REBASAR_CON_MERGE_INTERNO = "REBASAR_CON_MERGE_INTERNO"
 REBASAR_CON_RIESGO = "REBASAR_CON_RIESGO"
 
+# Partición medida: la produce el oráculo de tres vías, no la cota de clases.
+REBASE_LIMPIO = "REBASE_LIMPIO"
+BLOQUEADO_POR_TRONCO = "BLOQUEADO_POR_TRONCO"
+NO_MEDIDO = "NO_MEDIDO"
+
 
 @dataclass(frozen=True)
 class Prescripcion:
@@ -79,10 +111,19 @@ class Prescripcion:
     clases: tuple[str, ...] = ()
     riesgos: tuple[str, ...] = ()
     merges: int = 0
+    chocan: tuple[str, ...] | None = None
 
     @property
     def libre(self) -> bool:
         return self.estado == REBASAR_LIBRE
+
+    @property
+    def bloqueada(self) -> bool | None:
+        """``True``/``False`` medido, ``None`` cuando el oráculo no corrió.
+
+        ``None`` no es «limpia»: el default es ``NO_MEDIDO``.
+        """
+        return None if self.chocan is None else bool(self.chocan)
 
 
 class _Clases:
@@ -166,19 +207,30 @@ def _merges_internos(repo: str, base: str, ref: str) -> int:
 
 
 def prescribir(
-    repo: str, tronco: str, refs: list[str], *, copias: bool = False
+    repo: str,
+    tronco: str,
+    refs: list[str],
+    *,
+    copias: bool = False,
+    fric: dict[str, tuple[str, ...]] | None = None,
 ) -> list[Prescripcion]:
-    """Una prescripción por rama. Sólo lee: un ``rev-list`` y, si hay trabajo, dos diffs."""
+    """Una prescripción por rama. Sólo lee: un ``rev-list`` y, si hay trabajo, dos diffs.
+
+    ``fric`` es el oráculo de tres vías ya medido por rama (``parejas.fricciones``):
+    una ruta por conflicto, ``()`` medido y sin choque. Sin él la rama se publica
+    ``NO_MEDIDO``: la cota de clases no se disfraza de veredicto.
+    """
     salida: list[Prescripcion] = []
     for ref in refs:
+        chocan = tuple(fric[ref]) if fric is not None and ref in fric else None
         atras, adelante = _distancias(repo, tronco, ref)
         if adelante == 0:
             # Contenida en el tronco: no hay nada que aterrizar. Llamarla REBASAR_LIBRE
             # infla el censo con ramas muertas que rebasan limpias por no tener commits.
-            salida.append(Prescripcion(ref=ref, atras=atras, estado=SIN_TRABAJO))
+            salida.append(Prescripcion(ref=ref, atras=atras, estado=SIN_TRABAJO, chocan=chocan))
             continue
         if atras == 0:
-            salida.append(Prescripcion(ref=ref, atras=0, estado=AL_DIA))
+            salida.append(Prescripcion(ref=ref, atras=0, estado=AL_DIA, chocan=chocan))
             continue
         base = R.base_de_rama(repo, tronco, ref)
         clases = _Clases()
@@ -199,10 +251,13 @@ def prescribir(
                         estado=REBASAR_CON_MERGE_INTERNO,
                         riesgos=tuple(sorted(de_rama)),
                         merges=merges,
+                        chocan=chocan,
                     )
                 )
                 continue
-            salida.append(Prescripcion(ref=ref, atras=atras, estado=REBASAR_LIBRE))
+            salida.append(
+                Prescripcion(ref=ref, atras=atras, estado=REBASAR_LIBRE, chocan=chocan)
+            )
             continue
         nombres: dict[str, set[str]] = {}
         for ruta in de_rama | de_tronco:
@@ -216,6 +271,7 @@ def prescribir(
                 estado=REBASAR_CON_RIESGO,
                 clases=tuple(sorted({ruta for grupo in nombres.values() for ruta in grupo})),
                 riesgos=tuple(sorted(p for p in de_rama if clases.raiz(p) in comunes)),
+                chocan=chocan,
             )
         )
     return salida
@@ -234,32 +290,83 @@ def resumen(prescripciones: list[Prescripcion]) -> dict[str, int]:
     return cuenta
 
 
+def particion(prescripciones: list[Prescripcion]) -> dict[str, int]:
+    """El corte que paga el cliente: cuántas caben solas y cuántas piden edición.
+
+    Sólo cuenta lo **medido**: una rama sin oráculo va a ``NO_MEDIDO``, nunca a
+    ``REBASE_LIMPIO``. ``AL_DIA`` y ``SIN_TRABAJO`` no piden acto y se publican aparte.
+    """
+    cuenta = {REBASE_LIMPIO: 0, BLOQUEADO_POR_TRONCO: 0, NO_MEDIDO: 0, AL_DIA: 0, SIN_TRABAJO: 0}
+    for p in prescripciones:
+        if p.estado == SIN_TRABAJO:
+            cuenta[SIN_TRABAJO] += 1
+        elif p.estado == AL_DIA:
+            cuenta[AL_DIA] += 1
+        elif p.chocan is None:
+            cuenta[NO_MEDIDO] += 1
+        elif p.chocan:
+            cuenta[BLOQUEADO_POR_TRONCO] += 1
+        else:
+            cuenta[REBASE_LIMPIO] += 1
+    return cuenta
+
+
 def texto(prescripciones: list[Prescripcion]) -> list[str]:
     if not prescripciones:
         return []
     cuenta = resumen(prescripciones)
+    corte = particion(prescripciones)
+    medido = corte[REBASE_LIMPIO] + corte[BLOQUEADO_POR_TRONCO]
+    if medido:
+        titulo = "PRESCRIPCIÓN · el acto que pide cada rama (fusión de tres vías contra el tronco)"
+    else:
+        titulo = "PRESCRIPCIÓN · el acto que pide cada rama (clases de rename, lectura pura)"
     lineas = [
-        "PRESCRIPCIÓN · el acto que pide cada rama (clases de rename, lectura pura)",
-        f"  {AL_DIA} {cuenta[AL_DIA]} · {REBASAR_LIBRE} {cuenta[REBASAR_LIBRE]} · "
-        f"{REBASAR_CON_RIESGO} {cuenta[REBASAR_CON_RIESGO]}",
+        titulo,
+        f"  {REBASE_LIMPIO} {corte[REBASE_LIMPIO]} · "
+        f"{BLOQUEADO_POR_TRONCO} {corte[BLOQUEADO_POR_TRONCO]} · "
+        f"{NO_MEDIDO} {corte[NO_MEDIDO]} · {AL_DIA} {corte[AL_DIA]} · "
+        f"{SIN_TRABAJO} {corte[SIN_TRABAJO]}",
+        f"  cota de clases: {REBASAR_LIBRE} {cuenta[REBASAR_LIBRE]} · "
+        f"{REBASAR_CON_RIESGO} {cuenta[REBASAR_CON_RIESGO]} · "
+        f"{REBASAR_CON_MERGE_INTERNO} {cuenta[REBASAR_CON_MERGE_INTERNO]}",
     ]
-    if cuenta[SIN_TRABAJO]:
+    if corte[SIN_TRABAJO]:
         lineas.append(
-            f"  {SIN_TRABAJO} {cuenta[SIN_TRABAJO]}: sus commits ya están en el tronco, "
+            f"  {SIN_TRABAJO} {corte[SIN_TRABAJO]}: sus commits ya están en el tronco, "
             "no piden aterrizaje ni rebase"
         )
-    if cuenta[REBASAR_CON_MERGE_INTERNO]:
+    if corte[NO_MEDIDO]:
         lineas.append(
-            f"  {REBASAR_CON_MERGE_INTERNO} {cuenta[REBASAR_CON_MERGE_INTERNO]}: la rama "
-            "guarda un merge que el replay re-ejecuta, así que no se prueba nada"
+            f"  {NO_MEDIDO} {corte[NO_MEDIDO]}: sin la fusión de tres vías no se declara "
+            "limpia ninguna rama atrasada"
         )
     for p in prescripciones:
         if p.estado in (AL_DIA, SIN_TRABAJO):
             continue
-        if p.estado == REBASAR_LIBRE:
+        if p.bloqueada:
+            assert p.chocan is not None
+            lineas.append(
+                f"  · {p.ref}  atrás {p.atras}  {BLOQUEADO_POR_TRONCO}: "
+                f"{len(p.chocan)} archivo(s) chocan contra el tronco"
+            )
+            for ruta in p.chocan[:8]:
+                lineas.append(f"      {ruta}")
+            if len(p.chocan) > 8:
+                lineas.append(f"      … {len(p.chocan) - 8} más")
+        elif p.bloqueada is False:
+            matiz = (
+                ""
+                if p.estado == REBASAR_LIBRE
+                else f", aunque {len(p.clases)} clase(s) común(es) lo dejaban abierto"
+            )
+            lineas.append(
+                f"  · {p.ref}  atrás {p.atras}  {REBASE_LIMPIO}: la fusión con el tronco "
+                f"no choca{matiz}"
+            )
+        elif p.estado == REBASAR_LIBRE:
             lineas.append(f"  · {p.ref}  atrás {p.atras}  rebase sin riesgo textual medible")
-            continue
-        if p.estado == REBASAR_CON_MERGE_INTERNO:
+        elif p.estado == REBASAR_CON_MERGE_INTERNO:
             lineas.append(
                 f"  · {p.ref}  atrás {p.atras}  rebase con {p.merges} merge(s) interno(s): "
                 f"{len(p.riesgos)} archivo(s) propio(s) en juego"
@@ -268,16 +375,34 @@ def texto(prescripciones: list[Prescripcion]) -> list[str]:
                 lineas.append(f"      {ruta}")
             if len(p.riesgos) > 8:
                 lineas.append(f"      … {len(p.riesgos) - 8} más")
-            continue
+        else:
+            lineas.append(
+                f"  · {p.ref}  atrás {p.atras}  rebase con {len(p.clases)} archivo(s) en juego"
+            )
+            for ruta in p.clases[:8]:
+                lineas.append(f"      {ruta}")
+            if len(p.clases) > 8:
+                lineas.append(f"      … {len(p.clases) - 8} más")
+        if p.estado == REBASAR_CON_MERGE_INTERNO and p.bloqueada is not None:
+            lineas.append(
+                f"      guarda {p.merges} merge(s) interno(s): el replay re-ejecuta lo que "
+                "la fusión de tres vías ya resolvió, así que el veredicto no lo cubre"
+            )
+    if medido:
         lineas.append(
-            f"  · {p.ref}  atrás {p.atras}  rebase con {len(p.clases)} archivo(s) en juego"
+            "  el oráculo es la fusión de tres vías (merge-tree) de la rama con el tronco: "
+            "el árbol con el que el rebase termina, sin tocar el working tree"
         )
-        for ruta in p.clases[:8]:
-            lineas.append(f"      {ruta}")
-        if len(p.clases) > 8:
-            lineas.append(f"      … {len(p.clases) - 8} más")
-    lineas.append(
-        "  cota superior: 0 clases comunes e historia lineal ⇒ rebase sin conflicto textual; "
-        "con clases, la lista es lo que puede chocar, no lo que chocará"
-    )
+        lineas.append(
+            "  medido contra `git rebase` real, 131 ramas el 28-Nov-2026 (tiangolo/typer, "
+            "encode/starlette, python-attrs/attrs y la cola del corpus): "
+            f"{BLOQUEADO_POR_TRONCO} acertó 49 de 49; {REBASE_LIMPIO} falló 11 de 82 (13,4 %), "
+            "porque el rebase reaplica commit a commit y la fusión no lo ve. "
+            "Filtra, no promete: la lista de bloqueadas es exacta"
+        )
+    else:
+        lineas.append(
+            "  cota superior de clases: 0 clases comunes e historia lineal ⇒ rebase sin "
+            "conflicto textual; con clases, la lista es lo que puede chocar, no lo que chocará"
+        )
     return lineas
