@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —160 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —170 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.9.1
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.0
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,23 +22,25 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.9.1/merge_lattice_governor-0.9.1-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.9.1/merge_lattice_governor-0.9.1-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.0/merge_lattice_governor-0.10.0-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.0/merge_lattice_governor-0.10.0-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.9.1` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.0` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
-mismo objeto; la subida a PyPI es el único paso que espera un registro fuera del código.
+mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
+instalación derivados de ese árbol —una prueba de que la página de Releases y esta portada
+citan lo mismo—; la subida a PyPI es el único paso que espera un registro fuera del código.
 
 ### Como hook de `pre-commit`
 
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.9.1
+    rev: v0.10.0
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -62,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.9.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -78,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.9.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.9.1`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.0`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -94,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.9.1
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.0
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -244,6 +246,31 @@ veredicto publica `prefijo[]` cuando la pareja se midió por esa razón. El mism
 gobierna `--lotes`: una arista entre `d` y `d/x` dentro de un lote prometido sería un lote
 que no compila. Coste medido en la cola real: `0` parejas con choque de prefijo sobre las
 190 de la muestra, matriz idéntica.
+
+### La segunda poda: misma firma `(modo, blob)`
+
+Soporte común tampoco implica conflicto cuando las dos ramas piden **el mismo estado**: si en
+cada ruta común quedan los mismos bytes y el mismo modo, el merge es `x ⊔ x = x` y no hay
+nada que correr. La firma es el par `(modo, blob)`, no el blob: dos ramas que dejan los mismos
+bytes pero una lo marca ejecutable (`100755` frente a `100644`, o un symlink `120000`) chocan
+con `CONFLICT (add/add)`. Medido el 26-Nov-2026 en repositorio sintético: mismo blob y mismo
+modo ⇒ merge limpio en las dos órdenes, con una sola copia del archivo; mismo blob y modo
+distinto ⇒ RC 1 en las dos órdenes.
+
+Desde 0.10.0 el atajo aplica también cuando todas las rutas comunes tienen la misma firma, y
+el veredicto publica `idempotentes[]`. El diferencial `--sin-optimizar` sigue siendo la
+prueba: para la pareja idempotente devuelve `MEDIDO`, la misma `clase` y `textual` vacío.
+
+Masa medida en la cola real (las 20 ramas más recientes de `platino-labs`, 190 parejas,
+26-Nov-2026): `IDEMPOTENTES 28 ruta(s) en 4 pareja(s)`, `prefijo` vacío en 190/190. La poda
+**no movió un solo veredicto** en esa cola —las cuatro parejas chocan en otras rutas— y no
+tiene por qué moverlo: lo que quita son 28 rutas que ya no hay que reconciliar a mano, porque
+su merge es `x ⊔ x`. El caso en que sí decide es la pareja que sólo toca firmas idénticas: ahí
+devuelve `TEOREMA` y el diferencial lo confirma con un merge limpio.
+
+Reproducción: `git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads |
+head -20` sobre `platino-labs`, con `--sin-plan --json --jobs 8`. La muestra se mueve con el
+reloj: la cifra vale `@ 26-Nov-2026`, no como constante.
 
 Y el marco importa: el teorema vale contra el **merge-base de la pareja**, no contra el
 tronco. Medido el 25-Nov-2026 en `psf/requests`, 4 de 7 parejas conflictivas tenían soporte
@@ -686,8 +713,8 @@ necesita saber en cuál está para leerlo:
 | `criterio` | string | qué se maximizó; sin `--prioridad` se dice que todas pesan 1 |
 | `holgura_inicial` | número o `null` | `null` = `NO_MEDIDO`, nunca `0` |
 | `ramas[]` | objetos | `arnes`/`vivo`/`sim`/`delta_holgura` valen `null` sin masa; `friccion_con_tronco` es `[]` (medido y limpio) o `null` (no medido, con `--sin-friccion`) |
-| `parejas[]` | objetos | `clase` + testigos (`simbolica`, `textual`, `identicos`) + `driver` (rutas con `merge=`), `decision` (`TEOREMA`/`MEDIDO`), `atribucion` (`TRONCO`/`PAR`/`null`) y `prefijo[]` (pares `directorio · ruta` que impidieron el atajo por choque archivo/directorio, vacío en el caso normal); `ilegibles[]` son motivos completos |
-| `decisiones` | objeto | `{TEOREMA, MEDIDO}`: cuántos pares se decidieron por soporte disjunto sin mergear |
+| `parejas[]` | objetos | `clase` + testigos (`simbolica`, `textual`, `identicos`) + `driver` (rutas con `merge=`), `decision` (`TEOREMA`/`MEDIDO`), `atribucion` (`TRONCO`/`PAR`/`null`), `prefijo[]` (pares `directorio · ruta` que impidieron el atajo por choque archivo/directorio, vacío en el caso normal) e `idempotentes[]` (rutas comunes con la misma firma `(modo, blob)`: rutas que no hacen falta mergear); `ilegibles[]` son motivos completos |
+| `decisiones` | objeto | `{TEOREMA, MEDIDO}`: cuántos pares se decidieron sin mergear (soporte disjunto o firma idéntica) |
 | `atribucion` | objeto | `{TRONCO, PAR}`: de los pares en conflicto, cuántos se explican por el tronco (reparación: rebasar) |
 | `marco` | string | sólo en `--lotes`: la precondición post-rebase que la relación segura exige, publicada con el número |
 | `lotes[]` | listas de refs | sólo en `--lotes`: cada lista es una corrida de CI sin choque posible |
@@ -696,6 +723,7 @@ necesita saber en cuál está para leerlo:
 | `minimo_probado` | booleano | sólo en `--lotes`: `true` = la voraz alcanzó la cota, el número de lotes es mínimo |
 | `prescripcion` | lista u `null` | el acto por rama `{ref, atras, estado, clases_comunes[], riesgos[], merges}`; en `REBASAR_CON_MERGE_INTERNO` las clases comunes son `[]` y `riesgos` publica lo que la rama toca, porque no hay prueba que dar; `null` = no pedido con `--prescribir`, `[]` no ocurre (siempre hay al menos una rama) |
 | `duplicados` | objeto | `duplicados_identicos` (pares de `def`) y `parejas_con_duplicados_identicos` (pares de ramas): dos unidades, dos claves |
+| `idempotentes` | objeto | `rutas_idempotentes` (rutas) y `parejas_idempotentes` (pares de ramas): dos unidades, dos claves |
 | `ilegibles` | lista de rutas | agregado por ruta; `[]` es medida, no ausencia |
 | `resumen` | objeto o `null` | `null` en rama sola: 0 pares no es un resumen |
 | `sola` | objeto o `null` | sólo en `--sin-plan --ref R` |
@@ -712,7 +740,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.9.1
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.0
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -899,20 +927,22 @@ aparte para que un escáner caído no se confunda con un test rojo:
 - run: uvx --from platino-scan==1.5.3 platino-scan .
 ```
 
-Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 19 archivos de producto, 11 de pruebas,
+Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 20 archivos de producto, 11 de pruebas,
 cero barriles.
 
 Y una corrección honesta sobre el umbral: **ninguna de las tres puertas declaradas lo supera**.
-`__main__.py` mide 50,0 % (9 módulos alcanzables), `cli.py` 44,4 % (8) y `__init__.py` 0 %. El
-universo de `platino-scan` es todo `.py` versionado fuera de `tests/`, así que incluye
-`evidencia/` (8 scripts de medición) y `scripts/` (1 guarda de publicación), que no importan al
-paquete: la fracción publicada es una **cota inferior** del papel de cada puerta, no su papel.
+`__main__.py` mide 47,4 % (9 módulos alcanzables), `cli.py` 42,1 % (8) y `__init__.py` 0 %. La
+fracción se calcula sobre `producto − 1`, porque el módulo no se cuenta a sí mismo, y ese
+universo es todo `.py` versionado fuera de `tests/`: incluye `evidencia/` (8 scripts de
+medición) y `scripts/` (2: la guarda de publicación y el sellador de notas), que no importan al
+paquete. La fracción publicada es una **cota inferior** del papel de cada puerta, no su papel.
 
-Se puede ver el efecto sin tocar el paquete: añadir `scripts/verificar_etiqueta.py` —un nodo
-sin aristas— llevó la puerta de 52,9 % a 50,0 %. Se movió el denominador, no el grafo. Excluir
-esos dos árboles devolvería la cifra alta y borraría nueve nodos del grafo, así que no se
-excluyen: se publican. El pedido de poder declarar el universo de importación está abierto en
-`platino-scan`.
+Se puede ver el efecto sin tocar el paquete: un nodo sin aristas mueve el denominador, no el
+grafo. `scripts/verificar_etiqueta.py` llevó la puerta de 52,9 % a 50,0 %, y
+`scripts/sellar_notas.py` de 50,0 % a 47,4 %; en las dos, los módulos alcanzables siguen siendo
+9 y 8. Excluir esos dos árboles devolvería la cifra alta y borraría diez nodos del grafo, así
+que no se excluyen: se publican. El pedido de poder declarar el universo de importación está
+abierto en `platino-scan`.
 
 ## La nota técnica — la ley, medida y con DOI
 
