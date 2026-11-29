@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —284 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —287 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -1255,16 +1255,23 @@ cobertura.
 | `REF_NO_RESUELVE` | la etiqueta que la atestación nombra no existe | 1 |
 | `NO_MEDIDO` | red, cuota o 5xx: ignorancia declarada, nunca verde | 2 |
 
-`--asset` añade un quinto eslabón: el archivo adjunto al GitHub Release contra el archivo
-**homónimo** que sirve PyPI. Sólo se comparan nombres idénticos —dos empaquetados del mismo
-commit no comparten el sha256 del contenedor—, así que `CONTENEDOR_DIFIERE` nombra el caso de
-bytes distintos bajo el mismo nombre y reprueba, mientras que `SIN_ASSET` —el release no adjunta
-ese archivo— es una ausencia medida del sujeto y no reprueba. Medido el 28-Nov-2026 sobre diez
-paquetes de IA/ML: tres atestados (dos `ATESTADO_COINCIDE`, uno `COINCIDE_POR_TAG`), siete sin
-atestación, y el quinto con sujeto en tres de ellos —`vllm` 3 archivos, `langchain` 2,
-`llama-index` 1, este último el `sdist`— con los seis sha256 iguales. Los otros siete publican
-releases sin archivos homónimos: el quinto eslabón tiene denominador estrecho, y se mide en vez
-de suponerse.
+`--asset` añade un quinto eslabón: el archivo adjunto al GitHub Release contra el archivo que
+sirve PyPI. El **nombre** decide el juicio, no la existencia: dos empaquetados del mismo commit no
+comparten el sha256 del contenedor, así que `CONTENEDOR_DIFIERE` —bytes distintos bajo el mismo
+nombre— reprueba siempre, porque uno de los dos no es el artefacto construido. Pero la ausencia se
+mide sobre la **huella**: un archivo renombrado con el sha256 intacto es el mismo artefacto
+(`ASSET_POR_HUELLA`), y leerlo como «no hay nada que cotejar» sería declarar ausente lo que se
+miró. Un ∅ genérico tampoco sirve para saber quién paga el hueco: `RELEASE_SIN_BINARIOS` es un
+release que existe y no adjunta nada —el paquete se publicó por OIDC directo a PyPI—, `SIN_ASSET`
+un release que adjunta archivos que no son los de PyPI, y `SIN_RELEASE` un repositorio que no
+publicó el release de esa versión. Medido el 28-Nov-2026 sobre los cincuenta paquetes más
+descargados de PyPI: `ASSET_COINCIDE` 10 (338 archivos con el sha256 idéntico), `ASSET_SIN_HUELLA`
+1 (`jinja2` no publica digest), `RELEASE_SIN_BINARIOS` 24, `SIN_ASSET` 1 (`pillow`, sólo un
+`.json`), `SIN_RELEASE` 13, `SIN_REPO` 1 (`protobuf`) y **cero** `CONTENEDOR_DIFIERE` y cero
+`ASSET_POR_HUELLA`: en el ecosistema top, quien adjunta el binario adjunta el mismo, y quien no lo
+adjunta lo publica por otra vía. Los diez paquetes de IA/ML, medidos aparte el mismo día, dan tres
+atestados y el quinto con sujeto en tres —`vllm` 3 archivos, `langchain` 2, `llama-index` 1, este
+último el `sdist`— con los seis sha256 iguales.
 
 Como compuerta de otro repositorio, en tres líneas:
 

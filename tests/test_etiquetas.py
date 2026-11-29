@@ -1131,6 +1131,44 @@ class QuintoEslabon(unittest.TestCase):
                    "detalle": "", "quinto": quinto}
         self.assertEqual(0, self._rc([informe], estricto=True))
 
+    def test_un_release_sin_assets_es_ausencia_medida_y_no_sin_asset(self) -> None:
+        # Medido el 28-Nov-2026: 24 de los 25 SIN_ASSET del top-50 de PyPI son
+        # releases que existen y no adjuntan nada —el paquete se publicó por OIDC
+        # a PyPI y el release quedó con las notas—. Es ∅, y se nombra como tal.
+        self._release("v1.0", [])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "")
+        self.assertEqual("RELEASE_SIN_BINARIOS", quinto["clase"], quinto["detalle"])
+        self.assertIn("no adjunta ningún archivo", quinto["detalle"])
+        informe = {"repo": "pypi:r", "version": "1.0", "clase": "ATESTADO_COINCIDE",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(0, self._rc([informe]))
+        self.assertEqual(0, self._rc([informe], estricto=True))
+
+    def test_un_archivo_renombrado_con_la_misma_huella_no_es_ausencia(self) -> None:
+        # El nombre decide el juicio, no la existencia: el mismo sha256 bajo otro
+        # nombre es el mismo artefacto. Declararlo SIN_ASSET sería leer el ∅ con
+        # la evidencia del nombre y no de los bytes.
+        self._release("v1.0", [{"name": "release-artifact.whl",
+                                "digest": "sha256:" + "a" * 64}])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "")
+        self.assertEqual("ASSET_POR_HUELLA", quinto["clase"], quinto["detalle"])
+        self.assertIn("r-1.0-py3-none-any.whl", quinto["detalle"])
+        informe = {"repo": "pypi:r", "version": "1.0", "clase": "ATESTADO_COINCIDE",
+                   "detalle": "", "quinto": quinto}
+        self.assertEqual(0, self._rc([informe], estricto=True))
+
+    def test_renombrado_con_otros_bytes_no_es_la_misma_pieza_ni_deriva(self) -> None:
+        # Otro nombre y otros bytes no es el archivo de PyPI, pero tampoco es una
+        # deriva: no hay homónimo que juzgar. El sujeto simplemente no está.
+        self._release("v1.0", [{"name": "release-artifact.whl",
+                                "digest": "sha256:" + "d" * 64}])
+        quinto = CENSO.verificar_asset(
+            "r", "1.0", {"r-1.0-py3-none-any.whl": "a" * 64}, "o/r", "")
+        self.assertEqual("SIN_ASSET", quinto["clase"], quinto["detalle"])
+        self.assertIn("ni la huella", quinto["detalle"])
+
     def test_un_asset_sin_digest_no_se_declara_coincidencia(self) -> None:
         self._release("v1.0", [{"name": "r-1.0-py3-none-any.whl"}])
         quinto = CENSO.verificar_asset(

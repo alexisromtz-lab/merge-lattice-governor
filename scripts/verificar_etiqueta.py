@@ -795,13 +795,14 @@ def verificar_asset(
 ) -> dict:
     """El quinto eslabón: el asset del release contra el archivo que sirve PyPI.
 
-    Sólo se comparan nombres idénticos, porque dos empaquetados del mismo commit
-    divergen en el contenedor (marcas de tiempo del ZIP) y llamar deriva a eso
-    sería un falso rojo: ``CONTENEDOR_DIFIERE`` nombra ese caso y se reserva la
-    repulsa para bytes distintos bajo el **mismo** nombre, donde uno de los dos no
-    es el artefacto construido. Medido el 28-Nov-2026: de 13 releases de paquetes
-    de PyPI, 2 adjuntan archivos con nombre idéntico (``vllm`` 2 de 2, ``langchain``
-    1 de 1) y en los tres el ``sha256`` coincide.
+    El mismo nombre sirve para juzgar —bytes distintos bajo el mismo nombre son
+    ``CONTENEDOR_DIFIERE``, porque dos empaquetados del mismo commit divergen en el
+    contenedor por marcas de tiempo del ZIP—, pero **no** para decidir la ausencia:
+    un archivo renombrado con el ``sha256`` intacto es el mismo artefacto, y leerlo
+    como «no hay nada que cotejar» sería declarar ausente lo que se miró. Medido el
+    28-Nov-2026 sobre los 50 paquetes más descargados de PyPI: 24 de los 25
+    ``SIN_ASSET`` son releases con **cero** assets —publican por OIDC directo a
+    PyPI—, 1 adjunta sólo un ``.json``, y **0** renombran el binario.
     """
     informe = {
         "clase": "NO_MEDIDO", "detalle": "", "repo": repo, "tag": "",
@@ -822,11 +823,35 @@ def verificar_asset(
     informe["assets"] = len(assets)
     por_nombre = {str(a.get("name") or ""): a for a in assets}
     comunes = sorted(n for n in por_nombre if n in archivos)
+    por_huella: dict[str, list[str]] = {}
+    for a in assets:
+        digest = str(a.get("digest") or "")
+        if digest:
+            por_huella.setdefault(digest, []).append(str(a.get("name") or ""))
+    renombrados = sorted(
+        f"{por_huella[f'sha256:{sha}'][0]} (es {nombre})"
+        for nombre, sha in archivos.items()
+        if sha and f"sha256:{sha}" in por_huella and por_huella[f"sha256:{sha}"][0] != nombre
+    )
     if not comunes:
+        if not assets:
+            informe["clase"] = "RELEASE_SIN_BINARIOS"
+            informe["detalle"] = (
+                f"{repo}@{etiqueta} existe y no adjunta ningún archivo: el quinto eslabón "
+                f"no tiene sujeto, y el cero está medido sobre los {len(archivos)} archivos "
+                "de PyPI—que se publicaron por otra vía")
+            return informe
+        if renombrados:
+            informe["clase"] = "ASSET_POR_HUELLA"
+            informe["detalle"] = (
+                f"{len(renombrados)} archivo(s) adjuntos con otro nombre sirven el mismo "
+                f"sha256 que PyPI ({renombrados[0]}): el nombre cambia, el artefacto no")
+            return informe
         informe["clase"] = "SIN_ASSET"
         informe["detalle"] = (
             f"{repo}@{etiqueta} adjunta {len(assets)} asset(s) y ninguno repite el nombre "
-            f"de los {len(archivos)} archivos de PyPI: el quinto eslabón no tiene sujeto")
+            f"ni la huella de los {len(archivos)} archivos de PyPI: el quinto eslabón no "
+            "tiene sujeto")
         return informe
     iguales: list[str] = []
     distintos: list[str] = []
@@ -1005,8 +1030,12 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
     El quinto eslabón —``--asset``— se cuenta aparte: ``CONTENEDOR_DIFIERE`` (mismo
     nombre, bytes distintos) reprueba siempre porque uno de los dos no es el
     artefacto construido; ``ASSET_SIN_HUELLA`` es ⊥ de la huella y sólo reprueba
-    con ``--estricto``; ``ASSET_COINCIDE``, ``SIN_ASSET`` y ``SIN_RELEASE`` son
-    ausencias medidas del sujeto y no reprueban nunca.
+    con ``--estricto``; ``ASSET_COINCIDE``, ``ASSET_POR_HUELLA``, ``SIN_ASSET``,
+    ``RELEASE_SIN_BINARIOS`` y ``SIN_RELEASE`` son ausencias o coincidencias
+    medidas del sujeto y no reprueban nunca. ``RELEASE_SIN_BINARIOS`` y ``SIN_ASSET``
+    no son la misma cosa: el primero es un release que no adjunta nada —el paquete
+    se publicó por otra vía—, el segundo un release que adjunta archivos que no son
+    los de PyPI. Un ∅ genérico no distingue quién paga el hueco.
     """
     filas: list[dict] = []
     for informe in informes:
@@ -1041,8 +1070,8 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
         f"{clave}={cuentas[clave]}" for clave in
         ("ATESTADO_COINCIDE", "COINCIDE_POR_TAG", "REF_DE_RAMA", "DERIVA_ATESTACION",
          "REF_NO_RESUELVE", "REPO_NO_RESUELVE", "SIN_ATESTACION", "NO_MEDIDO",
-         "ASSET_COINCIDE", "CONTENEDOR_DIFIERE", "ASSET_SIN_HUELLA", "SIN_ASSET",
-         "SIN_RELEASE", "SIN_REPO") if clave in cuentas))
+         "ASSET_COINCIDE", "ASSET_POR_HUELLA", "CONTENEDOR_DIFIERE", "ASSET_SIN_HUELLA",
+         "SIN_ASSET", "RELEASE_SIN_BINARIOS", "SIN_RELEASE", "SIN_REPO") if clave in cuentas))
     for informe in informes:
         print(f"  {informe['repo']} {informe['version']} · {informe['clase']}: {informe['detalle']}")
         quinto = informe.get("quinto")
