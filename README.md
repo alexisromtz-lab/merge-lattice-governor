@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —308 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —316 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -144,6 +144,41 @@ soporte de archivo, la misma cola cabe en 16 — el número que costó, no un m�
 
 Lo que esto **no** dice: si tus PRs compilan. Dice qué parejas no conmutan y en cuántos lotes
 cabe tu cola.
+
+### Sin clonar: `mlg queue`
+
+El mismo reparto, sin disco y sin `git`: los soportes salen de `files`, que la API ya publica
+por cada PR abierta.
+
+```console
+$ mlg queue --repo <dueño>/<repo>          # cero clon, cero escrituras
+$ mlg queue --repo <dueño>/<repo> --json   # el recibo que sostiene cada cifra
+```
+
+Medido el 28-Nov-2026 sobre `github/gh-stack`, seis PRs abiertos: los seis conjuntos de rutas
+de la API son **idénticos** a los del clon, y el reparto sale 15 parejas → 7 sin archivo común
+→ 4 lotes. La aritmética tarda 0,2 ms y el reloj 1,8 s: toda la espera es la llamada. Son dos
+oráculos independientes sobre la misma cola, con el mismo veredicto — y n=1, que se dice.
+
+`mlg queue --recibo <evidencia.json>` recalcula desde un recibo ya publicado, con cero red y
+cero `git`, y encadena con la compuerta en un solo paso:
+
+```console
+$ mlg queue --recibo evidencia/2026-11-28/gh-stack/recibo.json          > resumen.txt
+$ mlg queue --recibo evidencia/2026-11-28/gh-stack/recibo.json --json   > plan.json
+$ python scripts/gate_salida_externa.py --archivo resumen.txt \
+    --recibo plan.json --perfil informe        # RC 0 · PUBLICABLE
+```
+
+El resumen que imprime **nace publicable**: no usa el vocabulario interno y cada cifra suya
+existe en el JSON que lo acompaña. Sin `--recibo` la compuerta responde RC 2 `NO_MEDIDO`
+—13 cifras sin respaldo—, que es el veredicto correcto y no un fallo de la cadena.
+
+Un límite que no se calla: la API **trunca** `files` en 300 rutas. Un PR truncado no entra en
+ningún lote compartido —corre solo, declarado en `sin_medir`—, porque el error peligroso no es
+perder paralelismo: es prometer un lote que choca. Un *rename* aporta las dos rutas (`path` y
+`previousFilename`), así que el soporte queda como superconjunto: la misma dirección
+conservadora que `--no-renames` en la vía de `git`.
 
 ## El problema
 
@@ -647,6 +682,9 @@ merge-lattice-governor --repo . --base origin/main --holgura-inicial X \
                        [--prescribir] [--lotes] [--sin-friccion] [--ignorar-driver] \
                        [--jobs N] [--json] [--self-test] [--version]
 ```
+
+La cola abierta de un repositorio ajeno tiene su propio verbo, y no clona:
+`mlg queue --repo <dueño>/<repo> [--json | --recibo evidencia.json]`.
 
 `--holgura-inicial` es **obligatoria**: una solvencia sin punto de partida es una ficción.
 Sólo `--sin-plan` la exime, porque un repositorio ajeno no declara esta ley de masa: ahí la
@@ -1260,15 +1298,14 @@ aparte para que un escáner caído no se confunda con un test rojo:
 - run: uvx --from platino-scan==1.5.3 platino-scan .
 ```
 
-Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 23 archivos de producto, 15 de pruebas,
+Medido el 28-Nov-2026: `ARQUITECTURA SANA`, RC 0 — 24 archivos de producto, 16 de pruebas,
 cero barriles.
 
 Y una corrección honesta sobre el umbral: **ninguna de las tres puertas declaradas lo supera**.
-`__main__.py` mide 40,9 % (9 de 22 módulos), `cli.py` 36,4 % (8) y `__init__.py` 0 %. La
-fracción se calcula sobre `producto − 1`, porque el módulo no se cuenta a sí mismo, y ese
-universo es todo `.py` versionado fuera de `tests/`: incluye `evidencia/` (8 scripts de
-medición) y `scripts/` (5: la compuerta de salida, el publicador verificado, la guarda de publicación, el sellador de notas y la fábrica de recibos), que no importan al
-paquete. La fracción publicada es una **cota inferior** del papel de cada puerta, no su papel.
+Medido con `platino-scan-v1.2.0 --puerta` el 28-Nov-2026: `__main__.py` 25,6 % (10 de 40
+módulos), `cli.py` 23,1 % (9) y `__init__.py` 0 %. El universo son los 40 `.py` versionados que
+el escáner publica en `n_modulos` —paquete, `scripts/`, `evidencia/` y `tests/`—, así que la
+fracción es una **cota inferior** del papel de cada puerta, no su papel.
 
 Se puede ver el efecto sin tocar el paquete: un nodo sin aristas mueve el denominador, no el
 grafo. Los cinco scripts de `scripts/` llevaron la puerta de `9/17` a `9/22` —de 52,9 % a
