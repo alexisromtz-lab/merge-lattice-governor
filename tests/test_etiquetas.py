@@ -1306,10 +1306,6 @@ class ResolucionDeRepo(unittest.TestCase):
         self.assertEqual("pydantic/pydantic", informe["quinto"]["repo"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class MoverAlias(unittest.TestCase):
     """El canal flotante se mueve con un acto, no con un `git tag -f` a mano.
 
@@ -1386,3 +1382,7 @@ class MoverAlias(unittest.TestCase):
         salida = self._correr(ruta)
         self.assertEqual(20, salida.returncode)
         self.assertIn("uso:", salida.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
