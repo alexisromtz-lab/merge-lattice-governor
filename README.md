@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —336 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —339 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -1545,6 +1545,22 @@ etiquetas **ligeras** que apuntan al commit de la última versión publicada, si
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias
 morían en la guarda por nombre (medido el 28-Nov-2026: dos rojos por mover un alias).
+
+El acto de moverlas está instrumentado, porque la forma que parece natural lo rompe:
+`git tag -f v0 v0.10.8` apunta al **objeto** `tag` de la versión y deja el canal como flotante
+anotado —el censo lo reprueba y el `ci` de la etiqueta recién publicada cae: medido el
+29-Nov-2026, tres rojos al mover los alias de `v0.10.8`, con la versión ya afuera—. Se usa:
+
+```console
+$ bash scripts/mover_alias.sh v0.10.8              # mueve en local y publica lo medido
+ALIAS · v0 -> 9cc700f · commit
+ALIAS · v -> 9cc700f · commit
+SIN EMPUJAR · repetir con --empujar para mover el canal remoto
+$ bash scripts/mover_alias.sh v0.10.8 --empujar    # el remoto, en un acto declarado
+```
+
+El script mide el tipo antes de escribir: exige que la versión exacta esté **anotada** y que cada
+alias quede como `commit`; si no, sale con RC 1 sin tocar el canal.
 
 El default mide **los objetos publicados** del repositorio que lo llama, por API (`alcance: slug`,
 y `sujeto` vacío significa `github.repository`), y se hereda una sola vez por corrida. La razón

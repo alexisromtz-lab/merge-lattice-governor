@@ -1308,3 +1308,81 @@ class ResolucionDeRepo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MoverAlias(unittest.TestCase):
+    """El canal flotante se mueve con un acto, no con un `git tag -f` a mano.
+
+    `git tag -f v0 v0.10.8` deja el alias apuntando al **objeto** `tag`, no al
+    commit: el censo lo reprueba (`flotante 'tag'`) y el canal queda roto justo
+    cuando la versión exacta ya está publicada. El script mide el tipo antes de
+    empujar y se niega a mover nada desde una etiqueta ligera.
+    """
+
+    def _repo(self) -> pathlib.Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ruta = pathlib.Path(tmp.name) / "sujeto"
+        ruta.mkdir()
+        for args in (
+            ("init", "-q", "-b", "main"),
+            ("config", "user.email", "t@t"),
+            ("config", "user.name", "t"),
+        ):
+            subprocess.check_call(["git", "-C", str(ruta), *args])
+        (ruta / "a.txt").write_text("a\n")
+        subprocess.check_call(["git", "-C", str(ruta), "add", "-A"])
+        subprocess.check_call(["git", "-C", str(ruta), "commit", "-qm", "base"])
+        return ruta
+
+    def _correr(self, ruta: pathlib.Path, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["bash", str(RAIZ / "scripts" / "mover_alias.sh"), *args],
+            cwd=ruta, capture_output=True, text=True,
+        )
+
+    def test_los_alias_quedan_ligeros_sobre_el_commit_y_el_censo_los_aprueba(self) -> None:
+        ruta = self._repo()
+        subprocess.check_call(["git", "-C", str(ruta), "tag", "-a", "v0.1.0", "-m", "corte"])
+        commit = subprocess.check_output(
+            ["git", "-C", str(ruta), "rev-parse", "v0.1.0^{commit}"], text=True
+        ).strip()
+
+        salida = self._correr(ruta, "v0.1.0")
+
+        self.assertEqual(0, salida.returncode, salida.stderr)
+        self.assertIn("SIN EMPUJAR", salida.stdout)
+        for alias in ("v0", "v"):
+            self.assertEqual(
+                "commit",
+                subprocess.check_output(
+                    ["git", "-C", str(ruta), "cat-file", "-t", alias], text=True
+                ).strip(),
+            )
+            self.assertEqual(
+                commit,
+                subprocess.check_output(
+                    ["git", "-C", str(ruta), "rev-parse", f"{alias}^{{commit}}"], text=True
+                ).strip(),
+            )
+            # El mismo clasificador que usa la compuerta: no hay lector paralelo.
+            self.assertIsNone(CENSO.defecto_de_tipo(alias, "commit"))
+
+    def test_una_exacta_ligera_no_mueve_el_canal(self) -> None:
+        ruta = self._repo()
+        subprocess.check_call(["git", "-C", str(ruta), "tag", "v0.1.0"])
+
+        salida = self._correr(ruta, "v0.1.0")
+
+        self.assertEqual(1, salida.returncode)
+        self.assertIn("una versión exacta se publica anotada", salida.stderr)
+        refs = subprocess.check_output(
+            ["git", "-C", str(ruta), "tag", "--list"], text=True
+        ).split()
+        self.assertEqual(["v0.1.0"], refs)
+
+    def test_sin_version_no_adivina_el_corte(self) -> None:
+        ruta = self._repo()
+        salida = self._correr(ruta)
+        self.assertEqual(20, salida.returncode)
+        self.assertIn("uso:", salida.stderr)
