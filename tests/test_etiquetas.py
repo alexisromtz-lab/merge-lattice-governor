@@ -978,8 +978,9 @@ class FronteraPyPI(unittest.TestCase):
 
         CENSO._http_json = _http
         informe = CENSO.auditar_pypi("r")
-        self.assertEqual("NO_MEDIDO", informe["clase"])
+        self.assertEqual("ATESTACION_DE_OTRO_ARCHIVO", informe["clase"])
         self.assertIn("no es la atestación de este archivo", informe["detalle"])
+        self.assertEqual(1, CENSO.resumir_pypi([informe], False))
 
     def test_pypi_es_un_lector_excluyente(self) -> None:
         rc, salida = self._corre("--pypi", "r", "--slug", "o/r")

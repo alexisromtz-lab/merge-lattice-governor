@@ -1004,6 +1004,7 @@ def auditar_pypi(proyecto: str, version: str = "", asset: bool = False) -> dict:
         informe["detalle"] = "la atestación no declara repositorio de origen"
         return _con_quinto(informe, proyecto, asset)
     if sha256_archivo and atestacion["sha256"] != sha256_archivo:
+        informe["clase"] = "ATESTACION_DE_OTRO_ARCHIVO"
         informe["detalle"] = (
             f"la atestación describe {atestacion['sha256'][:12] or 'nada'} y PyPI publica "
             f"{sha256_archivo[:12]}: no es la atestación de este archivo"
@@ -1091,7 +1092,8 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
     for fila in filas:
         cuentas[fila["clase"]] = cuentas.get(fila["clase"], 0) + 1
     mentiras = [f for f in filas
-                if f["clase"] in ("DERIVA_ATESTACION", "REF_NO_RESUELVE", "CONTENEDOR_DIFIERE")]
+                if f["clase"] in ("ATESTACION_DE_OTRO_ARCHIVO", "DERIVA_ATESTACION",
+                                  "REF_NO_RESUELVE", "CONTENEDOR_DIFIERE")]
     debiles = [f for f in filas
                if f["clase"] in ("REF_DE_RAMA", "SIN_ATESTACION", "REPO_NO_RESUELVE",
                                  "ASSET_SIN_HUELLA", "FUENTE_DISIDENTE")]
