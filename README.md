@@ -740,6 +740,14 @@ un archivo es adyacente a todas las demás que lo tocan— es exacta y gratis. L
 voraz por grado decreciente da la cota por arriba y **no es mínima**: la coloración exacta es
 NP-dura. Cuando ambas coinciden, la salida lo dice (`el número de lotes es mínimo`).
 
+**Y coinciden siempre en lo medido.** El hueco `voraz − cota` es **0 en 6 de 6 colas**
+(29-Nov-2026): `gh-stack` 4/4, `vitejs/vite` 33/33, `curl/curl` 30/30, `python-poetry/poetry`
+12/12, `cli/cli` 14/14, `atlantis` 71/71. La población cubre de 6 a 71 PRs, y en todas el
+recibo publica `minimo_probado: true` con el certificado al lado: no hace falta coloración
+exacta para prometer un plan mínimo en una cola real. El falsador de esa frase es un solo
+recibo con `numero_de_lotes > cota_inferior`; el día que exista, la salida deja de decir
+«mínimo» sola y esta línea se borra.
+
 **Límite declarado:** el soporte es por archivo. Dos ramas que tocan el mismo archivo en
 líneas distintas pueden mergear limpias y cuentan como `NO SEGURAS`. La relación sirve para
 **prometer** lotes, no para descartar pares.

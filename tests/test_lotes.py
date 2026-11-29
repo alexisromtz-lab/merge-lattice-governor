@@ -51,6 +51,10 @@ class ElGrafoDeChoque(unittest.TestCase):
         sop = {"a": ("f.py",), "b": ("f.py",), "c": ("f.py",), "d": ("g.py",)}
         self.assertEqual(L.cota_inferior(sop), 3)
 
+    # H17 (29-Nov-2026): la voraz alcanza la cota en 6 de 6 colas reales (gh-stack 4/4,
+    # vite 33/33, curl 30/30, poetry 12/12, cli/cli 14/14, atlantis 71/71). No hay caso
+    # medido con hueco; el falsador es un recibo con numero_de_lotes > cota_inferior.
+
     def test_ramas_todas_disjuntas_caben_en_un_lote(self) -> None:
         sop = {"a": ("a.py",), "b": ("b.py",), "c": ("c.py",)}
         grupos = L.colorear(L.choques(sop))
