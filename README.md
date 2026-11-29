@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —316 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —320 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -151,14 +151,40 @@ El mismo reparto, sin disco y sin `git`: los soportes salen de `files`, que la A
 por cada PR abierta.
 
 ```console
-$ mlg queue --repo <dueño>/<repo>          # cero clon, cero escrituras
-$ mlg queue --repo <dueño>/<repo> --json   # el recibo que sostiene cada cifra
+$ mlg queue --repo <dueño>/<repo>            # cero clon, cero escrituras
+$ mlg queue --repo <dueño>/<repo> --exacto   # + una llamada por PR cortado en 100 rutas
+$ mlg queue --repo <dueño>/<repo> --json     # el recibo que sostiene cada cifra
 ```
 
-Medido el 28-Nov-2026 sobre `github/gh-stack`, seis PRs abiertos: los seis conjuntos de rutas
-de la API son **idénticos** a los del clon, y el reparto sale 15 parejas → 7 sin archivo común
-→ 4 lotes. La aritmética tarda 0,2 ms y el reloj 1,8 s: toda la espera es la llamada. Son dos
-oráculos independientes sobre la misma cola, con el mismo veredicto — y n=1, que se dice.
+**Es un pre-filtro, no un veredicto**, y la diferencia está medida. Sobre `github/gh-stack`
+(6 PRs) los seis conjuntos son idénticos a los del clon. Sobre `cli/cli` (58 PRs abiertos,
+1 653 parejas) **51 son idénticos y 7 no** — y en los 58 la API calla rutas, nunca las
+inventa: cero contradicciones de `API ⊆ git` en 1 653 parejas. Lo que sigue se deduce de ahí:
+
+| | API (`mlg queue`) | historia (`recibo_cola.py`) |
+|---|---|---|
+| parejas en conflicto sobre 1 653 | **153** | 247 |
+| lotes para la cola | 8 | 14 |
+| coste | 7,8 s | 5 min 07 s |
+
+Los 153 choques que declara **son reales**; las 1 500 parejas que declara libres incluyen 94
+que no lo están. Un pre-filtro que acierta el 62 % de los conflictos en 1/39 del tiempo sirve
+para descartar, no para prometer: antes de fusionar en lote se remide con historia.
+
+Las dos causas de la diferencia se nombran, y sólo una se arregla sin clonar:
+
+- **`gh pr list --json files` corta en 100 rutas** — no en 300. Dos PRs de `cli/cli` venían
+  con 100 declaradas y 195 y 314 reales. `--exacto` los recupera paginando `/pulls/N/files`;
+  si eso también topa, el PR se declara en `sin_medir`, corre solo y queda fuera del
+  denominador, porque el error peligroso no es perder paralelismo: es prometer un lote que
+  choca.
+- **La base que publica GitHub no es la del rebase.** GitHub difunde el PR contra la punta de
+  su base registrada, más nueva que el punto de fork, así que las rutas que el tronco ya aplicó
+  desaparecen del conjunto. Eso no se arregla sin historia, y es la razón de que la herramienta
+  publique una **garantía de una sola dirección** (`garantia` en el JSON).
+
+Un *rename* aporta las dos rutas en las dos vías (`previousFilename` y `previous_filename`), así
+que el soporte queda como superconjunto: la misma dirección conservadora que `--no-renames`.
 
 `mlg queue --recibo <evidencia.json>` recalcula desde un recibo ya publicado, con cero red y
 cero `git`, y encadena con la compuerta en un solo paso:
@@ -173,12 +199,6 @@ $ python scripts/gate_salida_externa.py --archivo resumen.txt \
 El resumen que imprime **nace publicable**: no usa el vocabulario interno y cada cifra suya
 existe en el JSON que lo acompaña. Sin `--recibo` la compuerta responde RC 2 `NO_MEDIDO`
 —13 cifras sin respaldo—, que es el veredicto correcto y no un fallo de la cadena.
-
-Un límite que no se calla: la API **trunca** `files` en 300 rutas. Un PR truncado no entra en
-ningún lote compartido —corre solo, declarado en `sin_medir`—, porque el error peligroso no es
-perder paralelismo: es prometer un lote que choca. Un *rename* aporta las dos rutas (`path` y
-`previousFilename`), así que el soporte queda como superconjunto: la misma dirección
-conservadora que `--no-renames` en la vía de `git`.
 
 ## El problema
 
@@ -684,7 +704,8 @@ merge-lattice-governor --repo . --base origin/main --holgura-inicial X \
 ```
 
 La cola abierta de un repositorio ajeno tiene su propio verbo, y no clona:
-`mlg queue --repo <dueño>/<repo> [--json | --recibo evidencia.json]`.
+`mlg queue --repo <dueño>/<repo> [--exacto] [--json | --recibo evidencia.json]` —
+pre-filtro, no veredicto: declara sus choques ciertos, no certifica los ausentes.
 
 `--holgura-inicial` es **obligatoria**: una solvencia sin punto de partida es una ficción.
 Sólo `--sin-plan` la exime, porque un repositorio ajeno no declara esta ley de masa: ahí la

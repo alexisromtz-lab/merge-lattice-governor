@@ -7,10 +7,14 @@ Lo que este banco fija:
   de la vía sin disco;
 * el prefijo de directorio sigue siendo arista (``d`` frente a ``d/x``), así que la
   regla que costó la v1.3 no se pierde al cambiar de fuente de soportes;
-* la API trunca ``files`` en 300 rutas: ese PR no entra en ningún lote compartido,
-  porque el error peligroso es prometer paralelismo que choca;
+* la API corta ``files`` en 100 rutas —tope medido, no 300— y el PR cortado no entra
+  en ningún lote compartido; ``--exacto`` lo recupera paginando, y si no mejora se
+  declara ``sin_medir``, porque el error peligroso es prometer paralelismo que choca;
+* la garantía es de una sola dirección: si un soporte es subconjunto de otro, sus
+  choques son un subconjunto de los del otro — el pre-filtro no puede inventar;
 * el resumen que emite la herramienta pasa las siete clases de la compuerta con su
-  propio recibo, y deja de pasar si una cifra se mueve: el circuito cierra.
+  propio recibo —también el de la vía viva, cuyo aviso de garantía va en su propio
+  párrafo— y deja de pasar si una cifra se mueve: el circuito cierra.
 """
 
 from __future__ import annotations
@@ -85,7 +89,7 @@ class Soportes(unittest.TestCase):
 
     def test_la_truncacion_no_promete_lote(self) -> None:
         prs = [
-            {"number": 1, "files": [{"path": f"a/{i}.txt"} for i in range(300)]},
+            {"number": 1, "files": [{"path": f"a/{i}.txt"} for i in range(C.TOPE_FILES)]},
             {"number": 2, "files": [{"path": "b.txt"}]},
             {"number": 3, "files": [{"path": "c.txt"}]},
         ]
@@ -98,6 +102,43 @@ class Soportes(unittest.TestCase):
         self.assertEqual(3, r["prs_abiertos"])
         self.assertEqual(2, r["prs_medidos"])
         self.assertEqual(1, r["pares"]["total"], "el truncado no entra en el denominador")
+
+    def test_el_exacto_recupera_el_pr_cortado(self) -> None:
+        prs = [{"number": 1, "files": [{"path": f"a/{i}.txt"} for i in range(C.TOPE_FILES)]},
+               {"number": 2, "files": [{"path": "a/0.txt"}]}]
+        original = C.rutas_paginadas
+        C.rutas_paginadas = lambda slug, numero: [f"a/{i}.txt" for i in range(150)]
+        try:
+            sop, sin_medir = C.soportes_de(prs, "x/y", exacto=True)
+        finally:
+            C.rutas_paginadas = original
+        self.assertEqual([], sin_medir, "con el conjunto completo no se renuncia al PR")
+        self.assertEqual(150, len(sop["pr-1"]))
+        self.assertEqual(1, C.plan("x", sop)["pares"]["no_seguros"])
+
+    def test_el_exacto_que_no_mejora_deja_el_pr_sin_medir(self) -> None:
+        prs = [{"number": 1, "files": [{"path": f"a/{i}.txt"} for i in range(C.TOPE_FILES)]}]
+        original = C.rutas_paginadas
+        C.rutas_paginadas = lambda slug, numero: [f"a/{i}.txt" for i in range(10)]
+        try:
+            sop, sin_medir = C.soportes_de(prs, "x/y", exacto=True)
+        finally:
+            C.rutas_paginadas = original
+        self.assertEqual(["pr-1"], sin_medir)
+        self.assertEqual({}, sop)
+
+    def test_un_soporte_menor_solo_pierde_choques(self) -> None:
+        """La dirección que sostiene el pre-filtro: si ``menor ⊆ mayor``, sus choques son reales."""
+        mayor = {"a": ("x", "y"), "b": ("x", "y"), "c": ("y",)}
+        menor = {"a": ("x",), "b": ("x",), "c": ("z",)}
+        g_mayor = C.L.choques(mayor)
+        g_menor = C.L.choques(menor)
+        pares_menor = {(a, b) for a, vecinos in g_menor.items() for b in vecinos if a < b}
+        pares_mayor = {(a, b) for a, vecinos in g_mayor.items() for b in vecinos if a < b}
+        self.assertTrue(pares_menor <= pares_mayor, "un subconjunto no puede inventar choques")
+        self.assertTrue(pares_menor, "el caso tiene un choque real, si no no prueba nada")
+        self.assertLess(len(pares_menor), len(pares_mayor), "y el subconjunto pierde choques")
+
 
 
 class Circuito(unittest.TestCase):
@@ -115,6 +156,16 @@ class Circuito(unittest.TestCase):
         moved["pares"]["no_seguros"] = 9
         v = G.medir(self.resumen, recibo=moved, perfil=G.PERFIL_INFORME)
         self.assertEqual(G.RC_PROCEDENCIA, v["rc"])
+
+    def test_el_resumen_de_la_via_viva_tambien_es_publicable(self) -> None:
+        """El aviso de la garantía es un párrafo, no parte de la apertura."""
+        vivo = dict(C.plan("cli/cli", {"pr-1": (), "pr-2": ()}), vista=C.VISTA_API)
+        texto = C.resumen(vivo)
+        primero = texto.split("\n\n")[0]
+        self.assertLessEqual(len(primero.split()), G.MAX_PRIMER_PARRAFO)
+        v = G.medir(texto, recibo=vivo, perfil=G.PERFIL_INFORME)
+        self.assertEqual([], v["bloqueantes"])
+        self.assertEqual(G.RC_OK, v["rc"], v["clases"])
 
 
 if __name__ == "__main__":
