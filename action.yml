@@ -47,6 +47,18 @@ outputs:
   rc:
     description: Código de salida del gobernador (0 solvente · 1 no cabe en ningún orden · 2 no medido)
     value: ${{ steps.plan.outputs.rc }}
+  lotes:
+    description: Corridas de CI que propone el plan de lotes (vacío cuando el modo no es `lotes`)
+    value: ${{ steps.plan.outputs.lotes }}
+  cota_inferior:
+    description: Cota inferior del número de lotes — la clique de ramas que tocan un mismo archivo
+    value: ${{ steps.plan.outputs.cota_inferior }}
+  minimo_probado:
+    description: "`true` si la voraz alcanza la cota: el número de lotes es mínimo, no una estimación"
+    value: ${{ steps.plan.outputs.minimo_probado }}
+  precondicion:
+    description: "`true` si todas las ramas están rebasadas al tronco, que es sobre lo que el lote promete"
+    value: ${{ steps.plan.outputs.precondicion }}
 
 runs:
   using: composite

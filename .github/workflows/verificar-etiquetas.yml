@@ -5,7 +5,7 @@
 #
 #   jobs:
 #     etiquetas:
-#       uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.7
+#       uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.8
 #
 # El lector es el mismo que usa `publicar.yml` antes de construir: un solo
 # clasificador para el árbol y para la API (dos lectores divergen). Este flujo
@@ -42,7 +42,7 @@ on:
       instrumento:
         description: "Ref del repositorio del lector: la versión publicada del instrumento"
         type: string
-        default: v0.10.7
+        default: v0.10.8
       estricto:
         description: "Exigir también la convención de la casa (exacta anotada, anotación con motivo, rama del release). Un repo ajeno no la firmó: su default es false"
         type: boolean
@@ -74,7 +74,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: alexisromtz-lab/merge-lattice-governor
-          ref: ${{ inputs.instrumento || 'v0.10.7' }}
+          ref: ${{ inputs.instrumento || 'v0.10.8' }}
           path: instrumento
           fetch-depth: 1
           fetch-tags: false

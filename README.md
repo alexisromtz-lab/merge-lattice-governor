@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —329 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —336 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.7
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.8
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,14 +22,15 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.7/merge_lattice_governor-0.10.7-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.7/merge_lattice_governor-0.10.7-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.8/merge_lattice_governor-0.10.8-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.8/merge_lattice_governor-0.10.8-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
-abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.7` y su
-`--self-test` pasa. El wheel lo construye y lo adjunta el flujo
+abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026 sobre el release de entonces
+(`v0.10.7`): ese wheel instalado en un entorno vacío, sin el repositorio a la vista, respondía
+`merge-lattice-governor 0.10.7` y su `--self-test` pasaba —la medición vale para el mecanismo,
+y cada etiqueta nueva la repite el flujo `publicar`—. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
 instalación derivados de ese árbol —una prueba de que la página de Releases y esta portada
@@ -40,7 +41,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.7
+    rev: v0.10.8
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -74,29 +75,49 @@ jobs:
 El **RC del gobernador es el RC del paso**: un plan insolvente tumba el check en vez de
 publicarse como verde. Entradas: `holgura-inicial` (obligatoria cuando hay plan) · `refs` ·
 `base` (por defecto `origin/main`) · `repo` (vacío = el workspace) · `ratio` · `banda` ·
-`lotes` · `argumentos` · `salida-json`. Salida `rc` para consumirla en pasos posteriores.
+`lotes` · `argumentos` · `salida-json`.
 
-Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin choque
-posible** —el ahorro de minutos es el producto—:
+Cinco salidas, y ninguna es un cero de relleno —si el recibo no trae el campo, la salida queda
+vacía en vez de publicar un `0` que nadie midió—:
+
+| salida | qué afirma |
+|---|---|
+| `rc` | el RC del gobernador, sin traducir: `0` solvente · `1` insolvente · `2` no medido |
+| `lotes` | corridas de CI que propone el plan de lotes (vacía fuera de `lotes: true`) |
+| `cota_inferior` | la clique de ramas que tocan un mismo archivo: nadie baja de ahí |
+| `minimo_probado` | `true` si la voraz **alcanza** la cota: el número es mínimo, no una estimación |
+| `precondicion` | `true` si todas las ramas están rebasadas al tronco, que es lo que el lote promete |
+
+`lotes` viaja junto a `cota_inferior` a propósito: un «3 lotes» sin su cota es una cifra suelta,
+y `minimo_probado` es lo que distingue un certificado de una heurística con suerte. El plan
+legible se publica además en la pestaña **Summary** del paso, así que el número de corridas se
+lee sin descargar el artefacto:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
+      - id: cola
+        uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
+      - if: steps.cola.outputs.minimo_probado == 'true'
+        run: echo "corremos ${{ steps.cola.outputs.lotes }} veces, no más"
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.7`). Este repositorio **no** mantiene una
-etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
-misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
+Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin choque
+posible** —el ahorro de minutos es el producto—.
+
+Se recomienda fijar la etiqueta exacta (`@v0.10.8`): es la única cita que no cambia sola. El
+canal flotante `@v0` —y su alias heredado `@v`— existe para probar la acción sin elegir
+versión, y por eso mismo no sirve para citar un resultado: una referencia que se mueve no
+puede llevar fecha.
 
 Con `argumentos: "--prescribir"` la acción no ordena nada: publica **el acto que pide cada
 rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_CON_RIESGO` · `SIN_TRABAJO`), que es lo que se
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -746,7 +767,9 @@ NP-dura. Cuando ambas coinciden, la salida lo dice (`el número de lotes es mín
 recibo publica `minimo_probado: true` con el certificado al lado: no hace falta coloración
 exacta para prometer un plan mínimo en una cola real. El falsador de esa frase es un solo
 recibo con `numero_de_lotes > cota_inferior`; el día que exista, la salida deja de decir
-«mínimo» sola y esta línea se borra.
+«mínimo» sola y esta línea se borra. Que la salida **sepa** decirlo no se supone: lo ejerce
+`tests/test_lotes.py` sobre un ciclo de cinco ramas —`χ = 3`, `ω = 2`—, donde el recibo
+publica `minimo_probado: false` y el texto nombra el hueco en vez de prometer un mínimo.
 
 **Límite declarado:** el soporte es por archivo. Dos ramas que tocan el mismo archivo en
 líneas distintas pueden mergear limpias y cuentan como `NO SEGURAS`. La relación sirve para
@@ -784,7 +807,7 @@ merge-lattice-governor --repo . --base origin/main --holgura-inicial X \
                        [--max-n 18] [--prioridad RAMA=PESO ...] \
                        [--sin-parejas] [--sin-plan] [--sin-optimizar] \
                        [--prescribir] [--lotes] [--sin-friccion] [--ignorar-driver] \
-                       [--jobs N] [--json] [--self-test] [--version]
+                       [--jobs N] [--json] [--resumen RUTA] [--self-test] [--version]
 ```
 
 La cola abierta de un repositorio ajeno tiene su propio verbo, y no clona:
@@ -922,7 +945,9 @@ Un instrumento honesto dice dónde deja de ver.
 ## Salida `--json`
 
 Un solo sobre para los cuatro modos (plan, matriz sola, rama sola, lotes). El consumidor no
-necesita saber en cuál está para leerlo:
+necesita saber en cuál está para leerlo. `--resumen RUTA` escribe en el mismo acto el texto
+legible que si no hubiera `--json`: una corrida, dos lecturas del mismo sujeto —dos corridas
+serían dos mediciones que pueden discrepar, y el texto no se re-renderiza fuera del CLI—.
 
 | Clave | Tipo | Nota |
 |---|---|---|
@@ -959,7 +984,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.7
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.8
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -1512,10 +1537,10 @@ Como compuerta de otro repositorio, en tres líneas:
 ```yaml
 jobs:
   etiquetas:
-    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.7
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.8
 ```
 
-Ese `@v0.10.7` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+Ese `@v0.10.8` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
 etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias

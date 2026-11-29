@@ -79,6 +79,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", action="store_true")
     p.add_argument(
+        "--resumen",
+        metavar="RUTA",
+        default=None,
+        help="escribe en RUTA la representación legible de esta misma corrida; con --json el "
+        "JSON sigue en stdout y el texto queda en RUTA (el plan de un CI en el Summary)",
+    )
+    p.add_argument(
         "--sin-optimizar",
         action="store_true",
         help="corre el merge también cuando el soporte es disjunto: diferencial del teorema",
@@ -560,6 +567,24 @@ def _lotes_json(l: L.Lotes, args, prescripcion=None) -> dict:
     }
 
 
+def _publicar_texto(args, render) -> None:
+    """Imprime la lectura legible salvo en modo `--json`, y la deja en `--resumen`.
+
+    `render` se llama una sola vez y sólo si hay algo que consumir: en `--json` sin
+    `--resumen` el texto no se pide, que es exactamente lo que hacía antes de existir el
+    flag. Un segundo renderizador de las mismas cifras sería un contrato que puede divergir.
+    """
+    ruta = getattr(args, "resumen", None)
+    if args.json and not ruta:
+        return
+    texto = render()
+    if not args.json:
+        print(texto)
+    if ruta:
+        with open(ruta, "w", encoding="utf-8") as salida:
+            salida.write(texto + "\n")
+
+
 def _modo_lotes(args) -> int:
     try:
         resultado = L.lotes(args.repo, args.base, args.ref)
@@ -571,13 +596,16 @@ def _modo_lotes(args) -> int:
     except R.ErrorGit as error:
         print(f"RC 2 · {error}", file=sys.stderr)
         return RC_ENTRADA
+
+    def _render() -> str:
+        bloques = [L.texto(resultado, args.base, oid)]
+        if prescripcion is not None:
+            bloques.append(B.texto(prescripcion))
+        return "\n\n".join(bloques)
+
     if args.json:
         print(json.dumps(_lotes_json(resultado, args, prescripcion), ensure_ascii=False, indent=2))
-    else:
-        print(L.texto(resultado, args.base, oid))
-        if prescripcion is not None:
-            print()
-            print(B.texto(prescripcion))
+    _publicar_texto(args, _render)
     return RC_OK
 
 
@@ -696,8 +724,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ensure_ascii=False,
                 indent=2,
             ))
-        else:
-            print(_texto_sola(args.repo, args.base, args.ref[0], hallazgos, prescripcion))
+        _publicar_texto(
+            args, lambda: _texto_sola(args.repo, args.base, args.ref[0], hallazgos, prescripcion)
+        )
         if any(S.MARCA_ILEGIBLE in h for h in hallazgos):
             return RC_ENTRADA
         return RC_PARADA if hallazgos else RC_OK
@@ -732,8 +761,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ensure_ascii=False,
                 indent=2,
             ))
-        else:
-            print(_texto_matriz(args.repo, args.base, ramas, matriz, fric, prescripcion))
+        _publicar_texto(
+            args, lambda: _texto_matriz(args.repo, args.base, ramas, matriz, fric, prescripcion)
+        )
         return _rc_matriz(matriz, textual_para=False)
 
     criterio = _criterio(pesos)
@@ -750,8 +780,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.json:
         print(json.dumps(_carga_json(args.repo, args.base, ramas, matriz, plan, args.holgura_inicial, args.ratio, args.banda, criterio, fric, prescripcion), ensure_ascii=False, indent=2))
-    else:
-        print(_texto(args.repo, args.base, ramas, matriz, plan, args.holgura_inicial, args.ratio, args.banda, criterio, fric, prescripcion))
+    _publicar_texto(
+        args,
+        lambda: _texto(args.repo, args.base, ramas, matriz, plan, args.holgura_inicial,
+                       args.ratio, args.banda, criterio, fric, prescripcion),
+    )
 
     rc_matriz = _rc_matriz(matriz)
     if rc_matriz == RC_ENTRADA:

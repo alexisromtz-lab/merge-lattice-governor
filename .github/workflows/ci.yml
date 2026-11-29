@@ -96,3 +96,33 @@ jobs:
           test "${{ steps.insolvente.outcome }}" = "failure" \
             || { echo "::error::un plan insolvente salió verde"; exit 1; }
           test "${{ steps.insolvente.outputs.rc }}" = "1"
+      - name: Certificado de lotes (RC 0, con cota)
+        id: lotes
+        uses: ./
+        with:
+          repo: /tmp/sujeto
+          base: main
+          lotes: "true"
+          refs: "a,b,c"
+          salida-json: /tmp/sujeto/artefactos/lotes.json
+      - name: El número de lotes viaja con su cota y su precondición
+        run: |
+          set -euo pipefail
+          # Las tres ramas tocan app.py: tres lotes y una cota de tres. Sin la cota,
+          # «3 lotes» no dice si es mínimo; con ella, la voraz lo alcanza y se prueba.
+          test "${{ steps.lotes.outputs.lotes }}" = "3"
+          test "${{ steps.lotes.outputs.cota_inferior }}" = "3"
+          test "${{ steps.lotes.outputs.minimo_probado }}" = "true"
+          test "${{ steps.lotes.outputs.precondicion }}" = "true"
+      - name: El cuerpo vuelca el plan legible al Summary del paso
+        run: |
+          set -euo pipefail
+          # `GITHUB_STEP_SUMMARY` es un archivo por paso: el runner lo funde en el resumen
+          # del job después de que el paso termina, así que un paso posterior no puede leer
+          # lo que escribió el anterior. Se mide el cuerpo con una ruta propia.
+          : > /tmp/summary.md
+          GITHUB_STEP_SUMMARY=/tmp/summary.md GITHUB_WORKSPACE=/tmp/sujeto \
+            INPUT_BASE=main INPUT_REFS=a,b,c INPUT_LOTES=true \
+            bash "${{ github.workspace }}/scripts/accion.sh" > /dev/null
+          grep -q "LOTES · 3 corrida(s) de CI" /tmp/summary.md \
+            || { echo "::error::el Summary no recibió el plan"; exit 1; }

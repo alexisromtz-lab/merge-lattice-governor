@@ -44,13 +44,52 @@ if [ -n "${INPUT_BANDA:-}" ]; then argv+=(--banda "$INPUT_BANDA"); fi
 # shellcheck disable=SC2206  # el operador declara argumentos sueltos a propósito
 if [ -n "$extra" ]; then argv+=($extra); fi
 
+# Una corrida, dos lecturas del mismo sujeto: el JSON es el recibo y el texto es lo que
+# se publica. Correr dos veces serían dos mediciones que pueden discrepar, y el texto no
+# se re-renderiza aquí: su único escritor es el CLI.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+recibo="$tmp/plan.json"
+legible="$tmp/resumen.txt"
+
+merge-lattice-governor "${argv[@]}" --json --resumen "$legible" > "$recibo"
+rc=$?
+
 if [ -n "$salida" ]; then
   mkdir -p "$(dirname "$salida")"
-  merge-lattice-governor "${argv[@]}" --json > "$salida"
-  rc=$?
+  cp "$recibo" "$salida"
   echo "merge-lattice-governor: JSON en $salida · RC $rc" >&2
-  exit $rc
+elif [ -s "$legible" ]; then
+  cat "$legible"
 fi
 
-merge-lattice-governor "${argv[@]}"
-exit $?
+# El certificado sale del recibo, no del texto. En modo plan no hay lotes que certificar:
+# publicar un cero ahí sería una cifra que el recibo no contiene.
+if [ -n "${GITHUB_OUTPUT:-}" ] && [ -s "$recibo" ]; then
+  "${PYTHON:-python3}" - "$recibo" "$GITHUB_OUTPUT" <<'PY'
+import json, sys
+
+datos = json.load(open(sys.argv[1], encoding="utf-8"))
+if "numero_de_lotes" not in datos:
+    sys.exit(0)
+precondicion = datos.get("precondicion") or {}
+with open(sys.argv[2], "a", encoding="utf-8") as salida:
+    salida.write("lotes=%d\n" % datos["numero_de_lotes"])
+    salida.write("cota_inferior=%d\n" % datos["cota_inferior"])
+    salida.write("minimo_probado=%s\n" % ("true" if datos.get("minimo_probado") else "false"))
+    salida.write("precondicion=%s\n" % ("true" if precondicion.get("cumplida") else "false"))
+PY
+fi
+
+# El plan en la pestaña Summary: el número de corridas de CI se lee sin descargar nada.
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -s "$legible" ]; then
+  {
+    echo "### merge-lattice-governor · RC $rc"
+    echo
+    echo '```'
+    cat "$legible"
+    echo '```'
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+
+exit $rc
