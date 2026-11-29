@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —320 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —324 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -153,25 +153,37 @@ por cada PR abierta.
 ```console
 $ mlg queue --repo <dueño>/<repo>            # cero clon, cero escrituras
 $ mlg queue --repo <dueño>/<repo> --exacto   # + una llamada por PR cortado en 100 rutas
+$ mlg queue --repo <dueño>/<repo> --compare  # + una llamada por PR, contra la base común
 $ mlg queue --repo <dueño>/<repo> --json     # el recibo que sostiene cada cifra
 ```
 
-**Es un pre-filtro, no un veredicto**, y la diferencia está medida. Sobre `github/gh-stack`
-(6 PRs) los seis conjuntos son idénticos a los del clon. Sobre `cli/cli` (58 PRs abiertos,
-1 653 parejas) **51 son idénticos y 7 no** — y en los 58 la API calla rutas, nunca las
-inventa: cero contradicciones de `API ⊆ git` en 1 653 parejas. Lo que sigue se deduce de ahí:
+Hay tres vías y no son la misma medida: la lista de `files` difunde contra la base registrada
+del PR —rápida y **optimista**—, `/compare` difunde contra la **base común** —la misma que la
+historia— y el clon difunde contra el punto de fork. Medido el 28-Nov-2026 sobre `cli/cli`
+(58 PRs abiertos):
 
-| | API (`mlg queue`) | historia (`recibo_cola.py`) |
-|---|---|---|
-| parejas en conflicto sobre 1 653 | **153** | 247 |
-| lotes para la cola | 8 | 14 |
-| coste | 7,8 s | 5 min 07 s |
+| | `files` (por defecto) | `--compare` | historia (`recibo_cola.py`) |
+|---|---|---|---|
+| parejas en conflicto | **153** | 206 | 247 |
+| lotes para la cola | 8 | 13 + 1 solo | 14 |
+| coste | 7,8 s | 1 min 18 s | 5 min 07 s |
+
+`--compare` **no es un pre-filtro: reproduce la historia**. Sobre los 57 PRs que puede medir,
+los 57 conjuntos de rutas son idénticos a los del clon, el grafo de choques coincide pareja a
+pareja (206 sobre 1 596) y la partición en 13 lotes es la misma; el PR 58 trae 314 rutas, tope
+del endpoint en 300, así que se declara en `sin_medir` y corre solo —la columna «+ 1 solo»— en
+vez de adivinar. Cuesta 3,9 veces menos que el clon y acierta lo mismo.
+
+La vía por defecto **sí es un pre-filtro, no un veredicto**, y la diferencia está medida. Sobre
+`github/gh-stack` (6 PRs) los seis conjuntos son idénticos a los del clon. Sobre `cli/cli`
+**51 son idénticos y 7 no** — y en los 58 la API calla rutas, nunca las inventa: cero
+contradicciones de `API ⊆ git` en 1 653 parejas. Lo que sigue se deduce de ahí:
 
 Los 153 choques que declara **son reales**; las 1 500 parejas que declara libres incluyen 94
 que no lo están. Un pre-filtro que acierta el 62 % de los conflictos en 1/39 del tiempo sirve
-para descartar, no para prometer: antes de fusionar en lote se remide con historia.
+para descartar, no para prometer: antes de fusionar en lote se remide con `--compare`.
 
-Las dos causas de la diferencia se nombran, y sólo una se arregla sin clonar:
+Las dos causas de la diferencia se nombran, y las dos tienen arreglo sin clonar:
 
 - **`gh pr list --json files` corta en 100 rutas** — no en 300. Dos PRs de `cli/cli` venían
   con 100 declaradas y 195 y 314 reales. `--exacto` los recupera paginando `/pulls/N/files`;
@@ -180,10 +192,11 @@ Las dos causas de la diferencia se nombran, y sólo una se arregla sin clonar:
   choca.
 - **La base que publica GitHub no es la del rebase.** GitHub difunde el PR contra la punta de
   su base registrada, más nueva que el punto de fork, así que las rutas que el tronco ya aplicó
-  desaparecen del conjunto. Eso no se arregla sin historia, y es la razón de que la herramienta
-  publique una **garantía de una sola dirección** (`garantia` en el JSON).
+  desaparecen del conjunto. **`--compare` lo arregla**: pide el diff contra la base común y
+  recupera exactamente la vista de la historia. Por eso cada vía publica su propia **garantía**
+  en el JSON (`garantia`): la vía por defecto sólo puede prometer una dirección.
 
-Un *rename* aporta las dos rutas en las dos vías (`previousFilename` y `previous_filename`), así
+Un *rename* aporta las dos rutas en las tres vías (`previousFilename` y `previous_filename`), así
 que el soporte queda como superconjunto: la misma dirección conservadora que `--no-renames`.
 
 `mlg queue --recibo <evidencia.json>` recalcula desde un recibo ya publicado, con cero red y

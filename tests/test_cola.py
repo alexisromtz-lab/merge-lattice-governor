@@ -141,6 +141,47 @@ class Soportes(unittest.TestCase):
 
 
 
+class Compare(unittest.TestCase):
+    """La vía que mide contra la base común: misma base que la historia, sin clonar."""
+
+    PRS = [
+        {"number": 1, "headRefName": "rama-1", "headRepositoryOwner": {"login": "duenio"}},
+        {"number": 2, "headRefName": "rama-2", "headRepositoryOwner": {"login": "otro"}},
+    ]
+
+    def _con(self, respuesta):
+        original = C.rutas_compare
+        C.rutas_compare = respuesta
+        self.addCleanup(setattr, C, "rutas_compare", original)
+
+    def test_la_via_publica_su_vista_y_su_garantia(self) -> None:
+        r = C.plan("x/y", {"pr-1": ("a",), "pr-2": ("b",)}, vista=C.VISTA_COMPARE)
+        self.assertEqual(C.GARANTIA_COMPARE, r["garantia"])
+        self.assertNotIn("no inventa rutas", C.resumen(r), "el aviso del pre-filtro no aplica aquí")
+
+    def test_el_compare_aporta_las_dos_rutas_del_rename(self) -> None:
+        self._con(lambda slug, base, pr: ["nuevo.txt", "viejo.txt"] if pr["number"] == 1 else ["b.txt"])
+        sop, sin_medir = C.soportes_compare("x/y", "trunk", self.PRS)
+        self.assertEqual([], sin_medir)
+        self.assertEqual(("nuevo.txt", "viejo.txt"), sop["pr-1"])
+
+    def test_el_compare_que_falla_deja_el_pr_sin_medir(self) -> None:
+        def revienta(slug, base, pr):
+            raise RuntimeError("RC 1 · gh api compare")
+
+        self._con(revienta)
+        sop, sin_medir = C.soportes_compare("x/y", "trunk", self.PRS)
+        self.assertEqual(["pr-1", "pr-2"], sin_medir)
+        self.assertEqual({}, sop)
+
+    def test_el_tope_del_compare_no_se_lee_como_cero(self) -> None:
+        """314 rutas reales se publican como 300: ese PR corre solo, no se adivina."""
+        self._con(lambda slug, base, pr: [f"a/{i}.txt" for i in range(C.TOPE_COMPARE)])
+        sop, sin_medir = C.soportes_compare("x/y", "trunk", self.PRS[:1])
+        self.assertEqual(["pr-1"], sin_medir)
+        self.assertEqual({}, sop)
+
+
 class Circuito(unittest.TestCase):
     def setUp(self) -> None:
         self.r = C.desde_recibo(RECIBO_GH_STACK)

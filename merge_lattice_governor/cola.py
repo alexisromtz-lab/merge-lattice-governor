@@ -46,9 +46,13 @@ ESQUEMA = "merge-lattice-governor/cola/1"
 TOPE_FILES = 100
 #: Tope del endpoint paginado `/pulls/N/files`; por encima, no se afirma nada.
 TOPE_PAGINADO = 3000
+#: Tope de `files` en `/compare/{base}...{cabeza}`; por encima, no se afirma nada.
+TOPE_COMPARE = 300
 VISTA_API = "base-que-publica-github"
+VISTA_COMPARE = "base-comun-que-publica-github"
 VISTA_GIT = "base-del-rebase"
 GARANTIA = "los choques declarados son reales; los ausentes no están probados"
+GARANTIA_COMPARE = "soportes medidos contra la base común, sin clonar"
 RC_OK = 0
 RC_MEDICION = 1
 RC_ENTRADA = 2
@@ -58,7 +62,8 @@ def cola(slug: str, limite: int) -> list[dict]:
     """Los PRs abiertos con sus rutas, tal como los publica la API."""
     cmd = [
         "gh", "pr", "list", "--repo", slug, "--state", "open",
-        "--limit", str(limite), "--json", "number,title,files",
+        "--limit", str(limite),
+        "--json", "number,title,files,headRefName,headRepositoryOwner",
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
@@ -119,6 +124,57 @@ def soportes_de(
 
 
 
+def rama_por_defecto(slug: str) -> str:
+    """La rama contra la que GitHub difunde los PRs de ``slug``."""
+    proc = subprocess.run(
+        ["gh", "api", f"repos/{slug}", "--jq", ".default_branch"],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        raise RuntimeError(f"RC {proc.returncode} · gh api repos/{slug}")
+    return proc.stdout.strip()
+
+
+def rutas_compare(slug: str, base: str, pr: dict) -> list[str]:
+    """Las rutas de un PR medidas contra la **base común**, sin clonar.
+
+    ``/compare`` difunde desde el *merge base*, no desde la punta de la base
+    registrada: es la diferencia que costaba las rutas que el tronco ya aplicó.
+    Un rename aporta las dos rutas, igual que las otras vías.
+    """
+    cabeza = (pr.get("headRepositoryOwner") or {}).get("login") or slug.split("/")[0]
+    ref = pr.get("headRefName") or ""
+    cmd = [
+        "gh", "api",
+        f"repos/{slug}/compare/{base}...{cabeza}:{ref}?per_page=100", "--paginate",
+        "--jq", '.files[]? | .filename, (.previous_filename // empty)',
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"RC {proc.returncode} · gh api compare {base}...{cabeza}:{ref}")
+    return [linea for linea in proc.stdout.splitlines() if linea.strip()]
+
+
+def soportes_compare(
+    slug: str, base: str, prs: list[dict]
+) -> tuple[dict[str, tuple[str, ...]], list[str]]:
+    """``(soportes, sin_medir)`` con una llamada a ``/compare`` por PR."""
+    soportes: dict[str, tuple[str, ...]] = {}
+    sin_medir: list[str] = []
+    for pr in prs:
+        ref = f"pr-{pr['number']}"
+        try:
+            rutas = rutas_compare(slug, base, pr)
+        except RuntimeError:
+            sin_medir.append(ref)
+            continue
+        if not rutas or len(rutas) >= TOPE_COMPARE:
+            sin_medir.append(ref)
+            continue
+        soportes[ref] = tuple(sorted(set(rutas)))
+    return soportes, sorted(sin_medir)
+
+
 def plan(
     slug: str,
     soportes: dict[str, tuple[str, ...]],
@@ -139,7 +195,10 @@ def plan(
         "schema": ESQUEMA,
         "repo": slug,
         "vista": vista,
-        "garantia": GARANTIA if vista == VISTA_API else "soportes medidos contra el punto de fork",
+        "garantia": {
+            VISTA_API: GARANTIA,
+            VISTA_COMPARE: GARANTIA_COMPARE,
+        }.get(vista, "soportes medidos contra el punto de fork"),
         "prs_abiertos": len(refs) + len(sin_medir),
         "prs_medidos": len(refs),
         "sin_medir": sin_medir,
@@ -218,6 +277,11 @@ def main(argv: list[str] | None = None) -> int:
         "--exacto", action="store_true",
         help=f"pide por /pulls/N/files los PRs cortados en {TOPE_FILES} rutas (una llamada por PR)",
     )
+    p.add_argument(
+        "--compare", action="store_true",
+        help="mide cada PR contra la base común con /compare/{base}...{cabeza}: "
+             "una llamada por PR y la misma base que la historia",
+    )
     p.add_argument("--json", action="store_true", help="sólo el recibo, compacto")
     args = p.parse_args(argv)
 
@@ -237,7 +301,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"RC {RC_MEDICION} · {args.repo} no tiene PRs abiertos: sin población no hay denominador",
                   file=sys.stderr)
             return RC_MEDICION
-        r = plan(args.repo, *soportes_de(prs, args.repo, args.exacto), vista=VISTA_API)
+        if args.compare:
+            base = rama_por_defecto(args.repo)
+            r = plan(args.repo, *soportes_compare(args.repo, base, prs), vista=VISTA_COMPARE)
+        else:
+            r = plan(args.repo, *soportes_de(prs, args.repo, args.exacto), vista=VISTA_API)
     else:
         print("RC 2 · falta --repo owner/nombre (o --recibo <ruta>)", file=sys.stderr)
         return RC_ENTRADA
