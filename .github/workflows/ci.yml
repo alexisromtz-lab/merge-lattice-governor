@@ -114,8 +114,15 @@ jobs:
           test "${{ steps.lotes.outputs.cota_inferior }}" = "3"
           test "${{ steps.lotes.outputs.minimo_probado }}" = "true"
           test "${{ steps.lotes.outputs.precondicion }}" = "true"
-      - name: El plan legible aparece en el Summary del paso
+      - name: El cuerpo vuelca el plan legible al Summary del paso
         run: |
           set -euo pipefail
-          grep -q "LOTES · 3 corrida(s) de CI" "$GITHUB_STEP_SUMMARY" \
+          # `GITHUB_STEP_SUMMARY` es un archivo por paso: el runner lo funde en el resumen
+          # del job después de que el paso termina, así que un paso posterior no puede leer
+          # lo que escribió el anterior. Se mide el cuerpo con una ruta propia.
+          : > /tmp/summary.md
+          GITHUB_STEP_SUMMARY=/tmp/summary.md GITHUB_WORKSPACE=/tmp/sujeto \
+            INPUT_BASE=main INPUT_REFS=a,b,c INPUT_LOTES=true \
+            bash "${{ github.workspace }}/scripts/accion.sh" > /dev/null
+          grep -q "LOTES · 3 corrida(s) de CI" /tmp/summary.md \
             || { echo "::error::el Summary no recibió el plan"; exit 1; }
