@@ -303,6 +303,51 @@ class Atribucion(unittest.TestCase):
         self.assertEqual(veredicto["rc"], 6, msg=veredicto["clases"])
         self.assertEqual(veredicto["bloqueantes"], ["FUERA_ATRIBUCION"])
 
+    def test_59_la_unicidad_ata_la_cifra_al_token_que_la_sostiene(self):
+        # «for 9 that file is the only blocker»: el recibo tiene el unico: del archivo, y
+        # el 9 que lo acompaña. Si la marca sólo pidiera «algún unico:», el intercambio
+        # 33↔9 pasaría teniendo cada cifra su respaldo por separado — que es el error.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        veneno = PUBLICADO.replace(
+            "and for 9 that file is the only blocker",
+            "and for 33 that file is the only blocker",
+        ).replace("33 touch `runatlantis", "9 touch `runatlantis")
+        defectos = G.atribucion(veneno, recibo)
+        self.assertEqual(len(defectos), 1, msg=defectos)
+        self.assertIn("«33»", defectos[0])
+        self.assertIn("the only blocker", defectos[0])
+        veredicto = G.medir(
+            veneno, "runatlantis/atlantis", rutas=["main.go", "server/server.go"], recibo=recibo
+        )
+        self.assertEqual(veredicto["rc"], G.RC_ATRIBUCION, msg=veredicto["clases"])
+
+    def test_60_la_marca_sobre_una_cifra_en_palabras_no_enlaza(self):
+        # «the only two that matter» cuenta en palabras: fuera del universo de los dígitos.
+        # Ligarla al 33 de la cláusula sería un falso rojo, y un falso rojo retira la clase.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        texto = (
+            "Of those 33, `runatlantis.io/docs/server-configuration.md` "
+            "is the only two that matter."
+        )
+        self.assertEqual(G.atribucion(texto, recibo), [])
+
+    def test_61_sin_token_la_marca_de_unicidad_es_neutra(self):
+        # «the only reason» no afirma la unicidad de ninguna fila del recibo: sin token la
+        # cláusula pasa, igual que en la regla de atribución que la precede.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        self.assertEqual(G.atribucion("There are 33 clases and the only reason it works is luck.", recibo), [])
+
+    def test_62_el_unico_recortado_por_el_tope_sigue_sosteniendo(self):
+        # El mapa público recorta a MAX_LOCI y se queda con los incluye: alfabéticamente
+        # anteriores; el unico: cae fuera del corte. Leer la unicidad del mapa recortado
+        # convertiría un recibo correcto en un falso rojo por presentación.
+        recibo = {"prescripcion": [{"chocan": [f"f{i}.txt"]} for i in range(9)]}
+        publicado = G.cierre(recibo)[1]
+        self.assertFalse([l for l in publicado if l.startswith("unico:")])
+        self.assertTrue([l for l in G._mapa(recibo)[1] if l.startswith("unico:")])
+        texto = "Those 1 PRs name `f8.txt`, and for 1 that file is the only blocker."
+        self.assertEqual(G.atribucion(texto, recibo), [])
+
 
 if __name__ == "__main__":
     unittest.main()
