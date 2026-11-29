@@ -231,5 +231,78 @@ class Procedencia(unittest.TestCase):
         self.assertEqual(mapa[1]["locus"][0], "valor:pares.seguros")
 
 
+class Atribucion(unittest.TestCase):
+    """La cifra cierta pegada al sintagma de otra fila: el error que el conjunto no ve."""
+
+    def test_54_una_permutacion_de_filas_no_pasa_por_existir_las_dos_cifras(self):
+        # ``4`` y ``6`` están las dos en el recibo, así que la procedencia por pertenencia
+        # las aprueba: lo falso no es el dígito, es a qué fila está pegado.
+        recibo = G.cargar_recibo(str(EVIDENCIA / "gh-stack" / "recibo.json"))
+        torcido = (
+            "Two of the 6 PRs cannot merge into `main` without a rebase first.\n\n"
+            "`cmd/utils.go` alone is touched by 6 of the 6 branches, so there are 4 batches.\n"
+        )
+        defectos = G.atribucion(torcido, recibo)
+        self.assertEqual(len(defectos), 1, msg=defectos)
+        self.assertIn("«6»", defectos[0])
+        self.assertIn("«cmd/utils.go»", defectos[0])
+        self.assertIn("sostiene 4", defectos[0])
+        veredicto = G.medir(
+            torcido, "github/gh-stack", rutas=["cmd/utils.go", "go.mod"], recibo=recibo
+        )
+        self.assertEqual(veredicto["bloqueantes"], ["FUERA_ATRIBUCION"], msg=veredicto["clases"])
+        self.assertEqual(veredicto["rc"], 6)
+
+    def test_55_el_denominador_y_el_porcentaje_no_se_pegan_al_token(self):
+        # «33 of 209 touch `archivo`»: el 209 cuenta el universo y el 45 % es una razón.
+        # Sin estas dos exclusiones la compuerta condenaría prosa correcta.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        self.assertEqual(
+            G.atribucion(
+                "33 of 209 touch `runatlantis.io/docs/server-configuration.md`.", recibo
+            ),
+            [],
+        )
+        self.assertEqual(G.atribucion("45% touch `go.sum`, not the point.", recibo), [])
+
+    def test_56_un_nombre_sin_citar_no_enlaza_y_es_un_limite_declarado(self):
+        # Un enlace que no se puede leer no se puede refutar: la ruta se cita entre
+        # acentos graves. Sin citarla, la cláusula es neutra y pasa — límite, no olvido.
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        self.assertEqual(G.atribucion("go.sum is touched by 6 PRs here.", recibo), [])
+        self.assertEqual(
+            G.atribucion("`go.sum` is touched by 6 PRs here.", recibo),
+            ["línea 1: «6» se lee pegado a «go.sum», que en el recibo sostiene 4 y no 6"],
+        )
+
+    def test_57_el_mapa_cita_el_sintagma_donde_vive_cada_cifra(self):
+        recibo = G.cargar_recibo(RECIBO_ATLANTIS)
+        mapa = G.mapa_procedencia(
+            "Of those 95, 33 touch `runatlantis.io/docs/server-configuration.md`, "
+            "and for 9 that file is the only blocker.",
+            recibo,
+        )
+        self.assertEqual([f["valor"] for f in mapa], [95, 33, 9])
+        self.assertIn("runatlantis.io/docs/server-configuration.md", str(mapa[1]["sintagma"]))
+        self.assertIn("only blocker", str(mapa[2]["sintagma"]))
+
+
+    def test_58_la_cifra_que_cierra_la_oracion_tambien_se_mide(self):
+        # Un borrador escribe cifras al final de la frase —«touched by 6.»—, y el cierre de
+        # cifra excluía cualquier punto para no leer el entero de un decimal: la cifra más
+        # común quedaba invisible. El punto que cierra frase no es un decimal.
+        self.assertEqual([v for _, _, v in G.literales("It ran 12. Then 7.")], [12.0, 7.0])
+        self.assertEqual([v for _, _, v in G.literales("Only 76.4% of it.")], [76.4])
+        recibo = G.cargar_recibo(str(EVIDENCIA / "gh-stack" / "recibo.json"))
+        veredicto = G.medir(
+            "Across the queue `cmd/utils.go` is touched by 6.",
+            "github/gh-stack",
+            rutas=["cmd/utils.go", "go.mod"],
+            recibo=recibo,
+        )
+        self.assertEqual(veredicto["rc"], 6, msg=veredicto["clases"])
+        self.assertEqual(veredicto["bloqueantes"], ["FUERA_ATRIBUCION"])
+
+
 if __name__ == "__main__":
     unittest.main()

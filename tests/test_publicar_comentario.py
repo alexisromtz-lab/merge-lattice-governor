@@ -146,6 +146,12 @@ class Procedencia(unittest.TestCase):
     def test_47_con_el_recibo_que_las_sostiene_el_pre_vuelo_pasa(self):
         self.assertEqual(self._correr(GH395, RECIBO_GH_STACK), P.RC_OK)
 
+    def test_48_una_cifra_pegada_al_sintagma_de_otra_fila_no_llega_a_la_red(self):
+        # RC 6 conserva su nombre al cruzar el publicador: si se degradara a RC 1, el
+        # registro del acto diría «borrador con defectos» y no «atribución divergente».
+        torcido = GH395.replace("touched by 4 of the 6", "touched by 6 of the 6")
+        self.assertEqual(self._correr(torcido, RECIBO_GH_STACK), P.RC_ATRIBUCION)
+
 
 if __name__ == "__main__":
     unittest.main()
