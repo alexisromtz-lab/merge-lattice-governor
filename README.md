@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —287 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —293 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -963,7 +963,7 @@ no en la 2.
 ### La regla no basta: tiene lector
 
 Una regla de estilo que nadie mide es una intención. `scripts/gate_salida_externa.py` la mide
-sobre el borrador **antes** de que llegue a un hilo ajeno, y devuelve un veredicto con seis
+sobre el borrador **antes** de que llegue a un hilo ajeno, y devuelve un veredicto con siete
 clases y un solo RC:
 
 | clase | qué bloquea |
@@ -974,6 +974,7 @@ clases y un solo RC:
 | `FUERA_ANALOGIA` | hablar de Terraform en un repositorio sin `.tf`: la analogía se validó contra el árbol real del destinatario, y una analogía **negada** no cuenta |
 | `FUERA_LONGITUD` | primer párrafo de más de 70 palabras, o más de 200 en total |
 | `FUERA_PROCEDENCIA` | una cifra que no sale del recibo que se pasa con `--recibo`; con cifras y sin recibo no hay verde: `RC 2 NO_MEDIDO` (siguiente apartado) |
+| `FUERA_ATRIBUCION` | una cifra que sí sale del recibo pero está pegada al sintagma de **otra** fila: `RC 6` (siguiente apartado) |
 
 ```
 python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
@@ -981,7 +982,7 @@ python scripts/gate_salida_externa.py --archivo borrador.md --repo owner/nombre
 
 `RC 0` publica · `RC 1` no publica y nombra la clase · `RC 2` `NO_MEDIDO` (no hubo árbol del
 destinatario para validar la analogía, o hay cifras sin recibo que las sostenga; un `NO_MEDIDO`
-no degrada a 0) · `RC 5` `FUERA_PROCEDENCIA`.
+no degrada a 0) · `RC 5` `FUERA_PROCEDENCIA` · `RC 6` `FUERA_ATRIBUCION`.
 
 El banco guarda una regresión que no es inventada: `tests/test_gate_salida_externa.py` corre
 sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
@@ -1069,21 +1070,53 @@ doscientos registros. Con `--mapa` la compuerta emite el mapa entero en JSON —
 citable: cada cifra del texto con la ruta exacta del recibo que la sostiene— y lo ordena por
 lo que responde la pregunta: primero la cifra derivada (un porcentaje, un «sólo ese archivo»),
 al final el ruido de registro. Sin ese orden el tope de locus recortaba justo el locus bueno y
-el mapa contestaba otra pregunta.
+el mapa contestaba otra pregunta. El tope —ocho por cifra— tampoco se calla: la fila termina en
+`…+N loci`, que es un dato, no una omisión.
 
 Los rangos se validan por **sus dos extremos**: `95-100` con `95` en el recibo y `100` fuera
 devuelve `RC 5` nombrando el extremo superior. Una fecha ISO (`2026-11-28`) no es un rango —
-se consume entera antes de mirar guiones.
+se consume entera antes de mirar guiones—, y una cifra que **cierra la oración** sí cuenta: el
+punto final no es un decimal, y excluirlo dejaba invisible la cifra que más se escribe en un
+borrador.
+
+### La cifra y su sintagma
+
+El mapa dice **de dónde sale** cada cifra; no dice **dónde está escrita**. Una cifra válida
+pegada a la afirmación de otra fila seguía pasando en verde, y ése es el error que de verdad
+llega a un hilo: el recibo tiene 33 y 9, y los dos existen; lo que puede estar mal es cuál va
+con cuál. La compuerta mide ahora el enlace mínimo que se puede refutar: un **token que el
+recibo usa como valor** —`=x`, `~x`, la clave de un `dentro:`— se pega a la cifra más cercana
+de **su misma cláusula**, y si esa cifra no está entre las que el token sostiene, `RC 6
+FUERA_ATRIBUCION` nombra la cifra, el token y el valor real. `sintagma` viaja en cada fila de
+`--mapa`: la evidencia publica la frase, no sólo el número.
+
+Tres decisiones —las tres por medición, no por gusto— sostienen que esto no sea un falso rojo:
+
+- **la cláusula se corta en puntuación fuerte** (`. ; : — ( ) | \n`), y un punto sólo cierra
+  frase cuando le sigue espacio o fin: si cortara en cualquier punto, `cmd/utils.go` se partiría
+  en dos y el token quedaría en una cláusula con su cifra en la otra;
+- **los campos del recibo no son tokens** (`ramas`, `total`, `seguros`, `chocan`): aceptarlos
+  convertiría la compuerta en un diccionario y «3 batches total» sería un falso rojo con
+  `total → {15, 50}`;
+- **un denominador y un porcentaje no enlazan**: en «33 of 209 touch `archivo`» el 209 no es una
+  cifra del archivo, y una razón nunca cuenta archivos.
+
+Sobre el byte publicado el enlace no dispara ni una vez —`gh-stack#395` con 21 cifras y
+`atlantis#260` con 167 siguen en `RC 0`—, y sobre el mismo texto con dos cuentas permutadas
+entre predicados del mismo recibo devuelve `RC 6` nombrando las dos.
 
 Quedan dos límites, declarados y no silenciosos:
 
 1. **una cifra en palabras es invisible** —«two PRs»—, y por eso la regla es escribir en
    dígitos toda cifra que vaya a publicarse;
-2. **el mapa atribuye, no juzga**: dice de dónde sale el `9` —`unico:prescripcion[*].chocan=<archivo>`,
-   los nueve PRs cuyo único bloqueo es ese archivo—, pero la máquina no lee la prosa. Una cifra
-   con locus válido pegada a la frase equivocada sigue pasando; lo que cambia es que ahora el
-   error es **visible en la evidencia** en vez de invisible, y el tope de locus lo declara
-   (`…+N loci`) en lugar de callarlo.
+2. **el enlace vive en la cláusula y exige dos cosas**: el token tiene que estar **citado**
+   entre acentos graves (las constantes, en mayúsculas, se aceptan desnudas) y tiene que caer
+   una cifra en esa misma cláusula. Dos consecuencias, dichas enteras: un nombre sin citar deja
+   la cláusula neutra —un enlace que no se puede leer no se puede refutar—, y **cuando un mismo
+   token sostiene varias cifras** que caen en la misma cláusula, el enlace no puede separarlas.
+   El archivo de `atlantis` sostiene `{9, 33, 58}`: intercambiar el 33 y el 9 en esa frase no se
+   detecta, porque distinguirlos exige leer el «only» que los califica y eso ya es semántica, no
+   aritmética. Se declara, no se maquilla: la compuerta congela lo que puede probar.
 
 ## Réplica: otra muestra, mismo veredicto
 

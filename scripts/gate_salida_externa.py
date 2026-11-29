@@ -99,6 +99,7 @@ RC_OK = 0
 RC_BLOQUEADO = 1
 RC_NO_MEDIDO = 2
 RC_PROCEDENCIA = 5
+RC_ATRIBUCION = 6
 RC_ARGUMENTOS = 20
 
 
@@ -223,11 +224,15 @@ MAX_LOCI = 8
 
 # La rama ISO va primero y consume la fecha entera: si no, el extractor de rangos leería
 # ``2026-11`` como un intervalo y exigiría el año 2026 en cualquier recibo.
+# El cierre de cifra no puede ser un punto cualquiera: ``76.4`` es un decimal y su entero no
+# es una cifra. Pero un punto que **cierra frase** sí — ``4 of the 6.`` —, y excluirlo dejaba
+# invisible la cifra más común de un borrador, la que termina la oración.
 _NUMERO = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
+_FIN_CIFRA = r"(?!\w|\.\d)"
 IDENTIFICADOR = re.compile(
     r"\d{4}-\d{2}-\d{2}"                                        # fecha ISO: identificador
-    rf"|(?<![\w.,/#-])(?P<izq>{_NUMERO})\s*-\s*(?P<der>{_NUMERO})(?![\w.])"
-    rf"|(?<![\w.#/-])(?P<cifra>{_NUMERO})(?![\w.])"
+    rf"|(?<![\w.,/#-])(?P<izq>{_NUMERO})\s*-\s*(?P<der>{_NUMERO}){_FIN_CIFRA}"
+    rf"|(?<![\w.#/-])(?P<cifra>{_NUMERO}){_FIN_CIFRA}"
 )
 
 
@@ -235,14 +240,14 @@ def _valor(token: str) -> float:
     return float(token.replace(",", ""))
 
 
-def literales(texto: str) -> list[tuple[int, str, float]]:
-    """Cifras del borrador como ``(línea, token, valor)``. Una fecha no es una cifra.
+def _apariciones(texto: str) -> list[tuple[int, str, float, int, int, str]]:
+    """Cifras con su sitio: ``(línea, token, valor, inicio, fin, línea_cruda)``.
 
-    Un rango ``95-100`` aporta **los dos extremos**: validar sólo el primero deja pasar el
-    techo inventado, que es la mitad falsa de un rango. El separador de rango es el guion
-    ASCII; la raya de puntuación (—) no lo es, porque en un párrafo separa frases.
+    El sitio es lo que permite leer el **sintagma**: dos cifras de la misma línea pueden
+    pertenecer a cláusulas distintas, y una cifra cierta pegada a la etiqueta de otra fila
+    es exactamente el error que un conjunto de números no puede ver.
     """
-    hallados: list[tuple[int, str, float]] = []
+    hallados: list[tuple[int, str, float, int, int, str]] = []
     for numero, linea in enumerate(texto.splitlines(), start=1):
         for coincidencia in IDENTIFICADOR.finditer(linea):
             izquierda = coincidencia.group("izq")
@@ -254,13 +259,28 @@ def literales(texto: str) -> list[tuple[int, str, float]]:
                         if izquierda == derecha
                         else f"{extremo} (extremo {nombre} de {izquierda}-{derecha})"
                     )
-                    hallados.append((numero, token, _valor(extremo)))
+                    hallados.append(
+                        (numero, token, _valor(extremo),
+                         coincidencia.start(), coincidencia.end(), linea)
+                    )
                 continue
             cifra = coincidencia.group("cifra")
             if cifra is None:
                 continue
-            hallados.append((numero, cifra, _valor(cifra)))
+            hallados.append(
+                (numero, cifra, _valor(cifra), coincidencia.start(), coincidencia.end(), linea)
+            )
     return hallados
+
+
+def literales(texto: str) -> list[tuple[int, str, float]]:
+    """Cifras del borrador como ``(línea, token, valor)``. Una fecha no es una cifra.
+
+    Un rango ``95-100`` aporta **los dos extremos**: validar sólo el primero deja pasar el
+    techo inventado, que es la mitad falsa de un rango. El separador de rango es el guion
+    ASCII; la raya de puntuación (—) no lo es, porque en un párrafo separa frases.
+    """
+    return [(numero, token, valor) for numero, token, valor, _, _, _ in _apariciones(texto)]
 
 
 _CLAVE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -481,15 +501,157 @@ def mapa_procedencia(texto: str, recibo: dict) -> list[dict[str, object]]:
     """Manifiesto cifra por cifra: qué ruta del recibo sostiene cada literal del borrador.
 
     Es lo que se entrega cuando alguien pregunta «¿de dónde salió ese número?»: una fila
-    por literal, con la línea del borrador y los locus del recibo. Una fila con ``locus``
-    vacío es una cifra fuera de procedencia, y se ve sin leer el veredicto.
+    por literal, con la línea del borrador, su sintagma y los locus del recibo. Una fila
+    con ``locus`` vacío es una cifra fuera de procedencia, y se ve sin leer el veredicto.
     """
     respaldadas = cierre(recibo)
-    return [
-        {"linea": linea, "token": token, "valor": valor, "locus": _loci(respaldadas, valor)}
-        for linea, token, valor in literales(texto)
-    ]
+    filas = []
+    for linea, token, valor, inicio, _, crudo in _apariciones(texto):
+        filas.append({
+            "linea": linea,
+            "token": token,
+            "valor": valor,
+            "sintagma": _sintagma(crudo, inicio),
+            "locus": _loci(respaldadas, valor),
+        })
+    return filas
 
+
+# ─── Atribución: la cifra y el sintagma que la etiqueta ──────────────────────
+#
+# La pertenencia al cierre dice «esa cifra existe en el recibo». No dice que el borrador
+# la haya pegado al predicado correcto: ``4`` y ``6`` existen los dos, y «``cmd/utils.go``
+# is touched by 6 of the 6» es falso aunque cada dígito esté respaldado. Una permutación de
+# filas es un error de **atribución**, y necesita el sintagma, no el conjunto.
+#
+# El enlace que se mide es el mínimo que no inventa: un token que el recibo usa como valor
+# (``=x``, ``~x``, o la clave de ``dentro:``) y que la prosa **nombra** —una ruta de
+# archivo o una constante sostenida en mayúsculas— se pega a la cifra más cercana de su
+# misma cláusula. Si esa cifra no es una de las que el token sostiene, hay divergencia.
+# Los campos (``ramas``, ``total``, ``chocan``) no son tokens: son vocabulario del recibo,
+# y leerlos en prosa convertiría la compuerta en un diccionario.
+
+# Un punto sólo corta cláusula cuando cierra frase: el de ``cmd/utils.go`` es parte de la
+# ruta, y cortar ahí dejaba el token en una cláusula y su cifra en otra.
+_CORTE = re.compile(r"[;:|()\n\u2014\u2013]|\.(?=\s|$)")
+_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_./-]*")
+_EXTENSION = re.compile(r"\.[A-Za-z]{1,4}$")
+_CONSTANTE = re.compile(r"[A-Z][A-Z0-9_]{2,}$")
+
+
+def _sintagma(crudo: str, inicio: int) -> str:
+    """Tramo de la línea donde vive la cifra, cortado por puntuación fuerte."""
+    izquierda, derecha = _limites(crudo, inicio)
+    return crudo[izquierda:derecha].strip()
+
+
+def _tokens_de_locus(locus: str) -> set[str]:
+    """Tokens de un locus que un humano puede teclear: archivos y constantes.
+
+    ``valor:particion.REBASE_LIMPIO`` aporta la constante; ``dentro:soportes.cmd/utils.go``
+    aporta la ruta —lo que sigue al primer punto, no al último: la ruta trae puntos—;
+    ``len:ramas`` no aporta nada, porque nadie escribe «ramas» para decir 6.
+    """
+    base = re.sub(r" ×\d+$", "", locus.replace("(redondeo)", ""))
+    if "=" in base or "~" in base:
+        valor = base.split("=")[-1].rsplit("~", 1)[-1]
+    elif base.startswith("dentro:"):
+        resto = base[len("dentro:"):]
+        valor = resto.split(".", 1)[1] if "." in resto else ""
+    else:
+        valor = base.rsplit(".", 1)[-1]
+    if "/" in valor or _EXTENSION.search(valor) or _CONSTANTE.fullmatch(valor):
+        return {valor}
+    return set()
+
+
+def token_de_prosa(recibo: dict) -> dict[str, set[int]]:
+    """``token -> cifras que ese token sostiene``, leído del mapa de locus del recibo."""
+    indice: dict[str, set[int]] = {}
+    for valor, loci in cierre(recibo).items():
+        for locus in loci:
+            for token in _tokens_de_locus(locus):
+                indice.setdefault(token, set()).add(valor)
+    return indice
+
+
+def _denominador(crudo: str, inicio: int) -> bool:
+    """«33 of 209» : el 209 cuenta el universo, no es el sujeto del token."""
+    return re.search(r"\bof\s+$", crudo[:inicio], re.IGNORECASE) is not None
+
+
+def _proporcion(crudo: str, fin: int) -> bool:
+    """«45%» es razón entre dos cifras, nunca cuenta de archivos."""
+    return re.match(r"\s*(?:%|percent)", crudo[fin:], re.IGNORECASE) is not None
+
+
+def atribucion(texto: str, recibo: dict) -> list[str]:
+    """Defectos por cifra pegada al sintagma de otra fila del recibo.
+
+    Sólo condena un enlace **medido**: el token aparece en la misma cláusula y hay una
+    cifra candidata a la que pegarse. Sin token, la cláusula es neutra y pasa: la compuerta
+    mide, no adivina qué quiso decir el autor.
+    """
+    indice = token_de_prosa(recibo)
+    cifras: list[tuple[str, int, int, int, int, float]] = []
+    for linea, _, valor, inicio, fin, crudo in _apariciones(texto):
+        if _denominador(crudo, inicio) or _proporcion(crudo, fin):
+            continue
+        izquierda, derecha = _limites(crudo, inicio)
+        cifras.append((crudo, linea, izquierda, derecha, inicio, valor))
+    defectos: dict[tuple[int, float, str], str] = {}
+    for crudo, linea, izquierda, derecha, _, _ in cifras:
+        for clave, valores in indice.items():
+            for hallado in re.finditer(re.escape(clave), crudo, re.IGNORECASE):
+                if not _nombre_deliberado(crudo, hallado.start(), hallado.end(), clave):
+                    continue
+                dentro = [
+                    (abs(inicio - hallado.end()) + abs(hallado.start() - fin), valor)
+                    for otro, _, otra_izq, otra_der, inicio, valor in cifras
+                    if otro == crudo
+                    and otra_izq <= hallado.start()
+                    and otra_der >= hallado.end()
+                ]
+                if not dentro:
+                    continue
+                vecina = min(dentro)[1]
+                if vecina in valores:
+                    continue
+                defectos.setdefault(
+                    (linea, vecina, clave),
+                    f"línea {linea}: «{vecina:g}» se lee pegado a «{clave}», que en el "
+                    f"recibo sostiene {', '.join(str(v) for v in sorted(valores))} "
+                    f"y no {vecina:g}",
+                )
+    return sorted(defectos.values())
+
+
+def _limites(crudo: str, inicio: int) -> tuple[int, int]:
+    """Cláusula que contiene el carácter ``inicio``: lo que queda entre dos cortes."""
+    izquierda, derecha = 0, len(crudo)
+    for corte in _CORTE.finditer(crudo):
+        if corte.end() <= inicio:
+            izquierda = corte.end()
+        elif corte.start() > inicio:
+            derecha = corte.start()
+            break
+    return izquierda, derecha
+
+
+def _nombre_deliberado(crudo: str, inicio: int, fin: int, clave: str) -> bool:
+    """Una ruta se cita entre acentos graves; una constante se nombra en mayúsculas.
+
+    Sin esta condición, la palabra «go.mod» suelta en una frase en inglés enlazaría cifras
+    por parecido, y un enlace que no se puede leer no se puede refutar.
+    """
+    if _CONSTANTE.fullmatch(clave):
+        return True
+    return (
+        inicio > 0
+        and fin < len(crudo)
+        and crudo[inicio - 1] in "`\""
+        and crudo[fin] in "`\""
+    )
 
 
 def analogias(texto: str, repo: str | None, rutas: list[str] | None = None) -> tuple[list[str], bool]:
@@ -533,11 +695,12 @@ def analogias(texto: str, repo: str | None, rutas: list[str] | None = None) -> t
 def medir(
     texto: str, repo: str | None = None, rutas: list[str] | None = None, recibo: dict | None = None
 ) -> dict[str, object]:
-    """Las seis clases, con su veredicto y el RC que le toca.
+    """Las siete clases, con su veredicto y el RC que le toca.
 
     ``FUERA_PROCEDENCIA`` está siempre en la lista: un borrador con cifras y sin recibo no
     es una clase en verde, es un ``NO_MEDIDO`` — la procedencia no se midió. Un borrador
-    sin ninguna cifra no tiene nada que sostener y pasa sin recibo.
+    sin ninguna cifra no tiene nada que sostener y pasa sin recibo. ``FUERA_ATRIBUCION``
+    sólo existe con recibo: sin él no hay fila contra la que comparar el sintagma.
     """
     analogia, medido = analogias(texto, repo, rutas)
     cifras = literales(texto)
@@ -551,6 +714,7 @@ def medir(
     procedencia_sin_medir: list[str] = []
     if recibo is not None:
         clases["FUERA_PROCEDENCIA"] = procedencia(texto, recibo)
+        clases["FUERA_ATRIBUCION"] = atribucion(texto, recibo)
     elif cifras:
         procedencia_sin_medir = [
             f"FUERA_PROCEDENCIA: el borrador trae {len(cifras)} cifra(s) y no se pasó recibo"
@@ -565,8 +729,14 @@ def medir(
     if procedencia_sin_medir:
         bloqueantes.pop("FUERA_PROCEDENCIA", None)
     if bloqueantes:
-        # Una cifra sin respaldo tiene su propio código: no es forma, es procedencia.
-        rc = RC_PROCEDENCIA if "FUERA_PROCEDENCIA" in bloqueantes else RC_BLOQUEADO
+        # Una cifra sin respaldo tiene su propio código, y una cifra mal pegada el suyo:
+        # no es forma, es procedencia o atribución.
+        if "FUERA_PROCEDENCIA" in bloqueantes:
+            rc = RC_PROCEDENCIA
+        elif "FUERA_ATRIBUCION" in bloqueantes:
+            rc = RC_ATRIBUCION
+        else:
+            rc = RC_BLOQUEADO
     elif no_medido:
         rc = RC_NO_MEDIDO
     else:

@@ -11,7 +11,9 @@ Este instrumento hace las cinco cosas en un acto y no deja ninguna a la memoria:
 
 1. mide el borrador y **no publica** si hay defecto;
 2. exige ``--recibo`` en cuanto el borrador trae una cifra: una cifra que no sale del
-   recibo recalculado es ``FUERA_PROCEDENCIA`` (RC 5) y no llega a la red;
+   recibo recalculado es ``FUERA_PROCEDENCIA`` (RC 5), y una cifra que sale del recibo
+   pero está pegada al sintagma de otra fila es ``FUERA_ATRIBUCION`` (RC 6); ninguna de
+   las dos llega a la red;
 3. construye el payload **en proceso** —— el ``body`` es el texto, jamás una ruta;
 4. relee el byte que quedó en GitHub y lo compara con el borrador línea por línea;
 5. vuelve a medir el byte vivo, cifras incluidas.
@@ -45,6 +47,7 @@ RC_NO_MEDIDO = 2
 RC_TRANSPORTE = 3
 RC_VIVO = 4
 RC_PROCEDENCIA = 5
+RC_ATRIBUCION = 6
 RC_ARGUMENTOS = 20
 
 # Un borrador que es una ruta y no un mensaje es el defecto del 28-Nov-2026 visto del
@@ -169,7 +172,9 @@ def main(argv: Iterable[str] | None = None) -> int:
         for clase in previo["bloqueantes"]:
             for fallo in previo["clases"][clase]:  # type: ignore[index]
                 print(f"  - {clase}: {fallo}")
-        return RC_PROCEDENCIA if previo["rc"] == RC_PROCEDENCIA else RC_BORRADOR
+        if previo["rc"] in (RC_PROCEDENCIA, RC_ATRIBUCION):
+            return int(previo["rc"])
+        return RC_BORRADOR
     if previo["rc"] == RC_NO_MEDIDO:
         print(f"NO_MEDIDO: {previo['no_medido']}")
         return RC_NO_MEDIDO
