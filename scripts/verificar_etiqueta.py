@@ -720,24 +720,48 @@ def _cabeceras_github() -> dict[str, str]:
     return cabeceras
 
 
+# Rutas de github.com que parecen ``owner/repo`` y no lo son: ``Funding`` apunta a
+# ``github.com/sponsors/<persona>``, que un lector de URLs lee como repositorio.
+_RUTAS_RESERVADAS = frozenset({
+    "apps", "collections", "contact", "customer-stories", "enterprise", "events",
+    "explore", "features", "issues", "join", "login", "marketplace", "new",
+    "notifications", "orgs", "pricing", "pulls", "search", "settings", "site",
+    "sponsors", "stars", "topics", "trending", "users",
+})
+
+# Claves de ``project_urls`` que nombran la fuente. Calibrado contra la atestación
+# (que es la verdad de referencia): la clave que nombra el origen gana a las demás,
+# porque una ficha puede llevar ``Funding`` antes que ``GitHub``.
+_CLAVES_DE_ORIGEN = frozenset({
+    "code", "code repository", "github", "home", "homepage", "repo", "repository",
+    "source", "source code",
+})
+
+
+def _normalizar_clave(clave: str) -> str:
+    return " ".join(str(clave).lower().replace("-", " ").replace("_", " ").split())
+
+
 def _repositorio_de_pypi(datos: dict) -> str:
     """``owner/repo`` que el propio PyPI declara, si lo declara.
 
     Se mira primero lo que nombra el código fuente —``Repository``, ``Source``,
     ``Code``, ``Homepage``— y sólo después cualquier URL de GitHub que aparezca:
-    una clave ``Changelog`` puede apuntar a otro repositorio.
+    una clave ``Changelog`` puede apuntar a otro repositorio. Las rutas reservadas
+    de github.com se descartan: ``sponsors`` no es un ``owner``.
     """
     info = datos.get("info") or {}
-    urls: list[str] = []
-    for clave in ("Repository", "Source", "Code", "Homepage", "Home"):
-        valor = (info.get("project_urls") or {}).get(clave)
-        if isinstance(valor, str):
-            urls.append(valor)
-    urls.append(info.get("home_page") or "")
-    urls += [v for v in (info.get("project_urls") or {}).values() if isinstance(v, str)]
-    for url in urls:
+    claves: list[tuple[str, object]] = [("home_page", info.get("home_page"))]
+    claves += list((info.get("project_urls") or {}).items())
+    del_origen: list[str] = []
+    otros: list[str] = []
+    for clave, valor in claves:
+        if not isinstance(valor, str):
+            continue
+        (del_origen if _normalizar_clave(clave) in _CLAVES_DE_ORIGEN else otros).append(valor)
+    for url in del_origen + otros:
         m = re.match(r"https?://(?:www\.)?github\.com/([^/?#]+)/([^/?#]+)", url)
-        if m:
+        if m and m.group(1).lower() not in _RUTAS_RESERVADAS:
             return f"{m.group(1)}/{m.group(2).removesuffix('.git')}"
     return ""
 
@@ -1001,7 +1025,18 @@ def _con_quinto(informe: dict, proyecto: str, asset: bool) -> dict:
     datos = informe.pop("_datos", {})
     if not asset:
         return informe
-    repo = informe.get("publisher") or _repositorio_de_pypi(datos)
+    repo = informe.get("publisher") or ""
+    declarado = _repositorio_de_pypi(datos)
+    if repo and declarado and repo.lower() != declarado.lower():
+        informe["resolucion"] = {
+            "clase": "FUENTE_DISIDENTE",
+            "detalle": (f"la atestación se firmó en {repo} y la ficha de PyPI declara "
+                        f"{declarado}: son dos sujetos y el quinto se cose en el primero"),
+            "repo": f"{repo}→{declarado}",
+            "publicado_por": repo,
+            "declarado_en_pypi": declarado,
+        }
+    repo = repo or declarado
     ref = informe.get("ref") or ""
     if not archivos:
         informe["quinto"] = {
@@ -1036,10 +1071,18 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
     no son la misma cosa: el primero es un release que no adjunta nada —el paquete
     se publicó por otra vía—, el segundo un release que adjunta archivos que no son
     los de PyPI. Un ∅ genérico no distingue quién paga el hueco.
+
+    La resolución del repositorio se publica como fila propia cuando discrepa —
+    ``FUENTE_DISIDENTE``—: Fulcio y la ficha de PyPI nombran dos sujetos y el
+    heurístico de nombres puede haber apuntado al ajeno. Es una marca de lectura,
+    no una mentira del sujeto, y sólo reprueba con ``--estricto``.
     """
     filas: list[dict] = []
     for informe in informes:
         filas.append(informe)
+        resolucion = informe.get("resolucion")
+        if isinstance(resolucion, dict):
+            filas.append({**resolucion, "version": informe.get("version", "")})
         quinto = informe.get("quinto")
         if isinstance(quinto, dict):
             filas.append({**quinto, "version": informe.get("version", ""),
@@ -1051,7 +1094,7 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
                 if f["clase"] in ("DERIVA_ATESTACION", "REF_NO_RESUELVE", "CONTENEDOR_DIFIERE")]
     debiles = [f for f in filas
                if f["clase"] in ("REF_DE_RAMA", "SIN_ATESTACION", "REPO_NO_RESUELVE",
-                                 "ASSET_SIN_HUELLA")]
+                                 "ASSET_SIN_HUELLA", "FUENTE_DISIDENTE")]
     no_medidos = [f for f in filas if f["clase"] == "NO_MEDIDO"]
     defectos = mentiras + (debiles if estricto else [])
     rc = 1 if defectos else (2 if no_medidos else 0)
@@ -1071,9 +1114,13 @@ def resumir_pypi(informes: list[dict], como_json: bool, estricto: bool = False) 
         ("ATESTADO_COINCIDE", "COINCIDE_POR_TAG", "REF_DE_RAMA", "DERIVA_ATESTACION",
          "REF_NO_RESUELVE", "REPO_NO_RESUELVE", "SIN_ATESTACION", "NO_MEDIDO",
          "ASSET_COINCIDE", "ASSET_POR_HUELLA", "CONTENEDOR_DIFIERE", "ASSET_SIN_HUELLA",
-         "SIN_ASSET", "RELEASE_SIN_BINARIOS", "SIN_RELEASE", "SIN_REPO") if clave in cuentas))
+         "SIN_ASSET", "RELEASE_SIN_BINARIOS", "SIN_RELEASE", "SIN_REPO",
+         "FUENTE_DISIDENTE") if clave in cuentas))
     for informe in informes:
         print(f"  {informe['repo']} {informe['version']} · {informe['clase']}: {informe['detalle']}")
+        resolucion = informe.get("resolucion")
+        if isinstance(resolucion, dict):
+            print(f"    └ resolucion · {resolucion['clase']}: {resolucion['detalle']}")
         quinto = informe.get("quinto")
         if isinstance(quinto, dict):
             print(f"    └ quinto · {quinto['clase']}: {quinto['detalle']}")

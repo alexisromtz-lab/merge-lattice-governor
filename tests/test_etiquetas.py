@@ -1238,5 +1238,72 @@ class QuintoEslabon(unittest.TestCase):
         self.assertEqual(20, rc, salida.getvalue())
 
 
+class ResolucionDeRepo(unittest.TestCase):
+    """Qué repositorio es el sujeto cuando la ficha de PyPI no lo dice claro.
+
+    La atestación es la verdad de referencia: si Fulcio firma en un repositorio,
+    ése es el sujeto aunque la ficha apunte a otro. Calibrado el 28-Nov-2026 sobre
+    los 32 proyectos del top-50 con atestación: 30/32 de acuerdo antes del parche
+    y 31/32 después. Las dos disidencias no eran la misma cosa —``attrs`` era un
+    defecto del lector (la clave ``Funding`` de github.com/sponsors se leía como
+    ``owner/repo``) y ``numpy`` una divergencia de sujeto que ningún lector de
+    URLs puede resolver—.
+    """
+
+    def setUp(self) -> None:
+        self._http = CENSO._http_json
+
+    def tearDown(self) -> None:
+        CENSO._http_json = self._http
+
+    @staticmethod
+    def _ficha(**project_urls: str) -> dict:
+        return {"info": {"project_urls": dict(project_urls)}}
+
+    def test_la_ruta_reservada_no_es_un_dueno(self) -> None:
+        # Ficha real de attrs 25.4.0: ``Funding`` va antes que ``GitHub``.
+        declarado = CENSO._repositorio_de_pypi(self._ficha(
+            Funding="https://github.com/sponsors/hynek",
+            GitHub="https://github.com/python-attrs/attrs"))
+        self.assertEqual("python-attrs/attrs", declarado)
+
+    def test_solo_una_ruta_reservada_no_resuelve_repositorio(self) -> None:
+        declarado = CENSO._repositorio_de_pypi(self._ficha(
+            Funding="https://github.com/sponsors/hynek"))
+        self.assertEqual("", declarado)
+
+    def test_la_clave_de_origen_gana_a_la_que_nombra_otro_sitio(self) -> None:
+        declarado = CENSO._repositorio_de_pypi(self._ficha(
+            Changelog="https://github.com/numpy/numpy/blob/main/doc/changelog.rst",
+            source="https://github.com/numpy/numpy"))
+        self.assertEqual("numpy/numpy", declarado)
+
+    def test_la_fuente_disidente_se_mide_y_solo_reprueba_si_se_exige(self) -> None:
+        informe = {
+            "repo": "pypi:x", "version": "1", "clase": "ATESTADO_COINCIDE", "detalle": "",
+            "publisher": "numpy/numpy-release", "_archivos": {},
+            "_datos": self._ficha(source="https://github.com/numpy/numpy"),
+        }
+        informe = CENSO._con_quinto(informe, "numpy", asset=True)
+        self.assertEqual("FUENTE_DISIDENTE", informe["resolucion"]["clase"])
+        self.assertEqual("numpy/numpy-release", informe["quinto"]["repo"])
+        self.assertIn("numpy/numpy", informe["resolucion"]["detalle"])
+        # El quinto de este caso es NO_MEDIDO (no hay archivos que cotejar), que
+        # fuerza RC 2 por su cuenta: el RC de la marca se mide sin él.
+        solo_marca = {k: v for k, v in informe.items() if k != "quinto"}
+        self.assertEqual(0, CENSO.resumir_pypi([solo_marca], False))
+        self.assertEqual(1, CENSO.resumir_pypi([solo_marca], False, estricto=True))
+
+    def test_la_fuente_acorde_no_deja_rastro(self) -> None:
+        informe = {
+            "repo": "pypi:x", "version": "1", "clase": "ATESTADO_COINCIDE", "detalle": "",
+            "publisher": "pydantic/pydantic", "_archivos": {},
+            "_datos": self._ficha(Source="https://github.com/pydantic/pydantic"),
+        }
+        informe = CENSO._con_quinto(informe, "pydantic", asset=True)
+        self.assertNotIn("resolucion", informe)
+        self.assertEqual("pydantic/pydantic", informe["quinto"]["repo"])
+
+
 if __name__ == "__main__":
     unittest.main()

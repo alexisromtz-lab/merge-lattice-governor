@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —297 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —302 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -1299,9 +1299,22 @@ cobertura.
 | `COINCIDE_POR_TAG` | el workflow corrió sobre una rama, pero el commit atestado es el de una etiqueta | 0 |
 | `SIN_ATESTACION` | 404 medido: el proyecto no publica atestación | 0 · 1 con `--estricto` |
 | `REF_DE_RAMA` | la rueda no se puede fijar a ninguna etiqueta | 0 · 1 con `--estricto` |
+| `FUENTE_DISIDENTE` | la atestación se firmó en un repositorio y la ficha de PyPI declara otro | 0 · 1 con `--estricto` |
 | `DERIVA_ATESTACION` | el commit atestado no es el de la etiqueta | 1 |
 | `REF_NO_RESUELVE` | la etiqueta que la atestación nombra no existe | 1 |
 | `NO_MEDIDO` | red, cuota o 5xx: ignorancia declarada, nunca verde | 2 |
+
+Sin atestación no hay certificado que diga cuál es el repositorio, y ahí el lector resuelve por
+heurístico de nombres. Por eso se calibra contra la atestación, que es la verdad de referencia:
+**31 de 32 (96,9 %)** de acuerdo, medido el 28-Nov-2026 sobre los proyectos del top-50 que atestan.
+El parche que llevó de 30 a 31 descarta las rutas **reservadas** de github.com —`Funding` apunta a
+`github.com/sponsors/<persona>`, que un lector de URLs lee como `owner/repo`— y da prioridad a la
+clave que **nombra la fuente** (`Repository`, `Source`, `Code`, `Homepage`) sobre las demás, porque
+una ficha puede llevar `Funding` antes que `GitHub`. La disidencia que queda, `numpy`, no es un
+defecto del lector: la rueda se construye en `numpy/numpy-release` y la ficha declara `numpy/numpy`;
+son dos sujetos y el quinto se cose en el primero, que es lo que `FUENTE_DISIDENTE` publica.
+Refinar el lector no movió ni un veredicto de las demás clases: las sumas del censo siguen siendo
+las mismas cincuenta.
 
 `--asset` añade un quinto eslabón: el archivo adjunto al GitHub Release contra el archivo que
 sirve PyPI. El **nombre** decide el juicio, no la existencia: dos empaquetados del mismo commit no
