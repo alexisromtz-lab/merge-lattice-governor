@@ -13,7 +13,7 @@ pelado —324 pruebas, y el número no se copia aquí: `tests/test_paridad_readm
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.5
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.6
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,13 +22,13 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.5/merge_lattice_governor-0.10.5-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.5/merge_lattice_governor-0.10.5-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.6/merge_lattice_governor-0.10.6-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.6/merge_lattice_governor-0.10.6-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.5` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.6` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
@@ -40,7 +40,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.5
+    rev: v0.10.6
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.5
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -80,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.5
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.5`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.6`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -96,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.5
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -888,7 +888,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.5
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.6
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -1441,10 +1441,10 @@ Como compuerta de otro repositorio, en tres líneas:
 ```yaml
 jobs:
   etiquetas:
-    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.5
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.6
 ```
 
-Ese `@v0.10.5` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+Ese `@v0.10.6` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
 etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias
