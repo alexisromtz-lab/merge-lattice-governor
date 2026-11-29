@@ -349,5 +349,77 @@ class Atribucion(unittest.TestCase):
         self.assertEqual(G.atribucion(texto, recibo), [])
 
 
+RECIBO_INFORME = {
+    "schema": "informe-ventas",
+    "total_pedidos": 21,
+    "sucursales": {"CEDIS_NORTE": 12, "CEDIS_SUR": 9},
+    "productos": ["alfa", "beta"],
+    "margen_bruto_porcentaje": 42,
+}
+
+INFORME = (
+    "Pedidos del trimestre 2026-Q3: 21 en total, 12 en CEDIS_NORTE y 9 en CEDIS_SUR.\n\n"
+    "El margen bruto se queda en 42 por ciento con dos productos, alfa y beta. "
+    "Nada de esto requiere acción.\n"
+)
+
+
+class Perfil(unittest.TestCase):
+    """El núcleo es uno; el perfil es lo único que cambia de un dominio a otro.
+
+    Un comentario de GitHub y un informe de ventas no comparten sintaxis —acentos graves
+    frente a periodos, sujeto entrecomillado frente a sujeto nombrado— pero sí comparten
+    la pregunta: ¿de qué fila del recibo sale esta cifra? Si el perfil no bastara para
+    cubrir esa distancia, el motor sería una característica de este repositorio y no una
+    biblioteca.
+    """
+
+    def test_63_el_perfil_informe_consume_el_periodo_entero(self):
+        # ``2026-Q3`` es el nombre de un periodo, no dos cifras: el año no lo sostiene
+        # ningún recibo y pedirlo sería el falso rojo que separa un perfil del otro.
+        self.assertEqual(
+            [v for _, _, v in G.literales("Pedidos del trimestre 2026-Q3: 21 en total.", "informe")],
+            [21.0],
+        )
+
+    def test_64_el_perfil_github_sigue_leyendo_el_ano_suelto(self):
+        # La invarianza es byte a byte: el perfil por defecto no cambia una regla.
+        self.assertEqual(
+            [v for _, _, v in G.literales("Pedidos del trimestre 2026-Q3: 21 en total.")],
+            [2026.0, 21.0],
+        )
+
+    def test_65_el_informe_nombra_el_sujeto_por_su_clave_no_por_acentos_graves(self):
+        self.assertEqual(G.sujeto(INFORME, RECIBO_INFORME, "informe"), [])
+        # Un informe que no nombra nada del recibo no dice de qué habla.
+        ajeno = "Los resultados del periodo 2026 mejoraron. Nada más."
+        self.assertEqual(len(G.sujeto(ajeno, RECIBO_INFORME, "informe")), 1)
+
+    def test_66_un_informe_correcto_sobre_un_json_cualquiera_llega_a_rc_cero(self):
+        veredicto = G.medir(INFORME, recibo=RECIBO_INFORME, perfil="informe")
+        self.assertEqual(veredicto["rc"], G.RC_OK, msg=veredicto["clases"])
+        self.assertEqual(veredicto["perfil"], "informe")
+
+    def test_67_el_veneno_de_filas_cae_igual_en_un_recibo_que_no_es_de_git(self):
+        veneno = INFORME.replace("12 en CEDIS_NORTE y 9 en CEDIS_SUR", "9 en CEDIS_NORTE y 12 en CEDIS_SUR")
+        veredicto = G.medir(veneno, recibo=RECIBO_INFORME, perfil="informe")
+        self.assertEqual(veredicto["rc"], G.RC_ATRIBUCION)
+        defectos = veredicto["clases"]["FUERA_ATRIBUCION"]
+        self.assertEqual(len(defectos), 2, msg=defectos)
+
+    def test_68_la_coma_separa_items_y_dos_etiquetas_no_se_cruzan(self):
+        # Dos etiquetas con su cifra en una misma cláusula: contando sólo caracteres, el 9
+        # está más cerca de la etiqueta anterior que su propio 12, y una frase correcta se
+        # bloqueaba. La coma y la conjunción son parte de la medición, no del estilo.
+        recibo = {"sucursales": {"CEDIS_NORTE": 12, "CEDIS_SUR": 9}}
+        self.assertEqual(G.atribucion("Hay 12 en CEDIS_NORTE y 9 en CEDIS_SUR.", recibo), [])
+        self.assertEqual(
+            G.atribucion("Hay 12 ventas en CEDIS_NORTE, 9 en CEDIS_SUR a la fecha.", recibo), []
+        )
+        self.assertEqual(
+            len(G.atribucion("Hay 9 en CEDIS_NORTE y 12 en CEDIS_SUR.", recibo)), 2
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
