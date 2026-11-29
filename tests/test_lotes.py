@@ -13,6 +13,7 @@ Dos mitades, como en el resto del paquete:
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -22,6 +23,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from merge_lattice_governor import lotes as L  # noqa: E402
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CUERPO = "\n".join(f"linea_{i} = {i}" for i in range(40)) + "\n"
 
@@ -207,6 +210,73 @@ class LaPrecondicionNoSeDeclaraSeMide(unittest.TestCase):
         self.assertTrue(resultado.precondicion)
         self.assertEqual(resultado.rebasadas, 1)
         self.assertIn("precondición CUMPLIDA · 1 de 1 ramas rebasadas al tronco", L.texto(resultado, "main"))
+
+
+class ElReciboDelLotePublicaSuPropioHueco(unittest.TestCase):
+    """H17: la voraz alcanzó la cota en las seis colas medidas (29-Nov-2026).
+
+    Este banco es su falsador vivo. Un ciclo de cinco ramas —cada archivo compartido
+    por exactamente dos— tiene ``χ = 3`` y ``ω = 2``: la voraz publica 3 lotes y la
+    cota inferior es 2. El recibo tiene que publicar el hueco
+    (``minimo_probado: false``) y el texto tiene que nombrarlo: publicar «mínimo»
+    cuando no lo es es el falso verde en la dirección peligrosa.
+    """
+
+    CICLO = {
+        "a": ("ab.py", "ea.py"),
+        "b": ("ab.py", "bc.py"),
+        "c": ("bc.py", "cd.py"),
+        "d": ("cd.py", "de.py"),
+        "e": ("de.py", "ea.py"),
+    }
+
+    def setUp(self) -> None:
+        self.raiz = tempfile.mkdtemp(prefix="mlg-ciclo-")
+        g = lambda *a: _git(self.raiz, *a)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "sonda@ejemplo")
+        g("config", "user.name", "sonda")
+        for nombre in ("ab.py", "bc.py", "cd.py", "de.py", "ea.py"):
+            with open(os.path.join(self.raiz, nombre), "w", encoding="utf-8") as f:
+                f.write(CUERPO)
+        g("add", "-A")
+        g("commit", "-q", "-m", "tronco")
+        for rama, rutas in self.CICLO.items():
+            g("checkout", "-q", "-b", rama, "main")
+            for ruta in rutas:
+                with open(os.path.join(self.raiz, ruta), "w", encoding="utf-8") as f:
+                    f.write(CUERPO.replace("linea_0 = 0", f"linea_0 = {rama!r}"))
+            g("commit", "-q", "-am", f"{rama} toca {', '.join(rutas)}")
+        g("checkout", "-q", "main")
+
+    def _cli(self, *extra: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-m", "merge_lattice_governor", "--repo", self.raiz,
+             "--base", "main", "--lotes", *extra, "--ref", "a", "--ref", "b",
+             "--ref", "c", "--ref", "d", "--ref", "e"],
+            cwd=RAIZ, capture_output=True, text=True,
+        )
+
+    def test_el_ciclo_de_cinco_rompe_chi_igual_omega_y_el_recibo_lo_dice(self) -> None:
+        resumen = tempfile.mktemp(suffix=".txt", prefix="mlg-resumen-")
+        proc = self._cli("--json", "--resumen", resumen)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        datos = json.loads(proc.stdout)  # --json sigue en stdout aunque haya --resumen
+        self.assertEqual(datos["cota_inferior"], 2, "cada archivo lo tocan dos ramas: clique de 2")
+        self.assertEqual(datos["numero_de_lotes"], 3, "la voraz da 3 en el ciclo de cinco")
+        self.assertFalse(datos["minimo_probado"], "con hueco 1 el recibo no puede declarar mínimo")
+        with open(resumen, encoding="utf-8") as f:
+            texto = f.read()
+        self.assertIn("la voraz da 3 y la cota inferior es 2", texto)
+        os.unlink(resumen)
+
+    def test_sin_json_el_resumen_es_el_mismo_texto_que_el_stdout(self) -> None:
+        resumen = tempfile.mktemp(suffix=".txt", prefix="mlg-resumen-")
+        proc = self._cli("--resumen", resumen)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with open(resumen, encoding="utf-8") as f:
+            self.assertEqual(f.read(), proc.stdout)
+        os.unlink(resumen)
 
 
 if __name__ == "__main__":

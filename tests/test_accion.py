@@ -131,6 +131,53 @@ class Repo(unittest.TestCase):
         self.assertNotIn("falta el input holgura-inicial", proc.stderr)
         self.assertIn("PRESCRIPCIÓN", proc.stdout)
 
+    def _outputs(self, **entorno: str) -> dict[str, str]:
+        ruta = pathlib.Path(self._tmp.name) / "gh_output"
+        ruta.write_text("")
+        proc = self.corre(GITHUB_OUTPUT=str(ruta), **entorno)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return dict(
+            linea.split("=", 1) for linea in ruta.read_text().splitlines() if "=" in linea
+        )
+
+    def test_lotes_publica_el_certificado_del_recibo_en_los_outputs(self) -> None:
+        """El número de corridas viaja con su cota: sin cota, «3 lotes» es una cifra suelta."""
+        salida = self._outputs(INPUT_HOLGURA="", INPUT_LOTES="true")
+        self.assertEqual(salida["lotes"], "3")
+        self.assertEqual(salida["cota_inferior"], "3")
+        self.assertEqual(salida["minimo_probado"], "true", "3 == 3: la voraz alcanza la cota")
+        self.assertEqual(salida["precondicion"], "true", "las tres ramas salen del tronco")
+
+    def test_sin_lotes_no_inventa_un_cero_que_el_recibo_no_trae(self) -> None:
+        salida = self._outputs()
+        self.assertNotIn("lotes", salida)
+        self.assertNotIn("cota_inferior", salida)
+        self.assertNotIn("minimo_probado", salida)
+
+    def test_el_plan_aparece_en_el_summary_del_paso(self) -> None:
+        ruta = pathlib.Path(self._tmp.name) / "summary"
+        ruta.write_text("")
+        proc = self.corre(INPUT_HOLGURA="", INPUT_LOTES="true", GITHUB_STEP_SUMMARY=str(ruta))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        texto = ruta.read_text()
+        self.assertIn("LOTES · 3 corrida(s) de CI", texto)
+        self.assertIn("cota inferior del número de lotes: 3", texto)
+        self.assertIn("LOTES ·", proc.stdout, "el log sigue leyéndose sin abrir el Summary")
+
+    def test_con_salida_json_el_archivo_es_el_recibo_y_el_plan_vive_en_el_summary(self) -> None:
+        destino = pathlib.Path(self._tmp.name) / "artefactos" / "lotes.json"
+        ruta = pathlib.Path(self._tmp.name) / "summary_json"
+        ruta.write_text("")
+        proc = self.corre(
+            INPUT_HOLGURA="", INPUT_LOTES="true",
+            INPUT_SALIDA_JSON=str(destino), GITHUB_STEP_SUMMARY=str(ruta),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        datos = json.loads(destino.read_text())
+        self.assertEqual(datos["numero_de_lotes"], 3)
+        self.assertNotIn("LOTES ·", proc.stdout, "el log no repite lo que ya es un artefacto")
+        self.assertIn("LOTES ·", ruta.read_text())
+
 
 class DeclaracionDeLaAccion(unittest.TestCase):
     """`action.yml` y el cuerpo no pueden declarar contratos distintos.
@@ -163,6 +210,19 @@ class DeclaracionDeLaAccion(unittest.TestCase):
             {"holgura-inicial", "refs", "base", "repo", "ratio", "banda", "lotes", "argumentos",
              "salida-json"},
         )
+
+    def test_declara_como_salidas_exactamente_lo_que_el_paso_publica(self) -> None:
+        """Una salida declarada sin productor es un `null` que el consumidor lee como cero."""
+        self.assertEqual(
+            self._claves("outputs"),
+            {"rc", "lotes", "cota_inferior", "minimo_probado", "precondicion"},
+        )
+        for salida in self._claves("outputs"):
+            self.assertIn(
+                "value: ${{ steps.plan.outputs.%s }}" % salida,
+                self.texto,
+                f"la salida {salida} no está cableada al paso que la produce",
+            )
 
     def test_el_paso_del_plan_sale_con_el_rc_del_gobernador(self) -> None:
         self.assertEqual(self.texto.count("id: plan"), 1,

@@ -96,3 +96,26 @@ jobs:
           test "${{ steps.insolvente.outcome }}" = "failure" \
             || { echo "::error::un plan insolvente salió verde"; exit 1; }
           test "${{ steps.insolvente.outputs.rc }}" = "1"
+      - name: Certificado de lotes (RC 0, con cota)
+        id: lotes
+        uses: ./
+        with:
+          repo: /tmp/sujeto
+          base: main
+          lotes: "true"
+          refs: "a,b,c"
+          salida-json: /tmp/sujeto/artefactos/lotes.json
+      - name: El número de lotes viaja con su cota y su precondición
+        run: |
+          set -euo pipefail
+          # Las tres ramas tocan app.py: tres lotes y una cota de tres. Sin la cota,
+          # «3 lotes» no dice si es mínimo; con ella, la voraz lo alcanza y se prueba.
+          test "${{ steps.lotes.outputs.lotes }}" = "3"
+          test "${{ steps.lotes.outputs.cota_inferior }}" = "3"
+          test "${{ steps.lotes.outputs.minimo_probado }}" = "true"
+          test "${{ steps.lotes.outputs.precondicion }}" = "true"
+      - name: El plan legible aparece en el Summary del paso
+        run: |
+          set -euo pipefail
+          grep -q "LOTES · 3 corrida(s) de CI" "$GITHUB_STEP_SUMMARY" \
+            || { echo "::error::el Summary no recibió el plan"; exit 1; }
