@@ -16,6 +16,20 @@ extra="${INPUT_ARGUMENTOS:-}"
 salida="${INPUT_SALIDA_JSON:-}"
 lotes="${INPUT_LOTES:-}"
 
+# Modo cola: la población la declara la API, así que `refs` y la cubeta no aplican.
+# Sin esta rama, la guarda COLA_TRUNCADA viviría sólo en el CLI y la entrada que la
+# enciende sería decorativa: exactamente el defecto que el paquete cobra.
+cola="${INPUT_COLA:-}"
+parcial="${INPUT_PERMITIR_PARCIAL:-false}"
+modo_plan=1
+if [ -n "$cola" ]; then
+  modo_plan=0
+  argv=(queue --repo "$cola")
+  # shellcheck disable=SC2206  # el operador declara argumentos sueltos a propósito
+  if [ -n "$extra" ]; then argv+=($extra); fi
+  if [ "$parcial" = "true" ]; then argv+=(--permitir-parcial); fi
+else
+
 # --lotes y --sin-plan no deciden un plan, así que no piden cubeta. La holgura se exige
 # sólo cuando hay plan que decidir; el resto de los modos se lo dice el CLI, no este cuerpo.
 sin_cubeta=0
@@ -43,6 +57,7 @@ if [ -n "${INPUT_RATIO:-}" ]; then argv+=(--ratio "$INPUT_RATIO"); fi
 if [ -n "${INPUT_BANDA:-}" ]; then argv+=(--banda "$INPUT_BANDA"); fi
 # shellcheck disable=SC2206  # el operador declara argumentos sueltos a propósito
 if [ -n "$extra" ]; then argv+=($extra); fi
+fi
 
 # Una corrida, dos lecturas del mismo sujeto: el JSON es el recibo y el texto es lo que
 # se publica. Correr dos veces serían dos mediciones que pueden discrepar, y el texto no
@@ -52,10 +67,21 @@ trap 'rm -rf "$tmp"' EXIT
 recibo="$tmp/plan.json"
 legible="$tmp/resumen.txt"
 
-merge-lattice-governor "${argv[@]}" --json --resumen "$legible" > "$recibo"
-rc=$?
+if [ "$modo_plan" -eq 1 ]; then
+  merge-lattice-governor "${argv[@]}" --json --resumen "$legible" > "$recibo"
+  rc=$?
+else
+  # `queue` no tiene `--resumen`: el texto se re-renderiza desde el recibo con
+  # `--recibo`, que es aritmética pura —cero red, cero git—, así que no hay dos
+  # mediciones que puedan discrepar.
+  merge-lattice-governor "${argv[@]}" --json > "$recibo"
+  rc=$?
+  if [ -s "$recibo" ]; then
+    merge-lattice-governor queue --recibo "$recibo" > "$legible"
+  fi
+fi
 
-if [ -n "$salida" ]; then
+if [ -n "$salida" ] && [ -s "$recibo" ]; then
   mkdir -p "$(dirname "$salida")"
   cp "$recibo" "$salida"
   echo "merge-lattice-governor: JSON en $salida · RC $rc" >&2
