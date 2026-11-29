@@ -582,6 +582,11 @@ def _modo_lotes(args) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "queue":
+        from . import cola
+
+        return cola.main(argv[1:])
     args = _parser().parse_args(argv)
     if args.self_test:
         return _self_test()
