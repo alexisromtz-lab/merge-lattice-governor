@@ -174,6 +174,24 @@ class Compare(unittest.TestCase):
         self.assertEqual(["pr-1", "pr-2"], sin_medir)
         self.assertEqual({}, sop)
 
+    def test_el_recibo_sella_la_fibra_de_la_base(self) -> None:
+        """Sin `base_sha` dos capturas separadas por un merge no son comparables."""
+        r = C.plan("x/y", {"pr-1": ("a",)}, vista=C.VISTA_COMPARE, base="master",
+                   base_sha="fccb17eb")
+        self.assertEqual("master", r["base"])
+        self.assertEqual("fccb17eb", r["base_sha"])
+
+    def test_la_fibra_ausente_se_publica_no_medida(self) -> None:
+        r = C.plan("x/y", {"pr-1": ("a",)})
+        self.assertEqual("NO_MEDIDO", r["base_sha"], "una llave ausente se lee como cero")
+
+    def test_los_hilos_no_cambian_el_recibo(self) -> None:
+        """El paralelismo cobra el tiempo de pared, no la aritmética."""
+        self._con(lambda slug, base, pr: [f"{pr['number']}/a", f"{pr['number']}/b"])
+        serie = C.soportes_compare("x/y", "trunk", self.PRS, jobs=1)
+        hilos = C.soportes_compare("x/y", "trunk", self.PRS, jobs=4)
+        self.assertEqual(serie, hilos)
+
     def test_el_tope_del_compare_no_se_lee_como_cero(self) -> None:
         """314 rutas reales se publican como 300: ese PR corre solo, no se adivina."""
         self._con(lambda slug, base, pr: [f"a/{i}.txt" for i in range(C.TOPE_COMPARE)])
@@ -207,6 +225,30 @@ class Circuito(unittest.TestCase):
         v = G.medir(texto, recibo=vivo, perfil=G.PERFIL_INFORME)
         self.assertEqual([], v["bloqueantes"])
         self.assertEqual(G.RC_OK, v["rc"], v["clases"])
+
+    def test_el_resumen_de_una_cola_larga_tambien_es_publicable(self) -> None:
+        """30 lotes: los ordinales `lote 23:` no salen del recibo y bloqueaban.
+
+        Medido el 29-Nov-2026 sobre curl/curl (61 PRs, 30 lotes): el resumen
+        enumeraba cada lote y la compuerta nombraba 23, 24, 27 y 29 como cifras
+        fuera de procedencia. Con dos lotes el defecto no se ve —el mismo verde
+        falso que este corpus cobra por tercera vez—.
+        """
+        soportes = {f"pr-{i}": ("comun.txt",) for i in range(1, 31)}
+        largo = C.plan("curl/curl", soportes, vista=C.VISTA_COMPARE,
+                       base="master", base_sha="fccb17eb")
+        self.assertEqual(30, largo["numero_de_lotes"])
+        v = G.medir(C.resumen(largo), recibo=largo, perfil=G.PERFIL_INFORME)
+        self.assertEqual([], v["bloqueantes"])
+        self.assertEqual(G.RC_OK, v["rc"], v["clases"])
+
+    def test_el_recibo_conserva_la_fibra_al_recalcular(self) -> None:
+        origen = C.plan("x/y", {"pr-1": ("a",), "pr-2": ("b",)},
+                        vista=C.VISTA_COMPARE, base="master", base_sha="fccb17eb")
+        ruta = Path(self.enterContext(tempfile.TemporaryDirectory())) / "recibo.json"
+        ruta.write_text(json.dumps(origen), encoding="utf-8")
+        self.assertEqual(("master", "fccb17eb"),
+                         (C.desde_recibo(ruta)["base"], C.desde_recibo(ruta)["base_sha"]))
 
 
 if __name__ == "__main__":
