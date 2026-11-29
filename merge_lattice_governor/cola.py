@@ -6,17 +6,26 @@ files``— y no necesita disco, porque la aritmética que decide los lotes es la
 misma función pura de :mod:`merge_lattice_governor.lotes`: aquí no se duplica
 una sola regla.
 
-Medido el 28-Nov-2026 sobre ``github/gh-stack`` (6 PRs abiertos): los seis
-conjuntos de la API son **idénticos** a los del recibo de git, y la partición
-sale 15 pares → 7 seguros → 4 lotes en 0,2 ms. Dos oráculos independientes
-sobre la misma cola; n=1.
+Medido el 28-Nov-2026 sobre ``github/gh-stack`` (6 PRs): los seis conjuntos son
+**idénticos** a los del recibo de git. Medido ese día sobre ``cli/cli`` (58
+PRs): 51 idénticos y **9 no**, siempre en la misma dirección —la API calla, no
+inventa: 0 de 1653 pares contradicen ``API ⊆ git``—. Por eso esta vía **no
+promete**: es un pre-filtro. Los choques que declara son reales; los que no ve
+no están probados, y hay que remedirlos con historia antes de fusionar en lote.
 
-Límite declarado, y es la razón de que el trinquete exista: la API **trunca**
-``files`` en 300 rutas y reporta un rename como una entrada con
-``previousFilename``. Truncar produce pares «independientes» falsos —el error
-peligroso, porque promete un lote que choca—, así que un PR truncado no entra
-en ningún lote compartido: se declara en ``sin_medir`` y corre solo. Un rename
-aporta las **dos** rutas, así que el soporte queda como superconjunto: la misma
+Las dos causas de la diferencia se nombran, y sólo una se arregla aquí:
+
+- **Tope de ``gh pr list --json files``: 100 rutas medidas** (no 300). Dos PRs
+  de ``cli/cli`` venían cortados en 100 con 195 y 314 reales. Se recuperan con
+  ``--exacto``, que pagina ``/pulls/N/files``; si también topa, el PR se declara
+  en ``sin_medir`` y corre solo.
+- **Base que publica GitHub ≠ base del rebase.** GitHub difunde el PR contra la
+  punta de su base registrada, que puede ser más nueva que el punto de fork: las
+  rutas que el tronco ya aplicó desaparecen del conjunto. No se arregla sin
+  historia — y por eso el pre-filtro no certifica.
+
+Un rename aporta las **dos** rutas en las dos vías (``previousFilename`` y
+``previous_filename``), así que el soporte queda como superconjunto: la misma
 dirección conservadora que ``--no-renames`` en la vía de git.
 """
 
@@ -32,7 +41,14 @@ from pathlib import Path
 from . import lotes as L
 
 ESQUEMA = "merge-lattice-governor/cola/1"
-TOPE_FILES = 300
+#: Tope **medido** de `gh pr list --json files`: un PR con 195 y otro con 314
+#: rutas se publicaron con 100 exactas el 28-Nov-2026 sobre `cli/cli`.
+TOPE_FILES = 100
+#: Tope del endpoint paginado `/pulls/N/files`; por encima, no se afirma nada.
+TOPE_PAGINADO = 3000
+VISTA_API = "base-que-publica-github"
+VISTA_GIT = "base-del-rebase"
+GARANTIA = "los choques declarados son reales; los ausentes no están probados"
 RC_OK = 0
 RC_MEDICION = 1
 RC_ENTRADA = 2
@@ -51,11 +67,30 @@ def cola(slug: str, limite: int) -> list[dict]:
     return json.loads(proc.stdout)
 
 
-def soportes_de(prs: list[dict]) -> tuple[dict[str, tuple[str, ...]], list[str]]:
+def rutas_paginadas(slug: str, numero: int) -> list[str]:
+    """Las rutas completas de un PR, por ``/pulls/N/files`` paginado.
+
+    Un rename llega como dos fichas con ``previous_filename``: se devuelven las
+    dos, igual que en la vía de ``gh pr list``.
+    """
+    cmd = [
+        "gh", "api", f"repos/{slug}/pulls/{numero}/files?per_page=100", "--paginate",
+        "--jq", '.[] | .filename, (.previous_filename // "")',
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"RC {proc.returncode} · gh api pulls/{numero}/files")
+    return [linea for linea in proc.stdout.splitlines() if linea.strip()]
+
+
+def soportes_de(
+    prs: list[dict], slug: str = "", exacto: bool = False
+) -> tuple[dict[str, tuple[str, ...]], list[str]]:
     """``(soportes, sin_medir)`` desde ``gh pr list --json number,files``.
 
     ``sin_medir`` no es un cero: es la lista de PRs cuyo conjunto de rutas la API
-    no declara completo. Se nombran y no se mezclan.
+    no declara completo. Se nombran y no se mezclan. Con ``exacto`` se pide el
+    conjunto completo por el endpoint paginado antes de renunciar al PR.
     """
     soportes: dict[str, tuple[str, ...]] = {}
     sin_medir: list[str] = []
@@ -63,7 +98,16 @@ def soportes_de(prs: list[dict]) -> tuple[dict[str, tuple[str, ...]], list[str]]
         ref = f"pr-{pr['number']}"
         rutas = pr.get("files") or []
         if len(rutas) >= TOPE_FILES:
-            sin_medir.append(ref)
+            completo = []
+            if exacto and slug:
+                try:
+                    completo = rutas_paginadas(slug, pr["number"])
+                except RuntimeError:
+                    completo = []
+            if len(completo) < len(rutas) or len(completo) >= TOPE_PAGINADO:
+                sin_medir.append(ref)
+                continue
+            soportes[ref] = tuple(sorted(set(completo)))
             continue
         conjunto: set[str] = set()
         for ficha in rutas:
@@ -74,7 +118,13 @@ def soportes_de(prs: list[dict]) -> tuple[dict[str, tuple[str, ...]], list[str]]
     return soportes, sorted(sin_medir)
 
 
-def plan(slug: str, soportes: dict[str, tuple[str, ...]], sin_medir: list[str] | None = None) -> dict:
+
+def plan(
+    slug: str,
+    soportes: dict[str, tuple[str, ...]],
+    sin_medir: list[str] | None = None,
+    vista: str = VISTA_GIT,
+) -> dict:
     """El recibo: pares, lotes y cota, sobre las funciones puras de :mod:`lotes`."""
     sin_medir = list(sin_medir or [])
     refs = sorted(soportes)
@@ -88,6 +138,8 @@ def plan(slug: str, soportes: dict[str, tuple[str, ...]], sin_medir: list[str] |
     return {
         "schema": ESQUEMA,
         "repo": slug,
+        "vista": vista,
+        "garantia": GARANTIA if vista == VISTA_API else "soportes medidos contra el punto de fork",
         "prs_abiertos": len(refs) + len(sin_medir),
         "prs_medidos": len(refs),
         "sin_medir": sin_medir,
@@ -114,13 +166,25 @@ def resumen(r: dict) -> str:
     y «el mínimo posible» y no *cota inferior*: el texto nace publicable.
     """
     p = r["pares"]
+    api = r.get("vista") == VISTA_API
     lineas = [
         f"`{r['repo']}`: {r['prs_abiertos']} PRs abiertos, {r['prs_medidos']} con rutas declaradas.",
         f"De {p['total']} pares, {p['seguros']} no comparten archivo y {p['no_seguros']} sí.",
-        f"El reparto da {r['numero_de_lotes']} lotes que pueden correr a la vez "
-        f"({r['cota_inferior']} es el mínimo posible) frente a {r['corridas_seriales']} "
-        f"corridas seriales: {r['reduccion_ci_pct']} de ahorro.",
+        "",
     ]
+    if api:
+        lineas.append(
+            f"Los {p['no_seguros']} choques son reales: la API no inventa rutas. "
+            f"Los pares que no marca no están probados — la API puede callar rutas de un PR "
+            f"cuando el tronco se movió después de abrirlo, así que antes de fusionar en lote "
+            f"hay que remedir con historia."
+        )
+        lineas.append("")
+    lineas.append(
+        f"El reparto sobre esas rutas da {r['numero_de_lotes']} lotes frente a "
+        f"{r['corridas_seriales']} corridas seriales: {r['reduccion_ci_pct']} de ahorro."
+    )
+    lineas.append("")
     if r["sin_medir"]:
         lineas.append(
             f"Sin medir, cada uno corre solo: {', '.join(r['sin_medir'])} "
@@ -150,6 +214,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repo", default="", help="owner/repo de la cola (o --recibo)")
     p.add_argument("--recibo", default="", help="recalcula desde un recibo.json: cero red, cero git")
     p.add_argument("--limite", type=int, default=200, help="tope de PRs a enumerar")
+    p.add_argument(
+        "--exacto", action="store_true",
+        help=f"pide por /pulls/N/files los PRs cortados en {TOPE_FILES} rutas (una llamada por PR)",
+    )
     p.add_argument("--json", action="store_true", help="sólo el recibo, compacto")
     args = p.parse_args(argv)
 
@@ -169,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"RC {RC_MEDICION} · {args.repo} no tiene PRs abiertos: sin población no hay denominador",
                   file=sys.stderr)
             return RC_MEDICION
-        r = plan(args.repo, *soportes_de(prs))
+        r = plan(args.repo, *soportes_de(prs, args.repo, args.exacto), vista=VISTA_API)
     else:
         print("RC 2 · falta --repo owner/nombre (o --recibo <ruta>)", file=sys.stderr)
         return RC_ENTRADA
