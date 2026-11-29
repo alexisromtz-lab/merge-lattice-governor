@@ -454,8 +454,11 @@ def _exportar(mapa: dict[int, dict[str, int]]) -> dict[int, list[str]]:
     return salida
 
 
-def cierre(recibo: dict) -> dict[int, list[str]]:
-    """Cifras que el recibo sostiene, cada una con el locus que la sostiene."""
+def _mapa(recibo: dict) -> dict[int, dict[str, int]]:
+    """Cifras recalculables del recibo, con la cuenta de cada locus que las produce.
+
+    Sin recortar: la unicidad se lee aquí, y el tope de ``MAX_LOCI`` es de presentación.
+    """
     mapa: dict[int, dict[str, int]] = {}
     _recorrer(recibo, mapa)
     _porcentajes(recibo, mapa)
@@ -471,7 +474,12 @@ def cierre(recibo: dict) -> dict[int, list[str]]:
                 _colecciones(valor, f"{ruta}[*]")
 
     _colecciones(recibo, "")
-    return _exportar(mapa)
+    return mapa
+
+
+def cierre(recibo: dict) -> dict[int, list[str]]:
+    """Cifras que el recibo sostiene, cada una con el locus que la sostiene."""
+    return _exportar(_mapa(recibo))
 
 
 def cargar_recibo(ruta: str) -> dict:
@@ -538,6 +546,16 @@ _TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_./-]*")
 _EXTENSION = re.compile(r"\.[A-Za-z]{1,4}$")
 _CONSTANTE = re.compile(r"[A-Z][A-Z0-9_]{2,}$")
 
+# La marca de unicidad. Sólo la forma definida —«the only blocker», «the sole file»—
+# porque es la que se midió sobre los textos publicados: «only three carry real work»
+# califica una cifra escrita en palabras y no toca el universo de los dígitos.
+_MARCA_UNICA = re.compile(r"\b(?:the|'s)\s+(?:only|sole)\s+([A-Za-z][A-Za-z0-9_-]*)", re.I)
+_PALABRA_NUMERO = frozenset(
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy "
+    "eighty ninety hundred thousand".split()
+)
+
 
 def _sintagma(crudo: str, inicio: int) -> str:
     """Tramo de la línea donde vive la cifra, cortado por puntuación fuerte."""
@@ -593,21 +611,22 @@ def atribucion(texto: str, recibo: dict) -> list[str]:
     mide, no adivina qué quiso decir el autor.
     """
     indice = token_de_prosa(recibo)
-    cifras: list[tuple[str, int, int, int, int, float]] = []
+    crudo_mapa = _mapa(recibo)
+    cifras: list[tuple[str, int, int, int, int, int, float]] = []
     for linea, _, valor, inicio, fin, crudo in _apariciones(texto):
         if _denominador(crudo, inicio) or _proporcion(crudo, fin):
             continue
         izquierda, derecha = _limites(crudo, inicio)
-        cifras.append((crudo, linea, izquierda, derecha, inicio, valor))
+        cifras.append((crudo, linea, izquierda, derecha, inicio, fin, valor))
     defectos: dict[tuple[int, float, str], str] = {}
-    for crudo, linea, izquierda, derecha, _, _ in cifras:
+    for crudo, linea in _lineas(cifras):
         for clave, valores in indice.items():
             for hallado in re.finditer(re.escape(clave), crudo, re.IGNORECASE):
                 if not _nombre_deliberado(crudo, hallado.start(), hallado.end(), clave):
                     continue
                 dentro = [
                     (abs(inicio - hallado.end()) + abs(hallado.start() - fin), valor)
-                    for otro, _, otra_izq, otra_der, inicio, valor in cifras
+                    for otro, _, otra_izq, otra_der, inicio, fin, valor in cifras
                     if otro == crudo
                     and otra_izq <= hallado.start()
                     and otra_der >= hallado.end()
@@ -623,7 +642,74 @@ def atribucion(texto: str, recibo: dict) -> list[str]:
                     f"recibo sostiene {', '.join(str(v) for v in sorted(valores))} "
                     f"y no {vecina:g}",
                 )
+        for clave, valores in indice.items():
+            defectos.update(_unicidad(crudo, linea, cifras, clave, valores, crudo_mapa))
     return sorted(defectos.values())
+
+
+def _lineas(
+    cifras: list[tuple[str, int, int, int, int, int, float]],
+) -> list[tuple[str, int]]:
+    """Cada línea una vez: la cláusula se analiza por línea, no por cifra."""
+    vistas: set[int] = set()
+    salida = []
+    for crudo, linea, *_ in cifras:
+        if id(crudo) in vistas:
+            continue
+        vistas.add(id(crudo))
+        salida.append((crudo, linea))
+    return salida
+
+
+def _unicidad(
+    crudo: str,
+    linea: int,
+    cifras: list[tuple[str, int, int, int, int, int, float]],
+    clave: str,
+    valores: set[int],
+    crudo_mapa: dict[int, dict[str, int]],
+) -> dict[tuple[int, float, str], str]:
+    """«…is the only blocker»: la cifra que la marca cuantifica debe ser suya.
+
+    El recibo ya dice cuál es el enlace bueno, y no es «la cifra tiene algún ``unico:``»:
+    ``unico:prescripcion[*].chocan=<archivo>`` afirma que **ese archivo** es el único
+    elemento del campo, y la cifra que lo acompaña cuenta cuántos registros lo tienen así.
+    Por eso la marca exige ``unico:`` **con el mismo token**: con sólo «algún ``unico:``»,
+    el intercambio 33↔9 de ``atlantis`` pasaría, que es justo el caso que se mide.
+    """
+    defectos: dict[tuple[int, float, str], str] = {}
+    for hallado in re.finditer(re.escape(clave), crudo, re.IGNORECASE):
+        if not _nombre_deliberado(crudo, hallado.start(), hallado.end(), clave):
+            continue
+        _, derecha = _limites(crudo, hallado.start())
+        marca = _MARCA_UNICA.search(crudo, hallado.end(), derecha)
+        if marca is None or marca.group(1).lower() in _PALABRA_NUMERO:
+            continue
+        antes = [
+            (fin, valor)
+            for otro, _, otra_izq, otra_der, _, fin, valor in cifras
+            if otro == crudo
+            and fin <= marca.start()
+            and otra_izq <= marca.start()
+            and otra_der >= marca.end()
+        ]
+        if not antes:
+            continue
+        valor = max(antes)[1]
+        sostiene = any(
+            clave in _tokens_de_locus(locus)
+            for locus in crudo_mapa.get(int(round(valor)), {})
+            if locus.startswith("unico:")
+        )
+        if sostiene:
+            continue
+        defectos.setdefault(
+            (linea, valor, clave),
+            f"línea {linea}: «{valor:g}» lleva «the only {marca.group(1)}» sobre "
+            f"«{clave}», y ningún locus unico: del recibo le da esa unicidad "
+            f"(«{clave}» sostiene {', '.join(str(v) for v in sorted(valores))})",
+        )
+    return defectos
 
 
 def _limites(crudo: str, inicio: int) -> tuple[int, int]:

@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —293 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —297 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -1105,7 +1105,17 @@ Sobre el byte publicado el enlace no dispara ni una vez —`gh-stack#395` con 21
 `atlantis#260` con 167 siguen en `RC 0`—, y sobre el mismo texto con dos cuentas permutadas
 entre predicados del mismo recibo devuelve `RC 6` nombrando las dos.
 
-Quedan dos límites, declarados y no silenciosos:
+**La marca de unicidad** cierra el caso que el enlace a secas dejaba pasar: el 33 y el 9 de
+`atlantis` están los dos respaldados y caen en la misma cláusula, así que intercambiarlos no
+movía ninguna cifra fuera del recibo. Cuando la prosa dice «the only blocker» o «the sole
+file», la cifra que la marca cuantifica tiene que estar sostenida por un locus `unico:` **del
+mismo token**. No basta «esa cifra tiene algún `unico:`»: `unico:prescripcion[*].chocan=<archivo>`
+afirma que *ese archivo* es el único elemento del campo, y la cifra que lo acompaña cuenta
+cuántos registros lo tienen así; con la condición floja, el intercambio pasaría teniendo cada
+cifra su respaldo por separado. La unicidad se lee del mapa **crudo**: un `unico:` recortado
+por el tope `MAX_LOCI` sigue sosteniendo, porque el recorte es presentación.
+
+Quedan tres límites, declarados y no silenciosos:
 
 1. **una cifra en palabras es invisible** —«two PRs»—, y por eso la regla es escribir en
    dígitos toda cifra que vaya a publicarse;
@@ -1113,10 +1123,15 @@ Quedan dos límites, declarados y no silenciosos:
    entre acentos graves (las constantes, en mayúsculas, se aceptan desnudas) y tiene que caer
    una cifra en esa misma cláusula. Dos consecuencias, dichas enteras: un nombre sin citar deja
    la cláusula neutra —un enlace que no se puede leer no se puede refutar—, y **cuando un mismo
-   token sostiene varias cifras** que caen en la misma cláusula, el enlace no puede separarlas.
-   El archivo de `atlantis` sostiene `{9, 33, 58}`: intercambiar el 33 y el 9 en esa frase no se
-   detecta, porque distinguirlos exige leer el «only» que los califica y eso ya es semántica, no
-   aritmética. Se declara, no se maquilla: la compuerta congela lo que puede probar.
+   token sostiene varias cifras** que caen en la misma cláusula, el enlace no puede separarlas;
+3. **la marca de unicidad tiene forma cerrada y se mide hacia atrás**: sólo se lee en su forma
+   definida (`the only`, `the sole`, `'s only`), y sólo ata la cifra cuando el token está
+   **nombrado antes** de ella en la misma cláusula. Medido, no supuesto: «that file is their
+   sole blocker» y «the only blocker is `archivo`» pasan en `RC 0`, y el sustantivo que sigue a
+   la marca se ignora si es una cifra en palabras («the only two»). Tres frases quedan fuera;
+   el borde se escribe aquí para que la próxima versión no lo herede por accidente.
+
+La compuerta congela lo que puede probar, y lo que no probó lo dice.
 
 ## Réplica: otra muestra, mismo veredicto
 
