@@ -56,6 +56,21 @@ class Repo(unittest.TestCase):
             "#!/bin/sh\nexec \"%s\" -m merge_lattice_governor \"$@\"\n" % sys.executable
         )
         shim.chmod(0o755)
+        # Un `gh` de mentira para la vía sin clon: dos respuestas, ninguna red. La cola
+        # que lee y la que la API declara se separan por entorno, para poder truncarla.
+        gh = self.bin / "gh"
+        gh.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "if 'graphql' in sys.argv[1:]:\n"
+            "    print(os.environ.get('GH_TOTAL', '3'))\n"
+            "    sys.exit(0)\n"
+            "medidos = int(os.environ.get('GH_MEDIDOS', '3'))\n"
+            "print(json.dumps([{'number': i, 'title': f'p{i}', 'headRefName': f'p{i}',\n"
+            "  'headRepositoryOwner': {'login': 'x'},\n"
+            "  'files': [{'path': f'a/{i}.txt'}]} for i in range(1, medidos + 1)]))\n"
+        )
+        gh.chmod(0o755)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -178,6 +193,25 @@ class Repo(unittest.TestCase):
         self.assertNotIn("LOTES ·", proc.stdout, "el log no repite lo que ya es un artefacto")
         self.assertIn("LOTES ·", ruta.read_text())
 
+    def test_la_cola_truncada_hace_que_el_check_salga_dos(self) -> None:
+        """La guarda COLA_TRUNCADA, alcanzable desde la acción: si no, la entrada es decorativa."""
+        proc = self.corre(INPUT_COLA="x/y", GH_MEDIDOS="3", GH_TOTAL="5")
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("COLA_TRUNCADA", proc.stderr)
+        self.assertIn("medidos=3", proc.stderr)
+        self.assertIn("total=5", proc.stderr)
+
+    def test_el_parcial_declarado_pasa_y_sella_el_recibo(self) -> None:
+        destino = pathlib.Path(self._tmp.name) / "artefactos" / "cola.json"
+        proc = self.corre(
+            INPUT_COLA="x/y", INPUT_PERMITIR_PARCIAL="true",
+            INPUT_SALIDA_JSON=str(destino), GH_MEDIDOS="3", GH_TOTAL="5",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("COLA_TRUNCADA", proc.stderr, "aceptarlo no es borrarlo")
+        datos = json.loads(destino.read_text())
+        self.assertEqual({"medidos": 3, "total": 5, "parcial": True}, datos["completitud"])
+
 
 class DeclaracionDeLaAccion(unittest.TestCase):
     """`action.yml` y el cuerpo no pueden declarar contratos distintos.
@@ -207,8 +241,8 @@ class DeclaracionDeLaAccion(unittest.TestCase):
     def test_declara_las_entradas_que_el_cuerpo_lee(self) -> None:
         self.assertEqual(
             self._claves("inputs"),
-            {"holgura-inicial", "refs", "base", "repo", "ratio", "banda", "lotes", "argumentos",
-             "salida-json"},
+            {"holgura-inicial", "refs", "cola", "permitir-parcial", "base", "repo", "ratio",
+             "banda", "lotes", "argumentos", "salida-json"},
         )
 
     def test_declara_como_salidas_exactamente_lo_que_el_paso_publica(self) -> None:

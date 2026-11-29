@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —339 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —347 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.8
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.9
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,8 +22,8 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.8/merge_lattice_governor-0.10.8-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.8/merge_lattice_governor-0.10.8-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.9/merge_lattice_governor-0.10.9-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.9/merge_lattice_governor-0.10.9-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
@@ -41,7 +41,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.8
+    rev: v0.10.9
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.9
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -95,7 +95,7 @@ lee sin descargar el artefacto:
 
 ```yaml
       - id: cola
-        uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
+        uses: alexisromtz-lab/merge-lattice-governor@v0.10.9
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
@@ -107,7 +107,7 @@ lee sin descargar el artefacto:
 Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin choque
 posible** —el ahorro de minutos es el producto—.
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.8`): es la única cita que no cambia sola. El
+Se recomienda fijar la etiqueta exacta (`@v0.10.9`): es la única cita que no cambia sola. El
 canal flotante `@v0` —y su alias heredado `@v`— existe para probar la acción sin elegir
 versión, y por eso mismo no sirve para citar un resultado: una referencia que se mueve no
 puede llevar fecha.
@@ -117,7 +117,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.8
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.9
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -199,6 +199,49 @@ el porcentaje, y aquí se declara subiendo el tope:
 
 ```console
 $ mlg queue --repo <dueño>/<repo> --limite 300 --json   # o el tope cubre la cola, o no la describe
+```
+
+### La guarda: el tope no puede callar lo que falta (29-Nov-2026)
+
+Pedir «sube el tope» era consejo, y un consejo no es una puerta. La corrida anterior a la
+0.10.9 leía 200 de 260 PRs y publicaba el reparto sin nombrar los 60 que no miró: el grafo
+inducido por lo leído **subestima** los choques, porque el PR 201 puede chocar con el lote 1 y
+el recibo no tenía dónde decirlo. La guarda lo cierra con la igualdad de poblaciones,
+`|U_leído| = |U_API|` —el total lo publica la misma API, en la misma corrida, con una consulta
+`totalCount`— y tres estados declarados:
+
+| estado | cuándo | sin `--permitir-parcial` |
+|---|---|---|
+| **completa** | `medidos == total` | `RC 0`, sin aviso |
+| **`COLA_TRUNCADA`** | `medidos < total` | `RC 2`, nombra `medidos=k, total=N` |
+| **`COLA_NO_MEDIDA`** | el total no se pudo leer | `RC 2`, con `total=NO_MEDIDO` |
+
+`COLA_NO_MEDIDA` es un estado propio a propósito: un total que no se pudo medir **no es cero**
+y no se degrada a «completa». El sello viaja dentro del recibo, en `completitud`, porque un
+reparto sin su denominador no se audita después:
+
+```console
+$ mlg queue --repo curl/curl --limite 200 --json | jq .completitud
+{ "medidos": 200, "total": 260, "parcial": true }
+$ mlg queue --repo curl/curl --limite 200          # RC 2, COLA_TRUNCADA (medidos=200, total=260)
+$ mlg queue --repo curl/curl --limite 200 --permitir-parcial   # RC 0, y el aviso se imprime igual
+```
+
+`--permitir-parcial` no borra el aviso: lo acepta. La corrida pasa, el sello queda `parcial:
+true` y quien lea el recibo ve sobre qué población se calculó. La guarda cuesta una llamada
+más por corrida de `queue` —sólo esa, no por PR— y **no** toca `--recibo`: recalcular desde un
+recibo ya publicado sigue siendo cero red, porque la población viene dentro del recibo.
+
+En la acción, la cola se audita con el input `cola` (`dueño/repo`), que corre `mlg queue` en
+vez del plan, y `permitir-parcial` (`"false"` por omisión) expone la misma decisión sin
+banderas escondidas:
+
+```yaml
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.9
+        with:
+          cola: curl/curl            # audita la cola abierta, no un plan de refs
+          argumentos: --limite 300   # el tope sigue siendo del CLI, no una entrada nueva
+          # permitir-parcial: "true" # a sabiendas, y el recibo lo dirá
 ```
 
 ### Sin clonar: `mlg queue`
@@ -1019,7 +1062,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.8
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.9
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -1572,26 +1615,26 @@ Como compuerta de otro repositorio, en tres líneas:
 ```yaml
 jobs:
   etiquetas:
-    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.8
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.9
 ```
 
-Ese `@v0.10.8` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+Ese `@v0.10.9` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
 etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias
 morían en la guarda por nombre (medido el 28-Nov-2026: dos rojos por mover un alias).
 
 El acto de moverlas está instrumentado, porque la forma que parece natural lo rompe:
-`git tag -f v0 v0.10.8` apunta al **objeto** `tag` de la versión y deja el canal como flotante
+`git tag -f v0 v0.10.9` apunta al **objeto** `tag` de la versión y deja el canal como flotante
 anotado —el censo lo reprueba y el `ci` de la etiqueta recién publicada cae: medido el
-29-Nov-2026, tres rojos al mover los alias de `v0.10.8`, con la versión ya afuera—. Se usa:
+29-Nov-2026, tres rojos al mover los alias de `v0.10.9`, con la versión ya afuera—. Se usa:
 
 ```console
-$ bash scripts/mover_alias.sh v0.10.8              # mueve en local y publica lo medido
+$ bash scripts/mover_alias.sh v0.10.9              # mueve en local y publica lo medido
 ALIAS · v0 -> 9cc700f · commit
 ALIAS · v -> 9cc700f · commit
 SIN EMPUJAR · repetir con --empujar para mover el canal remoto
-$ bash scripts/mover_alias.sh v0.10.8 --empujar    # el remoto, en un acto declarado
+$ bash scripts/mover_alias.sh v0.10.9 --empujar    # el remoto, en un acto declarado
 ```
 
 El script mide el tipo antes de escribir: exige que la versión exacta esté **anotada** y que cada

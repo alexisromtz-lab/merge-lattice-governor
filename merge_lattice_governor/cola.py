@@ -64,6 +64,10 @@ VISTA_COMPARE = "base-comun-que-publica-github"
 VISTA_GIT = "base-del-rebase"
 GARANTIA = "los choques declarados son reales; los ausentes no están probados"
 GARANTIA_COMPARE = "soportes medidos contra la base común, sin clonar"
+#: El nombre de la guarda que impide publicar un reparto de otra población.
+COLA_TRUNCADA = "COLA_TRUNCADA"
+#: Su hermana: la API no declara el tamaño, así que la completitud no se mide.
+COLA_NO_MEDIDA = "COLA_NO_MEDIDA"
 RC_OK = 0
 RC_MEDICION = 1
 RC_ENTRADA = 2
@@ -81,6 +85,60 @@ def cola(slug: str, limite: int) -> list[dict]:
         lineas = (proc.stderr or proc.stdout).strip().splitlines()
         raise RuntimeError(lineas[-1] if lineas else f"RC {proc.returncode} · gh pr list")
     return json.loads(proc.stdout)
+
+
+def total_de(slug: str) -> int:
+    """Los PRs abiertos que la API **declara**: el denominador de la lectura.
+
+    ``gh pr list --limit`` no dice cuándo cortó. ``totalCount`` sí: es una cifra
+    del mismo sujeto en la misma sesión, no una estimación de la lista.
+    """
+    dueno, _, nombre = slug.partition("/")
+    if not dueno or not nombre:
+        raise ValueError(f"«{slug}» no es dueño/repositorio")
+    consulta = (
+        "query($dueno:String!,$nombre:String!){repository(owner:$dueno,name:$nombre)"
+        "{pullRequests(states:OPEN){totalCount}}}"
+    )
+    cmd = [
+        "gh", "api", "graphql",
+        "-f", f"query={consulta}", "-f", f"dueno={dueno}", "-f", f"nombre={nombre}",
+        "--jq", ".data.repository.pullRequests.totalCount",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        lineas = (proc.stderr or proc.stdout).strip().splitlines()
+        raise RuntimeError(lineas[-1] if lineas else f"RC {proc.returncode} · gh api graphql")
+    return int(proc.stdout.strip())
+
+
+def completitud(
+    slug: str, leidos: int, permitir_parcial: bool = False
+) -> tuple[dict, bool, str]:
+    """``(sello, procede, aviso)``: la población leída contra la que la API declara.
+
+    ``|U_leído| = |U_API|`` es lo que hace del reparto una cifra **del sujeto**.
+    Como ``χ(G_leído) <= χ(G_API)`` —el PR 201 puede chocar con el lote 1—, una
+    lectura corta subestima los choques y el ahorro que se publica no es el del
+    comprador. El aviso nombra lo que falta; el silencio no es una salida.
+    """
+    try:
+        total = total_de(slug)
+    except (RuntimeError, ValueError):
+        sello = {"medidos": leidos, "total": None, "parcial": True}
+        aviso = (
+            f"{COLA_NO_MEDIDA} (medidos={leidos}, total=NO_MEDIDO): la API no declara "
+            f"el tamaño de la cola; sin denominador no se afirma que esté completa"
+        )
+        return sello, permitir_parcial, aviso
+    if leidos < total:
+        sello = {"medidos": leidos, "total": total, "parcial": True}
+        aviso = (
+            f"{COLA_TRUNCADA} (medidos={leidos}, total={total}): gh cortó la lista; "
+            f"sube --limite a {total} o pide --permitir-parcial a sabiendas"
+        )
+        return sello, permitir_parcial, aviso
+    return {"medidos": leidos, "total": total, "parcial": False}, True, ""
 
 
 def rutas_paginadas(slug: str, numero: int) -> list[str]:
@@ -328,6 +386,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--recibo", default="", help="recalcula desde un recibo.json: cero red, cero git")
     p.add_argument("--limite", type=int, default=200, help="tope de PRs a enumerar")
     p.add_argument(
+        "--permitir-parcial", action="store_true",
+        help="acepta una población truncada o no medida y sigue (por defecto se falla cerrado)",
+    )
+    p.add_argument(
         "--exacto", action="store_true",
         help=f"pide por /pulls/N/files los PRs cortados en {TOPE_FILES} rutas (una llamada por PR)",
     )
@@ -359,6 +421,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"RC {RC_MEDICION} · {args.repo} no tiene PRs abiertos: sin población no hay denominador",
                   file=sys.stderr)
             return RC_MEDICION
+        sello, procede, aviso = completitud(args.repo, len(prs), args.permitir_parcial)
+        if aviso:
+            print(aviso, file=sys.stderr)
+        if not procede:
+            return RC_ENTRADA
         if args.compare:
             base = rama_por_defecto(args.repo)
             soportes, sin_medir = soportes_compare(args.repo, base, prs, args.jobs)
@@ -368,6 +435,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             r = plan(args.repo, *soportes_de(prs, args.repo, args.exacto), vista=VISTA_API)
+        # La población sale con el recibo: un reparto sin su denominador no se audita.
+        r["completitud"] = sello
     else:
         print("RC 2 · falta --repo owner/nombre (o --recibo <ruta>)", file=sys.stderr)
         return RC_ENTRADA

@@ -19,7 +19,9 @@ Lo que este banco fija:
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import json
 import sys
 import tempfile
@@ -249,6 +251,85 @@ class Circuito(unittest.TestCase):
         ruta.write_text(json.dumps(origen), encoding="utf-8")
         self.assertEqual(("master", "fccb17eb"),
                          (C.desde_recibo(ruta)["base"], C.desde_recibo(ruta)["base_sha"]))
+
+
+class Completitud(unittest.TestCase):
+    """La guarda: un reparto sobre la cola cortada es de otra población.
+
+    ``χ(G_leído) <= χ(G_API)``: el PR que ``--limite`` deja fuera puede chocar
+    con el lote 1, así que el ahorro publicado no es el del comprador. Estas
+    pruebas sustituyen las dos llamadas de red por funciones, y no tocan la API.
+    """
+
+    def _correr(self, total, *extra, limite: int = 200, cuantos: int = 200):
+        prs = [
+            {
+                "number": i,
+                "title": f"p{i}",
+                "headRefName": f"p{i}",
+                "headRepositoryOwner": {"login": "x"},
+                "files": [{"path": f"a/{i}.txt"}],
+            }
+            for i in range(1, cuantos + 1)
+        ]
+        original_cola, original_total = C.cola, C.total_de
+
+        def falso_total(slug: str) -> int:
+            if isinstance(total, Exception):
+                raise total
+            return total
+
+        C.cola = lambda slug, tope: prs[:tope]
+        C.total_de = falso_total
+        salida, error = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(salida), contextlib.redirect_stderr(error):
+                rc = C.main(["--repo", "x/y", "--limite", str(limite), *extra])
+        finally:
+            C.cola, C.total_de = original_cola, original_total
+        return rc, salida.getvalue(), error.getvalue()
+
+    def test_la_cola_truncada_es_rc_dos_y_nombra_lo_que_falta(self) -> None:
+        rc, _, error = self._correr(260)
+        self.assertEqual(C.RC_ENTRADA, rc)
+        self.assertIn("COLA_TRUNCADA", error)
+        self.assertIn("medidos=200", error)
+        self.assertIn("total=260", error)
+
+    def test_el_parcial_declarado_sigue_pero_no_calla_el_aviso(self) -> None:
+        rc, salida, error = self._correr(260, "--permitir-parcial")
+        self.assertEqual(C.RC_OK, rc, error)
+        self.assertIn("COLA_TRUNCADA", error, "aceptar el parcial no es borrar el aviso")
+        self.assertIn("200 PRs abiertos", salida)
+
+    def test_el_sello_de_la_poblacion_viaja_en_el_recibo(self) -> None:
+        rc, salida, _ = self._correr(260, "--permitir-parcial", "--json")
+        self.assertEqual(C.RC_OK, rc)
+        self.assertEqual(
+            {"medidos": 200, "total": 260, "parcial": True},
+            json.loads(salida)["completitud"],
+        )
+
+    def test_la_cola_completa_no_gasta_aviso(self) -> None:
+        rc, salida, error = self._correr(200, "--json")
+        self.assertEqual(C.RC_OK, rc)
+        self.assertEqual("", error)
+        self.assertEqual(
+            {"medidos": 200, "total": 200, "parcial": False},
+            json.loads(salida)["completitud"],
+        )
+
+    def test_el_total_no_medido_no_se_lee_como_cero(self) -> None:
+        """Sin denominador tampoco se afirma: ``NO_MEDIDO`` falla cerrado."""
+        rc, _, error = self._correr(RuntimeError("gh api graphql: sin red"))
+        self.assertEqual(C.RC_ENTRADA, rc)
+        self.assertIn("COLA_NO_MEDIDA", error)
+        self.assertIn("total=NO_MEDIDO", error)
+
+    def test_el_parcial_declarado_cubre_tambien_el_no_medido(self) -> None:
+        rc, _, error = self._correr(RuntimeError("gh api graphql: sin red"), "--permitir-parcial")
+        self.assertEqual(C.RC_OK, rc)
+        self.assertIn("COLA_NO_MEDIDA", error)
 
 
 if __name__ == "__main__":

@@ -12,8 +12,17 @@ inputs:
     required: false
     default: ""
   refs:
-    description: Ramas a ordenar, separadas por espacio o coma (p. ej. "origin/pr-401 origin/pr-402")
-    required: true
+    description: Ramas a ordenar, separadas por espacio o coma (p. ej. "origin/pr-401 origin/pr-402"). No se usa con `cola`
+    required: false
+    default: ""
+  cola:
+    description: Audita la cola de PRs abiertos de `dueño/repo` por la vía sin clon (`mlg queue`) y falla cerrado si `--limite` la truncó
+    required: false
+    default: ""
+  permitir-parcial:
+    description: Con `cola`, acepta una población truncada o no medida en vez de salir RC 2 (el aviso se publica igual)
+    required: false
+    default: "false"
   base:
     description: Ref del tronco contra el que se mide la deriva y el techo
     required: false
@@ -75,7 +84,10 @@ runs:
       env:
         INPUT_HOLGURA: ${{ inputs.holgura-inicial }}
         INPUT_REFS: ${{ inputs.refs }}
+        INPUT_COLA: ${{ inputs.cola }}
+        INPUT_PERMITIR_PARCIAL: ${{ inputs.permitir-parcial }}
         INPUT_BASE: ${{ inputs.base }}
+        GH_TOKEN: ${{ github.token }}
         INPUT_REPO: ${{ inputs.repo }}
         INPUT_RATIO: ${{ inputs.ratio }}
         INPUT_BANDA: ${{ inputs.banda }}
