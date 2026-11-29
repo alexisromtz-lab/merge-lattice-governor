@@ -9,11 +9,11 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —324 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —329 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
-$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.6
+$ pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.7
 $ merge-lattice-governor --base origin/main --holgura-inicial -1020.35 \
     --ref rama-pago --ref pr-402 --ref pr-401 --ref pr-403
 ```
@@ -22,13 +22,13 @@ Sin PyPI todavía, pero **sin clonar**: el wheel viaja como artefacto inmutable 
 así que un CI lo instala en una línea y sin compilar.
 
 ```console
-$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.6/merge_lattice_governor-0.10.6-py3-none-any.whl merge-lattice-governor --version
-$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.6/merge_lattice_governor-0.10.6-py3-none-any.whl
+$ uvx --from https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.7/merge_lattice_governor-0.10.7-py3-none-any.whl merge-lattice-governor --version
+$ pip install https://github.com/alexisromtz-lab/merge-lattice-governor/releases/download/v0.10.7/merge_lattice_governor-0.10.7-py3-none-any.whl
 ```
 
 `uvx` exige el nombre PEP 427 completo (`nombre-versión-py3-none-any.whl`): un nombre
 abreviado se rechaza antes de instalar. Comprobado el 28-Nov-2026: ese wheel instalado en un
-entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.6` y su
+entorno vacío, sin el repositorio a la vista, responde `merge-lattice-governor 0.10.7` y su
 `--self-test` pasa. El wheel lo construye y lo adjunta el flujo
 `publicar` en cada etiqueta `v*`, después de comprobar que la etiqueta y el manifiesto son el
 mismo objeto, y sella las notas del release con `sha256` del artefacto y el comando exacto de
@@ -40,7 +40,7 @@ citan lo mismo—; la subida a PyPI es el único paso que espera un registro fue
 ```yaml
 repos:
   - repo: https://github.com/alexisromtz-lab/merge-lattice-governor
-    rev: v0.10.6
+    rev: v0.10.7
     hooks:
       - id: merge-lattice-governor
         args: ["--base", "origin/main", "--holgura-inicial", "46.62",
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # el predicado exacto necesita el historial
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
         with:
           holgura-inicial: "46.62"          # obligatoria: la ley de masa es tuya
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
@@ -80,14 +80,14 @@ Con `lotes: "true"` la acción no pide cubeta y publica las **corridas de CI sin
 posible** —el ahorro de minutos es el producto—:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
         with:
           lotes: "true"
           refs: "origin/pr-402 origin/pr-401 origin/pr-403 origin/pr-405"
           salida-json: artefactos/lotes.json
 ```
 
-Se recomienda fijar la etiqueta exacta (`@v0.10.6`). Este repositorio **no** mantiene una
+Se recomienda fijar la etiqueta exacta (`@v0.10.7`). Este repositorio **no** mantiene una
 etiqueta móvil `@v0`: una referencia mutable que promete lo que dice una versión fija es la
 misma clase de defecto que un plan sin su marco —no se puede citar lo que cambia solo—.
 
@@ -96,7 +96,7 @@ rama** (`AL_DIA` · `REBASAR_LIBRE` · `REBASAR_CON_MERGE_INTERNO` · `REBASAR_C
 consulta antes de decidir si el plan es siquiera el problema:
 
 ```yaml
-      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.6
+      - uses: alexisromtz-lab/merge-lattice-governor@v0.10.7
         with:
           refs: "origin/pr-402 origin/pr-401 origin/pr-403"
           argumentos: "--prescribir"
@@ -212,6 +212,63 @@ $ python scripts/gate_salida_externa.py --archivo resumen.txt \
 El resumen que imprime **nace publicable**: no usa el vocabulario interno y cada cifra suya
 existe en el JSON que lo acompaña. Sin `--recibo` la compuerta responde RC 2 `NO_MEDIDO`
 —13 cifras sin respaldo—, que es el veredicto correcto y no un fallo de la cadena.
+
+La cuarta vez que este corpus cobra el mismo defecto fue aquí: con dos lotes el resumen
+enumeraba cada uno (`lote 3:`) y el verde se sostenía, pero con 30 los ordinales `23`, `24`,
+`27`, `29` no existen en el recibo y la compuerta los nombraba `FUERA_PROCEDENCIA`. La
+viñeta sin número es el arreglo, y `test_el_resumen_de_una_cola_larga_tambien_es_publicable`
+lo mide con 30 lotes —no con dos— porque el tamaño es justo la variable que escondía el rojo.
+
+### La fibra: la cola no es absoluta, es una sección
+
+Un conflicto de cola no es propiedad del repositorio: es propiedad del par
+`(cola, commit cabeza de la rama base)`. Entre dos corridas entra un merge a la rama
+destino y **las aristas de choque se recomponen** aunque la cola sea la misma. Sin
+`base_sha`, dos recibos con números distintos no son comparables y ninguno es peritaje.
+
+Por eso cada recibo publica la fibra sobre la que se midió:
+
+```console
+$ mlg queue --repo <dueño>/<repo> --compare --json | jq '{vista, base, base_sha}'
+{
+  "vista": "base-comun-que-publica-github",
+  "base": "master",
+  "base_sha": "fccb17ebfabc46addc652c458993b54c3bf64a75"
+}
+```
+
+`base_sha` sale de `git/ref/heads/<base>`, sin clonar. Si la llamada falla, el campo dice
+`NO_MEDIDO` —nunca `null`, nunca un sha inventado— y `--recibo` lo propaga al recalcular,
+de modo que recalcular un recibo no le cambia la fibra.
+
+### La réplica: otro sujeto, `default_branch` que no es `main`
+
+La isometría `--compare` ↔ clon medida en `cli/cli` podía ser un accidente de ese
+repositorio. Se replicó el 29-Nov-2026 sobre **`curl/curl`** —61 PRs abiertos, base
+`master`, no `main`— y los tres invariantes se sostuvieron:
+
+| | `--compare` | historia (`recibo_cola.py`) |
+|---|---|---|
+| conjuntos de rutas idénticos al clon | **61 / 61** | — |
+| parejas en conflicto / libres | 552 / 1 278 | 552 / 1 278 |
+| lotes / cota inferior | 30 / 30 | 30 / 30 |
+| coste | 78 s | 548 s (**0,142**) |
+
+Cero PRs en `sin_medir` —el de 314 rutas de `cli/cli` era el tope del endpoint, no el
+tamaño de la cola— y el ratio baja de 0,25 a **0,142**: la ventaja crecía con la cola, no
+se diluía. La paridad se midió conjunto por conjunto con `git diff --name-status -M
+--diff-filter=ACDMR origin/master...mlg/pr-N` sobre un clon parcial: el recibo del clon
+**no publica `soportes`** —sus `ramas` son sólo nombres—, así que compararlo contra
+`--compare` exige leer el diff aparte.
+
+### Los hilos de `--compare`: 78 s → 24 s, mismos soportes
+
+Las 61 llamadas a `/compare` son independientes y de sólo lectura, así que van en hilos
+(`--jobs`, por defecto **8**): **78 s → 24 s** (3,25×) sobre los 61 PRs, con los 61
+conjuntos de rutas **idénticos** a la corrida en serie. El resultado se recoge con
+`pool.map`, que preserva el orden de entrada: el recibo paralelo es el mismo recibo.
+Lo que no se abarata es la llamada por PR —el techo es la API, no el cálculo—, igual que
+en la matriz por parejas.
 
 ## El problema
 
@@ -705,6 +762,12 @@ filtrado sale RC 2 nombrando la causa; `git fetch --refetch` repuebla casi todo 
 el remedio—, nunca un verde silencioso. La 0.3.1 cambia el mensaje: antes culpaba a la
 versión de git.
 
+Réplica medida el 29-Nov-2026 sobre `curl/curl` (61 PRs): `--filter=blob:none` vuelve a
+morir con `unable to read blob object` (RC 128) y el clon completo resuelve. Lo que sí
+sirve el clon parcial es **leer soportes** con `git diff --name-status -M`, porque git
+carga cada blob bajo demanda: por eso la paridad conjunto por conjunto de la sección
+anterior se midió en 18 s y no en los 548 s del clon entero.
+
 ## Uso
 
 ```
@@ -888,7 +951,7 @@ una matriz medida.
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.6
+- run: pip install git+https://github.com/alexisromtz-lab/merge-lattice-governor@v0.10.7
 - run: merge-lattice-governor --base origin/main --holgura-inicial 0
          --ref origin/pr-401 --ref origin/pr-402 --ref origin/pr-403
 ```
@@ -1441,10 +1504,10 @@ Como compuerta de otro repositorio, en tres líneas:
 ```yaml
 jobs:
   etiquetas:
-    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.6
+    uses: alexisromtz-lab/merge-lattice-governor/.github/workflows/verificar-etiquetas.yml@v0.10.7
 ```
 
-Ese `@v0.10.6` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
+Ese `@v0.10.7` es el pin inmutable. El canal flotante es `@v0` —y su alias heredado `@v`—: dos
 etiquetas **ligeras** que apuntan al commit de la última versión publicada, sin fecha propia,
 porque una referencia que se mueve no puede llevar fecha. Moverlas no publica nada: `publicar.yml`
 sólo dispara con una versión exacta (`tags: ["v[0-9]+.[0-9]+.[0-9]+"]`), y con `v*` los alias

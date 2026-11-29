@@ -21,12 +21,20 @@ Las dos causas de la diferencia se nombran, y sólo una se arregla aquí:
   en ``sin_medir`` y corre solo.
 - **Base que publica GitHub ≠ base del rebase.** GitHub difunde el PR contra la
   punta de su base registrada, que puede ser más nueva que el punto de fork: las
-  rutas que el tronco ya aplicó desaparecen del conjunto. No se arregla sin
-  historia — y por eso el pre-filtro no certifica.
+  rutas que el tronco ya aplicó desaparecen del conjunto. Se arregla con
+  ``--compare``, que difunde desde la base común; la vista por defecto no
+  certifica.
 
-Un rename aporta las **dos** rutas en las dos vías (``previousFilename`` y
-``previous_filename``), así que el soporte queda como superconjunto: la misma
-dirección conservadora que ``--no-renames`` en la vía de git.
+Un rename aporta las **dos** rutas en las tres vías (``previousFilename``,
+``previous_filename`` y las dos del diff), así que el soporte queda como
+superconjunto: la misma dirección conservadora que ``--no-renames`` en la vía de
+git.
+
+**La cola no es absoluta: es una sección sobre la fibra de la base.** El grafo de
+choques depende del commit de la rama base en el instante de captura, así que un
+merge al tronco entre dos corridas recompone las aristas sin que nadie haya
+tocado un PR. Por eso ``--compare`` sella ``base_sha`` en el recibo: dos capturas
+sólo son comparables si comparten fibra, y el recibo lo dice en vez de suponerlo.
 """
 
 from __future__ import annotations
@@ -36,6 +44,7 @@ import itertools
 import json
 import subprocess
 import sys
+from concurrent import futures
 from pathlib import Path
 
 from . import lotes as L
@@ -48,6 +57,8 @@ TOPE_FILES = 100
 TOPE_PAGINADO = 3000
 #: Tope de `files` en `/compare/{base}...{cabeza}`; por encima, no se afirma nada.
 TOPE_COMPARE = 300
+#: Hilos por defecto de la vía `--compare`; el gobernador usa la misma cota.
+HILOS_COMPARE = 8
 VISTA_API = "base-que-publica-github"
 VISTA_COMPARE = "base-comun-que-publica-github"
 VISTA_GIT = "base-del-rebase"
@@ -155,19 +166,45 @@ def rutas_compare(slug: str, base: str, pr: dict) -> list[str]:
     return [linea for linea in proc.stdout.splitlines() if linea.strip()]
 
 
+def sha_de_base(slug: str, base: str) -> str:
+    """El commit de la base en el instante de captura: la fibra del retículo.
+
+    Sin este ancla dos recibos del mismo repositorio y la misma vista no son
+    comparables, porque un merge al tronco recompone las aristas de choque sin
+    que nadie haya tocado un PR. Si la llamada falla se publica ``NO_MEDIDO``:
+    un ancla ausente no se rellena con la fecha ni con un sha adivinado.
+    """
+    proc = subprocess.run(
+        ["gh", "api", f"repos/{slug}/git/ref/heads/{base}", "--jq", ".object.sha"],
+        capture_output=True, text=True,
+    )
+    sha = proc.stdout.strip()
+    return sha if proc.returncode == 0 and sha else "NO_MEDIDO"
+
+
+def _rutas_o_nada(slug: str, base: str, pr: dict) -> list[str] | None:
+    """Las rutas del PR, o ``None`` si el endpoint no las publica."""
+    try:
+        return rutas_compare(slug, base, pr)
+    except RuntimeError:
+        return None
+
+
 def soportes_compare(
-    slug: str, base: str, prs: list[dict]
+    slug: str, base: str, prs: list[dict], jobs: int = 0
 ) -> tuple[dict[str, tuple[str, ...]], list[str]]:
-    """``(soportes, sin_medir)`` con una llamada a ``/compare`` por PR."""
+    """``(soportes, sin_medir)`` con una llamada a ``/compare`` por PR.
+
+    Los hilos sólo cambian el tiempo de pared: ``map`` devuelve en el orden de
+    ``prs``, así que el recibo es idéntico bit a bit con cualquier ``jobs``.
+    """
+    trabajadores = jobs or min(HILOS_COMPARE, max(1, len(prs)))
+    with futures.ThreadPoolExecutor(max_workers=trabajadores) as pool:
+        crudas = list(pool.map(lambda pr: _rutas_o_nada(slug, base, pr), prs))
     soportes: dict[str, tuple[str, ...]] = {}
     sin_medir: list[str] = []
-    for pr in prs:
+    for pr, rutas in zip(prs, crudas):
         ref = f"pr-{pr['number']}"
-        try:
-            rutas = rutas_compare(slug, base, pr)
-        except RuntimeError:
-            sin_medir.append(ref)
-            continue
         if not rutas or len(rutas) >= TOPE_COMPARE:
             sin_medir.append(ref)
             continue
@@ -180,8 +217,15 @@ def plan(
     soportes: dict[str, tuple[str, ...]],
     sin_medir: list[str] | None = None,
     vista: str = VISTA_GIT,
+    base: str = "",
+    base_sha: str = "",
 ) -> dict:
-    """El recibo: pares, lotes y cota, sobre las funciones puras de :mod:`lotes`."""
+    """El recibo: pares, lotes y cota, sobre las funciones puras de :mod:`lotes`.
+
+    ``base`` y ``base_sha`` son la fibra de la medición. Se publican siempre, con
+    ``NO_MEDIDO`` cuando la vía no los conoce: una llave ausente obliga al lector
+    a adivinar si el campo no aplica o si no se midió.
+    """
     sin_medir = list(sin_medir or [])
     refs = sorted(soportes)
     grafo = L.choques(soportes)
@@ -199,6 +243,8 @@ def plan(
             VISTA_API: GARANTIA,
             VISTA_COMPARE: GARANTIA_COMPARE,
         }.get(vista, "soportes medidos contra el punto de fork"),
+        "base": base or "NO_MEDIDO",
+        "base_sha": base_sha or "NO_MEDIDO",
         "prs_abiertos": len(refs) + len(sin_medir),
         "prs_medidos": len(refs),
         "sin_medir": sin_medir,
@@ -249,8 +295,8 @@ def resumen(r: dict) -> str:
             f"Sin medir, cada uno corre solo: {', '.join(r['sin_medir'])} "
             f"(la API no declara completo su conjunto de rutas)"
         )
-    for i, grupo in enumerate(r["lotes"], 1):
-        lineas.append(f"  lote {i}: {', '.join(grupo)}")
+    for grupo in r["lotes"]:
+        lineas.append(f"  · {', '.join(grupo)}")
     return "\n".join(lineas)
 
 
@@ -262,7 +308,15 @@ def desde_recibo(ruta: Path) -> dict:
         raise ValueError("el recibo no publica `soportes`: sin población no hay denominador")
     sujeto = crudo.get("sujeto") or crudo.get("repo")
     slug = sujeto if sujeto not in (None, "", ".") else ruta.parent.name
-    return plan(slug, {k: tuple(v) for k, v in soportes.items()})
+    # El ancla de la fibra viaja con el recibo: recalcular sin ella sería
+    # publicar otra medición bajo el mismo nombre.
+    return plan(
+        slug,
+        {k: tuple(v) for k, v in soportes.items()},
+        vista=crudo.get("vista") or VISTA_GIT,
+        base=crudo.get("base") or "",
+        base_sha=crudo.get("base_sha") or "",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -281,6 +335,10 @@ def main(argv: list[str] | None = None) -> int:
         "--compare", action="store_true",
         help="mide cada PR contra la base común con /compare/{base}...{cabeza}: "
              "una llamada por PR y la misma base que la historia",
+    )
+    p.add_argument(
+        "--jobs", type=int, default=0,
+        help=f"hilos de la vía --compare (0 = auto, acotado a {HILOS_COMPARE}; 1 = serie)",
     )
     p.add_argument("--json", action="store_true", help="sólo el recibo, compacto")
     args = p.parse_args(argv)
@@ -303,7 +361,11 @@ def main(argv: list[str] | None = None) -> int:
             return RC_MEDICION
         if args.compare:
             base = rama_por_defecto(args.repo)
-            r = plan(args.repo, *soportes_compare(args.repo, base, prs), vista=VISTA_COMPARE)
+            soportes, sin_medir = soportes_compare(args.repo, base, prs, args.jobs)
+            r = plan(
+                args.repo, soportes, sin_medir,
+                vista=VISTA_COMPARE, base=base, base_sha=sha_de_base(args.repo, base),
+            )
         else:
             r = plan(args.repo, *soportes_de(prs, args.repo, args.exacto), vista=VISTA_API)
     else:
