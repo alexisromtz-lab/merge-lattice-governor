@@ -166,6 +166,41 @@ soporte de archivo, la misma cola cabe en 16 — el número que costó, no un m�
 Lo que esto **no** dice: si tus PRs compilan. Dice qué parejas no conmutan y en cuántos lotes
 cabe tu cola.
 
+### Tres colas más, y el tope que hay que subir (29-Nov-2026)
+
+La misma pregunta por la vía sin clon que abre la sección siguiente, sobre tres colas de tamaño
+muy distinto —la tercera con más de un centenar de PRs abiertos, que ninguna de las anteriores
+tenía—. Modo declarado: `mlg queue --repo <dueño>/<repo> --limite 300 --json`, vista `files`,
+Python 3.12, una corrida por sujeto:
+
+| sujeto | PRs abiertos | parejas | conmutan | chocan | lotes de CI | reloj |
+|---|---|---|---|---|---|---|
+| `pallets/flask` | 3 | 3 | 3 | 0 | 1 | 1,0 s |
+| `fastapi/fastapi` | 47 | 1 081 | 938 | 143 | 12 | 2,6 s |
+| `pytest-dev/pytest` | 260 | 33 670 | 24 888 | 8 782 | 105 | 13,2 s |
+
+En `pytest-dev/pytest`, **8 782 de las 33 670 parejas de PRs abiertos no conmutan**: un merge
+queue que los serialice paga 260 corridas de CI donde 105 bastan (59,6 %). En
+`fastapi/fastapi` el reparto es 47 → 12 (74,5 %) y en `pallets/flask`, con tres PRs, no hay
+reparto que hacer —una cola de tres también es una cola, y el instrumento no inventa
+paralelismo donde no lo hay.
+
+Las tres corridas se repitieron con el intérprete del sistema (3.9.6) y con 3.12: **las nueve
+cifras del reparto salieron idénticas** y el reloj se movió (`fastapi` 5,3 s → 2,6 s, casi todo
+en la primera llamada de la API). El reparto es del objeto; el reloj, del intérprete, de la red
+y de la carga de la máquina, y por eso viaja al lado de la cifra y no dentro.
+
+**El tope hay que subirlo, y se mide.** `--limite` vale **200** por defecto, y `gh` pagina sin
+quejarse: la primera corrida sobre `pytest-dev/pytest` publicó **200** PRs, **19 900** parejas
+y un plan de **86** lotes —todo autoconsistente— sobre una cola que la API declara de **260**.
+La cifra no era falsa: era de otra población, y el recibo no la distinguía de la buena. Con el
+tope subido, la misma cola son **260** PRs y **105** lotes. La población se declara antes que
+el porcentaje, y aquí se declara subiendo el tope:
+
+```console
+$ mlg queue --repo <dueño>/<repo> --limite 300 --json   # o el tope cubre la cola, o no la describe
+```
+
 ### Sin clonar: `mlg queue`
 
 El mismo reparto, sin disco y sin `git`: los soportes salen de `files`, que la API ya publica
