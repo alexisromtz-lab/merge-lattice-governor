@@ -102,6 +102,14 @@ RC_PROCEDENCIA = 5
 RC_ATRIBUCION = 6
 RC_ARGUMENTOS = 20
 
+# El perfil es todo lo que cambia entre un comentario de GitHub y un informe cualquiera:
+# cómo se reconoce un identificador y qué se le exige a la apertura. El núcleo —el mapa
+# cifra -> locus, el sintagma, la unicidad— no depende de él, y por eso se puede cambiar
+# de perfil sin tocar una regla de medición.
+PERFIL_GITHUB = "github"
+PERFIL_INFORME = "informe"
+PERFILES = (PERFIL_GITHUB, PERFIL_INFORME)
+
 
 def _palabras(texto: str) -> int:
     return len(texto.split())
@@ -150,8 +158,27 @@ def formato(texto: str) -> list[str]:
     return defectos
 
 
-def sujeto(texto: str) -> list[str]:
-    """La primera capa tiene que hablar de su repositorio, no de este."""
+def _nombres_del_recibo(recibo: dict) -> set[str]:
+    """Palabras con las que el recibo nombra su sujeto: claves raíz y valores de texto."""
+    nombres: set[str] = set()
+    for clave, valor in recibo.items():
+        for bruto in (clave, valor if isinstance(valor, str) else ""):
+            nombres.update(
+                t for t in re.split(r"[^0-9a-z]+", str(bruto).lower()) if len(t) > 3
+            )
+    return nombres
+
+
+def sujeto(
+    texto: str, recibo: dict | None = None, perfil: str = PERFIL_GITHUB
+) -> list[str]:
+    """La primera capa tiene que hablar de su repositorio, no de este.
+
+    En ``github`` el sujeto se nombra entre acentos graves, que es la sintaxis del hilo.
+    Un informe no tiene esa sintaxis: su sujeto es el que el recibo describe, así que se
+    mide contra las palabras de sus claves raíz. Sin recibo no hay sujeto que exigir, y
+    esa ausencia ya la cobra ``FUERA_PROCEDENCIA`` cuando el borrador trae cifras.
+    """
     parrafos = [p.strip() for p in re.split(r"\n\s*\n", texto.strip()) if p.strip()]
     if not parrafos:
         return ["texto vacío"]
@@ -160,7 +187,14 @@ def sujeto(texto: str) -> list[str]:
     defectos: list[str] = []
     if not re.search(r"\d", apertura):
         defectos.append("las dos primeras líneas no traen ninguna cifra del destinatario")
-    if not re.search(r"`[^`]+`", apertura):
+    if perfil == PERFIL_INFORME:
+        nombres = _nombres_del_recibo(recibo or {})
+        if nombres and not any(
+            re.search(rf"(?<![0-9a-z]){re.escape(nombre)}", apertura.lower())
+            for nombre in nombres
+        ):
+            defectos.append("las dos primeras líneas no nombran el sujeto que el recibo describe")
+    elif not re.search(r"`[^`]+`", apertura):
         defectos.append("las dos primeras líneas no nombran nada entrecomillado del destinatario")
     if vocabulario(parrafos[0]):
         defectos.append("la primera capa usa vocabulario interno")
@@ -235,12 +269,23 @@ IDENTIFICADOR = re.compile(
     rf"|(?<![\w.#/-])(?P<cifra>{_NUMERO}){_FIN_CIFRA}"
 )
 
+# Un periodo (``2026-Q3``) es el identificador del informe, no una cifra suya: el año no
+# lo sostiene el recibo y pedirlo sería un falso rojo. Se consume entero, como la fecha.
+_PERIODO = r"\d{4}-Q[1-4]|Q[1-4][/-]\d{4}|[Ff][Yy]\d{4}"
+IDENTIFICADOR_INFORME = re.compile(_PERIODO + "|" + IDENTIFICADOR.pattern)
+
+
+def _identificador(perfil: str) -> re.Pattern[str]:
+    return IDENTIFICADOR_INFORME if perfil == PERFIL_INFORME else IDENTIFICADOR
+
 
 def _valor(token: str) -> float:
     return float(token.replace(",", ""))
 
 
-def _apariciones(texto: str) -> list[tuple[int, str, float, int, int, str]]:
+def _apariciones(
+    texto: str, perfil: str = PERFIL_GITHUB
+) -> list[tuple[int, str, float, int, int, str]]:
     """Cifras con su sitio: ``(línea, token, valor, inicio, fin, línea_cruda)``.
 
     El sitio es lo que permite leer el **sintagma**: dos cifras de la misma línea pueden
@@ -248,8 +293,9 @@ def _apariciones(texto: str) -> list[tuple[int, str, float, int, int, str]]:
     es exactamente el error que un conjunto de números no puede ver.
     """
     hallados: list[tuple[int, str, float, int, int, str]] = []
+    patron = _identificador(perfil)
     for numero, linea in enumerate(texto.splitlines(), start=1):
-        for coincidencia in IDENTIFICADOR.finditer(linea):
+        for coincidencia in patron.finditer(linea):
             izquierda = coincidencia.group("izq")
             if izquierda is not None:
                 derecha = coincidencia.group("der")
@@ -273,14 +319,16 @@ def _apariciones(texto: str) -> list[tuple[int, str, float, int, int, str]]:
     return hallados
 
 
-def literales(texto: str) -> list[tuple[int, str, float]]:
+def literales(texto: str, perfil: str = PERFIL_GITHUB) -> list[tuple[int, str, float]]:
     """Cifras del borrador como ``(línea, token, valor)``. Una fecha no es una cifra.
 
     Un rango ``95-100`` aporta **los dos extremos**: validar sólo el primero deja pasar el
     techo inventado, que es la mitad falsa de un rango. El separador de rango es el guion
     ASCII; la raya de puntuación (—) no lo es, porque en un párrafo separa frases.
     """
-    return [(numero, token, valor) for numero, token, valor, _, _, _ in _apariciones(texto)]
+    return [
+        (numero, token, valor) for numero, token, valor, _, _, _ in _apariciones(texto, perfil)
+    ]
 
 
 _CLAVE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -491,11 +539,11 @@ def _loci(respaldadas: dict[int, list[str]], valor: float) -> list[str]:
     return respaldadas.get(int(valor)) or respaldadas.get(int(round(valor))) or []
 
 
-def procedencia(texto: str, recibo: dict) -> list[str]:
+def procedencia(texto: str, recibo: dict, perfil: str = PERFIL_GITHUB) -> list[str]:
     """Defectos por cifra que el recibo no sostiene. Vacío si todas salen de él."""
     respaldadas = cierre(recibo)
     defectos = []
-    for linea, token, valor in literales(texto):
+    for linea, token, valor in literales(texto, perfil):
         if _loci(respaldadas, valor):
             continue
         defectos.append(
@@ -505,7 +553,9 @@ def procedencia(texto: str, recibo: dict) -> list[str]:
     return defectos
 
 
-def mapa_procedencia(texto: str, recibo: dict) -> list[dict[str, object]]:
+def mapa_procedencia(
+    texto: str, recibo: dict, perfil: str = PERFIL_GITHUB
+) -> list[dict[str, object]]:
     """Manifiesto cifra por cifra: qué ruta del recibo sostiene cada literal del borrador.
 
     Es lo que se entrega cuando alguien pregunta «¿de dónde salió ese número?»: una fila
@@ -514,7 +564,7 @@ def mapa_procedencia(texto: str, recibo: dict) -> list[dict[str, object]]:
     """
     respaldadas = cierre(recibo)
     filas = []
-    for linea, token, valor, inicio, _, crudo in _apariciones(texto):
+    for linea, token, valor, inicio, _, crudo in _apariciones(texto, perfil):
         filas.append({
             "linea": linea,
             "token": token,
@@ -603,17 +653,34 @@ def _proporcion(crudo: str, fin: int) -> bool:
     return re.match(r"\s*(?:%|percent)", crudo[fin:], re.IGNORECASE) is not None
 
 
-def atribucion(texto: str, recibo: dict) -> list[str]:
+# Un enumerador de ítems dentro de la cláusula. No es puntuación decorativa: es la marca
+# de que lo que sigue a la cifra ya es otra fila del recibo.
+_SEPARADOR_ITEM = re.compile(r"[,;]|\b(?:y|e|and|o|u|or)\b", re.IGNORECASE)
+
+
+def _mismo_item(crudo: str, desde: int, hasta: int) -> bool:
+    """El tramo entre cifra y token no enumera otro ítem de la misma cláusula."""
+    return _SEPARADOR_ITEM.search(crudo, desde, hasta) is None
+
+
+def atribucion(texto: str, recibo: dict, perfil: str = PERFIL_GITHUB) -> list[str]:
     """Defectos por cifra pegada al sintagma de otra fila del recibo.
 
     Sólo condena un enlace **medido**: el token aparece en la misma cláusula y hay una
     cifra candidata a la que pegarse. Sin token, la cláusula es neutra y pasa: la compuerta
     mide, no adivina qué quiso decir el autor.
+
+    Dos cifras de una misma cláusula no son un conjunto: el **orden** y la **coma** dicen a
+    quién pertenece cada una. «12 unidades en CEDIS_NORTE, 9 en CEDIS_SUR» tiene el 9 a dos
+    caracteres de la etiqueta anterior, así que una regla de cercanía lo pega a la etiqueta
+    equivocada y bloquea una frase correcta. Por eso el tramo entre cifra y token no puede
+    enumerar otro ítem —coma, punto y coma, «y»/«e»/«and»/«o»/«or»—, y entre los candidatos
+    que sobreviven gana el más cercano, desempatando a la izquierda, que es como se escribe.
     """
     indice = token_de_prosa(recibo)
     crudo_mapa = _mapa(recibo)
     cifras: list[tuple[str, int, int, int, int, int, float]] = []
-    for linea, _, valor, inicio, fin, crudo in _apariciones(texto):
+    for linea, _, valor, inicio, fin, crudo in _apariciones(texto, perfil):
         if _denominador(crudo, inicio) or _proporcion(crudo, fin):
             continue
         izquierda, derecha = _limites(crudo, inicio)
@@ -625,15 +692,25 @@ def atribucion(texto: str, recibo: dict) -> list[str]:
                 if not _nombre_deliberado(crudo, hallado.start(), hallado.end(), clave):
                     continue
                 dentro = [
-                    (abs(inicio - hallado.end()) + abs(hallado.start() - fin), valor)
+                    (
+                        hallado.start() - fin if fin <= hallado.start()
+                        else inicio - hallado.end(),
+                        0 if fin <= hallado.start() else 1,  # desempate: la izquierda
+                        valor,
+                    )
                     for otro, _, otra_izq, otra_der, inicio, fin, valor in cifras
                     if otro == crudo
                     and otra_izq <= hallado.start()
                     and otra_der >= hallado.end()
+                    and _mismo_item(
+                        crudo,
+                        fin if fin <= hallado.start() else hallado.end(),
+                        hallado.start() if fin <= hallado.start() else inicio,
+                    )
                 ]
                 if not dentro:
                     continue
-                vecina = min(dentro)[1]
+                vecina = min(dentro)[2]
                 if vecina in valores:
                     continue
                 defectos.setdefault(
@@ -779,7 +856,11 @@ def analogias(texto: str, repo: str | None, rutas: list[str] | None = None) -> t
 
 
 def medir(
-    texto: str, repo: str | None = None, rutas: list[str] | None = None, recibo: dict | None = None
+    texto: str,
+    repo: str | None = None,
+    rutas: list[str] | None = None,
+    recibo: dict | None = None,
+    perfil: str = PERFIL_GITHUB,
 ) -> dict[str, object]:
     """Las siete clases, con su veredicto y el RC que le toca.
 
@@ -789,18 +870,18 @@ def medir(
     sólo existe con recibo: sin él no hay fila contra la que comparar el sintagma.
     """
     analogia, medido = analogias(texto, repo, rutas)
-    cifras = literales(texto)
+    cifras = literales(texto, perfil)
     clases = {
         "FUERA_FORMATO": formato(texto),
         "FUERA_VOCABULARIO": [f"término interno: {t}" for t in vocabulario(texto)],
-        "FUERA_SUJETO": sujeto(texto),
+        "FUERA_SUJETO": sujeto(texto, recibo, perfil),
         "FUERA_ANALOGIA": analogia,
         "FUERA_LONGITUD": longitud(texto),
     }
     procedencia_sin_medir: list[str] = []
     if recibo is not None:
-        clases["FUERA_PROCEDENCIA"] = procedencia(texto, recibo)
-        clases["FUERA_ATRIBUCION"] = atribucion(texto, recibo)
+        clases["FUERA_PROCEDENCIA"] = procedencia(texto, recibo, perfil)
+        clases["FUERA_ATRIBUCION"] = atribucion(texto, recibo, perfil)
     elif cifras:
         procedencia_sin_medir = [
             f"FUERA_PROCEDENCIA: el borrador trae {len(cifras)} cifra(s) y no se pasó recibo"
@@ -830,6 +911,7 @@ def medir(
     return {
         "rc": rc,
         "repo": repo,
+        "perfil": perfil,
         "palabras": _palabras(texto),
         "cifras": len(cifras),
         "clases": clases,
@@ -845,6 +927,12 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--archivo", help="borrador a medir; sin él, lee stdin")
     parser.add_argument("--repo", help="destinatario owner/nombre, para el control de analogía")
     parser.add_argument("--recibo", help="recibo que debe sostener cada cifra del borrador")
+    parser.add_argument(
+        "--perfil",
+        choices=PERFILES,
+        default=PERFIL_GITHUB,
+        help="qué sintaxis se reconoce: `github` (hilo) o `informe` (JSON cualquiera)",
+    )
     parser.add_argument("--json", action="store_true", help="veredicto crudo")
     parser.add_argument(
         "--mapa", action="store_true", help="manifiesto cifra -> locus del recibo; exige --recibo"
@@ -868,14 +956,15 @@ def main(argv: Iterable[str] | None = None) -> int:
         if recibo is None:
             print("RECIBO_FALTANTE: --mapa exige --recibo; sin él no hay locus que publicar")
             return RC_ARGUMENTOS
-        print(json.dumps({"recibo": args.recibo, "cifras": mapa_procedencia(texto, recibo)},
+        print(json.dumps({"recibo": args.recibo, "perfil": args.perfil,
+                          "cifras": mapa_procedencia(texto, recibo, args.perfil)},
                          ensure_ascii=False, indent=2))
         return RC_OK
-    veredicto = medir(texto, args.repo, recibo=recibo)
+    veredicto = medir(texto, args.repo, recibo=recibo, perfil=args.perfil)
     if args.json:
         print(json.dumps(veredicto, ensure_ascii=False, indent=2))
     else:
-        print(f"palabras={veredicto['palabras']} repo={veredicto['repo']}")
+        print(f"palabras={veredicto['palabras']} repo={veredicto['repo']} perfil={args.perfil}")
         if veredicto["bloqueantes"]:
             for clase in veredicto["bloqueantes"]:
                 print(f"{clase}:")

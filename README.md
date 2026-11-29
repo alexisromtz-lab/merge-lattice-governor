@@ -9,7 +9,7 @@ siendo solvente.
 
 Sin dependencias. Python ≥ 3.11. Cero escrituras en el repositorio que audita. La suite
 tampoco arrastra ninguna: `python -m unittest discover -s tests -t .` corre en un intérprete
-pelado —302 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
+pelado —308 pruebas, y el número no se copia aquí: `tests/test_paridad_readme.py` lo cuenta
 con el propio descubridor en cada corrida y falla si esta portada cita otro—.
 
 ```console
@@ -988,6 +988,25 @@ El banco guarda una regresión que no es inventada: `tests/test_gate_salida_exte
 sobre el **byte que se publicó** en `runatlantis/atlantis#260` el 28-Nov-2026, y lo exige en
 verde. Si la forma correcta deja de pasar, el banco cae.
 
+### El perfil: lo único que separa un hilo de un informe
+
+El núcleo no sabe de Git. Lo que sabía de Git eran dos convenciones, y ahora viven en un
+perfil —`--perfil github` por defecto, `--perfil informe`:
+
+| qué | `github` | `informe` |
+|---|---|---|
+| identificador | la fecha ISO `2026-11-28` | además el periodo `2026-Q3`, `Q3-2026`, `FY2026` |
+| sujeto de la apertura | un token entre acentos graves | una clave raíz del `--recibo` |
+
+```
+python scripts/gate_salida_externa.py --archivo informe.md --recibo datos.json --perfil informe
+```
+
+Cambiar de perfil **no toca una sola regla de medición**: el mapa cifra → locus, el sintagma
+y la marca de unicidad son los mismos, y por eso un informe de ventas con su JSON pasa las
+mismas siete clases que un comentario. `publicar_comentario.py` no acepta `--perfil`: su
+perfil es `github` por construcción, porque publica en un hilo.
+
 ### Un borrador en verde todavía puede publicarse roto
 
 La compuerta mide el borrador. Entre el borrador y el hilo hay un salto que ninguna clase
@@ -1123,7 +1142,12 @@ Quedan tres límites, declarados y no silenciosos:
    entre acentos graves (las constantes, en mayúsculas, se aceptan desnudas) y tiene que caer
    una cifra en esa misma cláusula. Dos consecuencias, dichas enteras: un nombre sin citar deja
    la cláusula neutra —un enlace que no se puede leer no se puede refutar—, y **cuando un mismo
-   token sostiene varias cifras** que caen en la misma cláusula, el enlace no puede separarlas;
+   token sostiene varias cifras** que caen en la misma cláusula, el enlace no puede separarlas.
+   Lo que sí se mide es a quién pertenece cada cifra: el tramo entre cifra y token no puede
+   enumerar otro ítem —coma, punto y coma, «y»/«e»/«and»/«o»/«or»— y, entre los candidatos que
+   quedan, gana el más cercano con desempate a la izquierda. Sin esas dos condiciones, en
+   «12 unidades en `CEDIS_NORTE`, 9 en `CEDIS_SUR`» el 9 está a dos caracteres de la etiqueta
+   anterior y una frase correcta se bloquea;
 3. **la marca de unicidad tiene forma cerrada y se mide hacia atrás**: sólo se lee en su forma
    definida (`the only`, `the sole`, `'s only`), y sólo ata la cifra cuando el token está
    **nombrado antes** de ella en la misma cláusula. Medido, no supuesto: «that file is their
